@@ -45,8 +45,8 @@ export function GestureVideo(props: { label: string; playbackId: string }) {
     <video
       ref={ref}
       aria-label={props.label}
-      width={320}
-      height={180}
+      width={270}
+      height={360}
       controls
       loop
       muted
