@@ -7,19 +7,24 @@ import {
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
+import { useJoinGuestFavorites } from "../features/lists/guest-favorites";
 import { getLocale } from "../locale";
+import { getUser } from "../session";
 import { texts, useTexts } from "../texts";
 
-const loadLocale = createServerFn().handler(() => getLocale());
+const loadVisitor = createServerFn().handler(async () => {
+  const [locale, user] = await Promise.all([getLocale(), getUser()]);
+  return { locale, isSignedIn: Boolean(user) };
+});
 
 export const Route = createRootRoute({
-  loader: () => loadLocale(),
+  loader: () => loadVisitor(),
   staleTime: Number.POSITIVE_INFINITY, // a new language reloads the page
-  head: ({ loaderData = "nl" }) => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: texts[loaderData].title },
+      { title: texts[loaderData?.locale ?? "nl"].title },
     ],
   }),
   shellComponent: Document,
@@ -28,11 +33,12 @@ export const Route = createRootRoute({
 
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang={Route.useLoaderData()}>
+    <html lang={Route.useLoaderData().locale}>
       <head>
         <HeadContent />
       </head>
       <body>
+        <Header />
         {children}
         <Footer />
         <Scripts />
@@ -41,8 +47,38 @@ function Document({ children }: { children: ReactNode }) {
   );
 }
 
+function Header() {
+  const { isSignedIn } = Route.useLoaderData();
+  const t = useTexts();
+  useJoinGuestFavorites(isSignedIn);
+  return (
+    <header>
+      <nav aria-label={t.menu}>
+        <ul>
+          <li>
+            <Link to="/">{t.gestures}</Link>
+          </li>
+          <li>
+            <Link to="/favorites">{t.favorites}</Link>
+          </li>
+          <li>
+            <Link to="/my-lists">{t.myLists}</Link>
+          </li>
+          <li>
+            {isSignedIn ? (
+              <Link to="/account">{t.account}</Link>
+            ) : (
+              <Link to="/sign-in">{t.signIn}</Link>
+            )}
+          </li>
+        </ul>
+      </nav>
+    </header>
+  );
+}
+
 function Footer() {
-  const locale = Route.useLoaderData();
+  const { locale } = Route.useLoaderData();
   const { href } = useLocation();
   return (
     <footer>

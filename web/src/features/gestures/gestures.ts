@@ -5,8 +5,8 @@ import {
   gesture,
   gestureCategory,
   gestureText,
-  type Locale,
 } from "../../db/schema";
+import type { Locale } from "../../locales";
 import { rankGestures } from "./ranking";
 
 export type Gesture = {

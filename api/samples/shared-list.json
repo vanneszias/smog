@@ -1,0 +1,8 @@
+{
+  "name": "Eten en drinken",
+  "notes": "Voor aan tafel",
+  "gestures": [
+    "eten",
+    "drinken"
+  ]
+}

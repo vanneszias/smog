@@ -14,6 +14,7 @@ One line of why, and what we said no to. Change your mind? Change the line.
 | Search in plain TypeScript, over all gestures | There are about 500, so it takes a few milliseconds | An FTS5 search table to keep in sync |
 | uqr for the QR code, on the server | Small, no other packages, and the browser loads nothing extra | A QR library in the browser |
 | Better Auth, three ways in | Works on web and native | Passwords, email links, passkeys |
+| Count sign-in tries in D1 | Cloudflare's rate limit binding let 50 tries in a row through on staging | The rate limit binding |
 | Favorites and lessons are lists | One thing to build instead of three | Separate tables |
 | Three languages in code | No translation screens to build | Languages as data |
 | No statistics | No banner, no consent log | OpenPanel |
@@ -45,5 +46,5 @@ How we keep it small: see "How we work" in the [plan](../PLAN.md).
 
 ## Open risks
 
-- **No Turnstile in the apps.** We use rate limits per IP and per email address. Someone could still make us send many codes, and that uses up our email quota. Watch the numbers. Add a check if it happens.
+- **No Turnstile in the apps.** We use rate limits per network and per email address. Someone could still make us send many codes, and that uses up our email quota. Watch the numbers. Add a check if it happens.
 - **No Apple sign-in on Android yet.** It needs a browser step. Someone who used Apple with a hidden email cannot get in there. Solve it before launch.

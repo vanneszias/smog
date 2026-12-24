@@ -5,7 +5,10 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "vars": { "NOINDEX": "false" },
+  "vars": { "NOINDEX": "false", "EMAIL_FROM": "info@smog.zias.be" },
+  // See the README. `bun run deploy:staging` stops when it is missing.
+  "secrets": { "required": ["AUTH_SECRET"] },
+  "send_email": [{ "name": "EMAIL" }],
   // Local only for now. Production gets its database id before launch.
   "d1_databases": [
     {
@@ -17,7 +20,14 @@
   "env": {
     "staging": {
       "name": "smog-web-staging",
-      "vars": { "NOINDEX": "true" },
+      "vars": { "NOINDEX": "true", "EMAIL_FROM": "info@smog.zias.be" },
+      "secrets": { "required": ["AUTH_SECRET"] },
+      "send_email": [
+        {
+          "name": "EMAIL",
+          "allowed_sender_addresses": ["info@smog.zias.be"]
+        }
+      ],
       "d1_databases": [
         {
           "binding": "DB",

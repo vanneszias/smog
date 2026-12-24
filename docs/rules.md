@@ -25,7 +25,10 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - Copy from: `packages/features/lists/src/schema.ts`
 
 ## Sign-in
-- Code: 6 digits, valid 5 minutes, stored hashed.
+- Code: 6 digits, valid 5 minutes, stored hashed with our secret. It works once, and stops after 3 wrong tries.
+- Per 10 minutes: 5 codes and 10 tries per email address, 60 codes and 60 tries per network.
+- A session lasts 90 days, and starts again when you use it.
+- The answer never tells if an account exists.
 - An admin can do everything a teacher can.
 - Copy from: `packages/auth/src/server.ts`
 

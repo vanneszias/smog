@@ -55,12 +55,14 @@ Done when: a favorite saved as a guest is still there after signing in, and on t
 ### 4. Admin and teaching
 
 Edit gestures, categories and users. Teacher notes, drawings, lessons and the PDF.
+Deleting an account must then move lessons to an admin first. See `deleteAccount` in `web/src/features/account`.
 
 Done when: an admin adds a gesture without a developer, and a teacher prints a lesson.
 
 ### 5. Sponsoring
 
 Checkout, admin approval, reminder, renewal, ending.
+Deleting an account must then keep payments and sponsorships.
 
 Done when: a test payment goes from checkout to live to ended, and late, double and wrong payments are caught.
 

@@ -1,8 +1,12 @@
 import { getCookie, getRequestHeader } from "@tanstack/react-start/server";
-import { type Locale, locales } from "./db/schema";
+import { type Locale, locales } from "./locales";
+import { getUser } from "./session";
 
-/** The language they picked, else the one their browser asks for, else Dutch. */
-export function getLocale(): Locale {
+/** The language of their account, else the one they picked, else the browser, else Dutch. */
+export async function getLocale(): Promise<Locale> {
+  const user = await getUser();
+  if (user) return user.locale;
+
   const fromBrowser = (getRequestHeader("accept-language") ?? "")
     .split(",")
     .map((part) => {

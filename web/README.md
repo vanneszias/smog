@@ -33,6 +33,8 @@ bun run db:local        # make the local database, with six gestures
 bun run dev             # the site on http://localhost:5173
 ```
 
+Sign in with any address, like `me@example.com`. No email goes out: the code is in the terminal of `bun run dev`.
+
 Before you push:
 
 ```bash
@@ -52,6 +54,12 @@ bun run db:staging      # migrations only, staging holds the real gestures
 bun run deploy:staging
 ```
 
+A new Worker needs its own secret, once. Changing it signs everyone out. This never shows it:
+
+```bash
+openssl rand -base64 32 | bunx wrangler secret put AUTH_SECRET --config wrangler.jsonc --env staging
+```
+
 ## Folders
 
 ```
@@ -62,7 +70,9 @@ web/src/
   api/        calls for the apps
   db/         tables and migrations
   texts.ts    every text, in Dutch, English and French
-  locale.ts   picks the language: cookie, then browser, then Dutch
+  locale.ts   picks the language: account, then cookie, then browser, then Dutch
+  session.ts  who looks at this page, from the cookie
+  email.ts    sends every email
 ```
 
 ## House rules
@@ -71,7 +81,9 @@ web/src/
 - Only `features/` touches the database.
 - Plain HTML: real buttons, links, forms and headings. No CSS framework.
 - Pages work with a keyboard and a screen reader from day one.
-- The site signs in with a cookie. The apps send a token.
+- The site signs in with a cookie. The apps send a token. The API never looks at the cookie.
+- A change from a page is a server function with `method: "POST"`. TanStack Start refuses those from other sites. If you ever add `src/start.ts`, add its CSRF middleware too.
+- When a rule says no, throw `Refused`. The API and the pages turn its code into an answer.
 - All email goes through one `sendEmail()`.
 - The rules are in [rules](../docs/rules.md) and [money](../docs/money.md). Tables are in [schema](../docs/schema.sql).
 

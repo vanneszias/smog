@@ -1,0 +1,8 @@
+{
+  "token": "not-a-real-token",
+  "user": {
+    "email": "new@example.com",
+    "locale": "fr",
+    "role": "user"
+  }
+}

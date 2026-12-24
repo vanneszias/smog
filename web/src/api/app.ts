@@ -1,11 +1,16 @@
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { etag } from "hono/etag";
-import { locales } from "../db/schema";
+import { HTTPException } from "hono/http-exception";
 import {
   getGesture,
   listGestures,
   searchGestures,
 } from "../features/gestures/gestures";
+import { Refused, type RefusedCode } from "../features/refused";
+import { locales } from "../locales";
+import accountApi from "./account";
+import listsApi from "./lists";
+import { ApiError, createApi, invalidRequest, json } from "./shared";
 
 const Health = z.object({ ok: z.literal(true) }).openapi("Health");
 
@@ -32,26 +37,22 @@ const SearchResults = z
   .object({ gestures: z.array(Gesture) })
   .openapi("SearchResults");
 
-const ApiError = z
-  .object({ code: z.string(), message: z.string() })
-  .openapi("Error");
-
 const locale = z.enum(locales).default("nl");
 
-function json<T extends z.ZodType>(description: string, schema: T) {
-  return { description, content: { "application/json": { schema } } };
-}
+const app = createApi().basePath("/api");
 
-const app = new OpenAPIHono<{ Bindings: Env }>({
-  defaultHook: (result, c) => {
-    if (!result.success) {
-      return c.json(
-        { code: "invalid_request", message: "The request is not valid." },
-        400,
-      );
-    }
-  },
-}).basePath("/api");
+app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
+  type: "http",
+  scheme: "bearer",
+});
+
+// Nobody may keep an answer, unless the call says so.
+app.use(async (c, next) => {
+  await next();
+  if (!c.res.headers.has("Cache-Control")) {
+    c.header("Cache-Control", "no-store");
+  }
+});
 
 app.openapi(
   createRoute({
@@ -129,11 +130,32 @@ app.openapi(
   },
 );
 
+app.route("/", accountApi);
+app.route("/", listsApi);
+
 app.notFound((c) =>
   c.json({ code: "not_found", message: "Page not found." }, 404),
 );
 
+const refusals: Record<RefusedCode, [400 | 401 | 404 | 409 | 429, string]> = {
+  signed_out: [401, "Sign in first."],
+  wrong_code: [400, "The code is wrong, too old or already used."],
+  too_many: [429, "Too many tries. Wait 10 minutes."],
+  not_found: [404, "Not found."],
+  too_many_lists: [409, "You have the most lists you can have."],
+  list_full: [409, "The list is full."],
+  list_changed: [409, "The list has changed. Load it again."],
+  last_admin: [409, "The last admin cannot be deleted."],
+};
+
 app.onError((error, c) => {
+  if (error instanceof Refused) {
+    const [status, message] = refusals[error.code];
+    return c.json({ code: error.code, message }, status);
+  }
+  if (error instanceof HTTPException && error.status < 500) {
+    return c.json(invalidRequest, 400); // broken JSON, or not JSON
+  }
   console.error("[api] Failed to answer:", error);
   return c.json(
     { code: "server_error", message: "Something went wrong." },

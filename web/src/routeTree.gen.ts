@@ -10,8 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as LanguageRouteImport } from './routes/language'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as GesturesSlugRouteImport } from './routes/gestures.$slug'
+import { Route as ListsTokenRouteImport } from './routes/lists.$token'
+import { Route as MyListsIndexRouteImport } from './routes/my-lists.index'
+import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
 import { Route as GesturesSlugQrDotsvgRouteImport } from './routes/gestures.$slug_.qr[.]svg'
 
 const IndexRoute = IndexRouteImport.update({
@@ -19,14 +25,44 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LanguageRoute = LanguageRouteImport.update({
   id: '/language',
   path: '/language',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GesturesSlugRoute = GesturesSlugRouteImport.update({
   id: '/gestures/$slug',
   path: '/gestures/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListsTokenRoute = ListsTokenRouteImport.update({
+  id: '/lists/$token',
+  path: '/lists/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyListsIndexRoute = MyListsIndexRouteImport.update({
+  id: '/my-lists/',
+  path: '/my-lists/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyListsIdRoute = MyListsIdRouteImport.update({
+  id: '/my-lists/$id',
+  path: '/my-lists/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GesturesSlugQrDotsvgRoute = GesturesSlugQrDotsvgRouteImport.update({
@@ -37,40 +73,90 @@ const GesturesSlugQrDotsvgRoute = GesturesSlugQrDotsvgRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/sign-in': typeof SignInRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/my-lists/$id': typeof MyListsIdRoute
+  '/my-lists/': typeof MyListsIndexRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/sign-in': typeof SignInRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/my-lists/$id': typeof MyListsIdRoute
+  '/my-lists': typeof MyListsIndexRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/sign-in': typeof SignInRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/my-lists/$id': typeof MyListsIdRoute
+  '/my-lists/': typeof MyListsIndexRoute
   '/gestures/$slug_/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/language' | '/gestures/$slug' | '/gestures/$slug/qr.svg'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/favorites'
+    | '/language'
+    | '/sign-in'
+    | '/gestures/$slug'
+    | '/lists/$token'
+    | '/my-lists/$id'
+    | '/my-lists/'
+    | '/gestures/$slug/qr.svg'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/language' | '/gestures/$slug' | '/gestures/$slug/qr.svg'
+  to:
+    | '/'
+    | '/account'
+    | '/favorites'
+    | '/language'
+    | '/sign-in'
+    | '/gestures/$slug'
+    | '/lists/$token'
+    | '/my-lists/$id'
+    | '/my-lists'
+    | '/gestures/$slug/qr.svg'
   id:
     | '__root__'
     | '/'
+    | '/account'
+    | '/favorites'
     | '/language'
+    | '/sign-in'
     | '/gestures/$slug'
+    | '/lists/$token'
+    | '/my-lists/$id'
+    | '/my-lists/'
     | '/gestures/$slug_/qr.svg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  FavoritesRoute: typeof FavoritesRoute
   LanguageRoute: typeof LanguageRoute
+  SignInRoute: typeof SignInRoute
   GesturesSlugRoute: typeof GesturesSlugRoute
+  ListsTokenRoute: typeof ListsTokenRoute
+  MyListsIdRoute: typeof MyListsIdRoute
+  MyListsIndexRoute: typeof MyListsIndexRoute
   GesturesSlugQrDotsvgRoute: typeof GesturesSlugQrDotsvgRoute
 }
 
@@ -83,6 +169,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favorites': {
+      id: '/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/language': {
       id: '/language'
       path: '/language'
@@ -90,11 +190,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug': {
       id: '/gestures/$slug'
       path: '/gestures/$slug'
       fullPath: '/gestures/$slug'
       preLoaderRoute: typeof GesturesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lists/$token': {
+      id: '/lists/$token'
+      path: '/lists/$token'
+      fullPath: '/lists/$token'
+      preLoaderRoute: typeof ListsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-lists/': {
+      id: '/my-lists/'
+      path: '/my-lists'
+      fullPath: '/my-lists/'
+      preLoaderRoute: typeof MyListsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-lists/$id': {
+      id: '/my-lists/$id'
+      path: '/my-lists/$id'
+      fullPath: '/my-lists/$id'
+      preLoaderRoute: typeof MyListsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gestures/$slug_/qr.svg': {
@@ -109,8 +237,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  FavoritesRoute: FavoritesRoute,
   LanguageRoute: LanguageRoute,
+  SignInRoute: SignInRoute,
   GesturesSlugRoute: GesturesSlugRoute,
+  ListsTokenRoute: ListsTokenRoute,
+  MyListsIdRoute: MyListsIdRoute,
+  MyListsIndexRoute: MyListsIndexRoute,
   GesturesSlugQrDotsvgRoute: GesturesSlugQrDotsvgRoute,
 }
 export const routeTree = rootRouteImport

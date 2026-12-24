@@ -15,7 +15,7 @@ const loadHome = createServerFn()
     z.object({ q: z.string().optional(), category: z.string().optional() }),
   )
   .handler(async ({ data: { q, category } }) => {
-    const locale = getLocale();
+    const locale = await getLocale();
     const { gestures, categories } = await listGestures(env.DB, locale);
     const inCategory = category
       ? gestures.filter((g) => g.categories.includes(category))

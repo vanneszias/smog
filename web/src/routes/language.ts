@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { locales } from "../db/schema";
+import { safeBack } from "../back";
+import { updateUser } from "../features/account/account";
+import { locales } from "../locales";
+import { getUser } from "../session";
 
 /** The form in the footer. Remembers the language and goes back to the page. */
 export const Route = createFileRoute("/language")({
@@ -10,13 +13,13 @@ export const Route = createFileRoute("/language")({
         const locale = locales.find((l) => l === form.get("locale"));
         if (!locale) return new Response("Unknown language", { status: 400 });
 
-        // Never send someone to another site.
-        const home = new URL("/", request.url);
-        const back = URL.parse(String(form.get("back")), home);
+        const user = await getUser();
+        if (user) await updateUser(user.id, { locale });
+
         return new Response(null, {
           status: 303,
           headers: {
-            Location: back?.origin === home.origin ? back.href : home.href,
+            Location: safeBack(String(form.get("back")), request.url),
             "Set-Cookie": `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`,
           },
         });

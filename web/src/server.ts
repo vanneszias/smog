@@ -7,10 +7,14 @@ export default {
     const answer = pathname.startsWith("/api/")
       ? await api.fetch(request, env, ctx)
       : await start.fetch(request);
-    if (env.NOINDEX !== "true") return answer;
 
     const response = new Response(answer.body, answer);
-    response.headers.set("X-Robots-Tag", "noindex");
+    const { headers } = response;
+    // A page can hold someone's name and lists, so nobody else may keep it.
+    if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
+    // Other sites never see the address, so a view link stays secret.
+    headers.set("Referrer-Policy", "same-origin");
+    if (env.NOINDEX === "true") headers.set("X-Robots-Tag", "noindex");
     return response;
   },
 } satisfies ExportedHandler<Env>;

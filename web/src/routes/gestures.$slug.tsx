@@ -10,17 +10,36 @@ import { useState } from "react";
 import { z } from "zod";
 import { getGesture } from "../features/gestures/gestures";
 import { GestureVideo } from "../features/gestures/video";
+import {
+  AddToList,
+  FavoriteButton,
+  type Mine,
+} from "../features/lists/buttons";
+import { getLists } from "../features/lists/lists";
 import { getLocale } from "../locale";
+import { getUser } from "../session";
 import { texts, useTexts } from "../texts";
 
 const loadGesture = createServerFn()
   .validator(z.string())
   .handler(async ({ data: slug }) => {
-    const locale = getLocale();
+    const locale = await getLocale();
     const found = await getGesture(env.DB, slug, locale);
     if (!found) throw notFound();
-    return { ...found, locale };
+    return { ...found, locale, mine: await loadMine(found.gesture.slug) };
   });
+
+async function loadMine(slug: string): Promise<Mine | undefined> {
+  const user = await getUser();
+  if (!user) return;
+  const { favorites, lists } = await getLists(env.DB, user.id);
+  return {
+    isFavorite: favorites.includes(slug),
+    lists: lists
+      .filter((list) => !list.gestures.includes(slug))
+      .map(({ id, name }) => ({ id, name })),
+  };
+}
 
 export const Route = createFileRoute("/gestures/$slug")({
   loader: async ({ params, location }) => {
@@ -46,7 +65,7 @@ export const Route = createFileRoute("/gestures/$slug")({
 });
 
 function GesturePage() {
-  const { gesture, categories } = Route.useLoaderData();
+  const { gesture, categories, mine } = Route.useLoaderData();
   const { slug, name, description, keywords, playbackId } = gesture;
   const t = useTexts();
   return (
@@ -80,6 +99,8 @@ function GesturePage() {
           </ul>
         </>
       )}
+      <FavoriteButton slug={slug} mine={mine} />
+      {mine && <AddToList slug={slug} mine={mine} />}
       <Share name={name} />
       <details>
         <summary>{t.qr}</summary>

@@ -1,0 +1,11 @@
+{
+  "id": "list-1",
+  "name": "Eten en drinken",
+  "notes": "Voor aan tafel",
+  "gestures": [
+    "eten",
+    "drinken"
+  ],
+  "shareUrl": "http://localhost/lists/not-a-real-link",
+  "updatedAt": "2026-12-24T10:00:00.000Z"
+}

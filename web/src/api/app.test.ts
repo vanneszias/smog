@@ -1,12 +1,7 @@
 import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
 import app, { openApiDocument } from "./app";
-
-// These files are the contract with the apps. `bun run api:write` updates them.
-const matchesFile = (value: unknown, file: string) =>
-  expect(`${JSON.stringify(value, null, 2)}\n`).toMatchFileSnapshot(
-    `../../../api/${file}`,
-  );
+import { matchesFile } from "./test-client";
 
 const get = (path: string, headers = {}) => app.request(path, { headers }, env);
 
