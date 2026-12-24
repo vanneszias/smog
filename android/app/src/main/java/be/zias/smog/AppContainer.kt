@@ -1,5 +1,7 @@
 package be.zias.smog
 
+import android.content.Context
+import be.zias.smog.data.CatalogueRepository
 import be.zias.smog.data.SmogApi
 import be.zias.smog.data.apiJson
 import okhttp3.MediaType.Companion.toMediaType
@@ -8,7 +10,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
 /** Everything the app shares, wired by hand. */
-class AppContainer {
+class AppContainer(context: Context) {
   val api: SmogApi by lazy {
     Retrofit.Builder()
       .baseUrl(BuildConfig.API_URL)
@@ -16,4 +18,5 @@ class AppContainer {
       .build()
       .create()
   }
+  val catalogue by lazy { CatalogueRepository(api, context.filesDir) }
 }

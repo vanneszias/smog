@@ -18,6 +18,8 @@ android {
 
     val api = providers.gradleProperty("smogApi").get().trimEnd('/')
     buildConfigField("String", "API_URL", "\"$api/\"")
+    val site = providers.gradleProperty("smogSite").get().trimEnd('/')
+    buildConfigField("String", "SITE_URL", "\"$site\"")
   }
 
   buildFeatures {
@@ -32,12 +34,16 @@ android {
 dependencies {
   implementation(platform(libs.compose.bom))
   implementation(libs.activity.compose)
+  implementation(libs.compose.adaptive.navigation3)
   implementation(libs.compose.material3)
+  implementation(libs.compose.navigation.suite)
   implementation(libs.lifecycle.runtime.compose)
   implementation(libs.lifecycle.viewmodel.compose)
   implementation(libs.media3.exoplayer)
   implementation(libs.media3.exoplayer.hls)
   implementation(libs.media3.ui.compose)
+  implementation(libs.navigation3.runtime)
+  implementation(libs.navigation3.ui)
   implementation(libs.okhttp)
   implementation(libs.retrofit)
   implementation(libs.retrofit.serialization)

@@ -1,10 +1,8 @@
 package be.zias.smog.gestures
 
 import androidx.annotation.OptIn
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -12,12 +10,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -63,17 +63,19 @@ fun GestureVideo(playbackId: String, gestureName: String) {
     }
   }
 
-  Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
-    if (failed) {
-      ErrorMessage(stringResource(R.string.video_error)) {
-        failed = false
-        player?.prepare()
-      }
-    } else {
-      ContentFrame(
-        player,
-        Modifier.fillMaxSize().semantics { contentDescription = description },
-      )
+  if (failed) {
+    ErrorMessage(stringResource(R.string.video_error)) {
+      failed = false
+      player?.prepare()
     }
+  } else {
+    // The videos are portrait. All of it fits on the screen, also in landscape.
+    val maxHeight = min(LocalWindowInfo.current.containerDpSize.height * 0.7f, 560.dp)
+    ContentFrame(
+      player,
+      Modifier.heightIn(max = maxHeight).aspectRatio(3f / 4f).semantics {
+        contentDescription = description
+      },
+    )
   }
 }

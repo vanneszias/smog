@@ -5,15 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import be.zias.smog.gestures.GestureScreen
-import be.zias.smog.gestures.GestureViewModel
+import be.zias.smog.gestures.CatalogueViewModel
+import be.zias.smog.gestures.SearchViewModel
+import be.zias.smog.navigation.SmogNavigation
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,9 +20,10 @@ class MainActivity : ComponentActivity() {
     val container = (application as SmogApp).container
     setContent {
       MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-        Surface(Modifier.fillMaxSize()) {
-          GestureScreen(viewModel { GestureViewModel(container.api, slug = "hallo") })
-        }
+        SmogNavigation(
+          catalogue = viewModel { CatalogueViewModel(container.catalogue) },
+          search = viewModel { SearchViewModel(container.api) },
+        )
       }
     }
   }

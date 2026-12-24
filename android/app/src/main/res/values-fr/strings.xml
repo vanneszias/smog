@@ -2,9 +2,23 @@
 <resources>
   <!-- The language we ask the server for. Follows the language of these texts. -->
   <string name="content_locale">fr</string>
-  <string name="gesture_error">Le geste n’a pas pu se charger. Vérifie ta connexion internet.</string>
-  <string name="gesture_not_found">Nous n’avons pas trouvé ce geste.</string>
+  <string name="title">Gestes SMOG</string>
+  <string name="intro">SMOG signifie Spreken Met Ondersteuning van Gebaren : parler avec le soutien de gestes.</string>
+  <string name="nav_gestures">Gestes</string>
+  <string name="nav_search">Rechercher</string>
+  <string name="back">Retour</string>
+  <string name="category">Catégorie</string>
+  <string name="all_categories">Toutes les catégories</string>
+  <string name="choose_gesture">Choisissez un geste dans la liste.</string>
+  <string name="search_label">Rechercher un geste</string>
+  <string name="search_start">Tapez un mot. Une faute de frappe n’est pas grave.</string>
+  <string name="search_nothing">Aucun geste trouvé. Essayez un autre mot.</string>
+  <string name="gestures_error">Les gestes n’ont pas pu se charger. Vérifiez votre connexion internet.</string>
   <string name="gesture_keywords">Mots-clés : %1$s</string>
+  <string name="gesture_categories">Catégories : %1$s</string>
+  <string name="share">Partager le geste</string>
+  <string name="course_tip">Ces vidéos accompagnent ce que vous apprenez dans un cours ou une initiation SMOG. Elles ne les remplacent pas.</string>
+  <string name="course_link">Trouver un cours</string>
   <string name="retry">Réessayer</string>
   <string name="loading">Chargement</string>
   <string name="video_description">Vidéo du geste %1$s</string>
