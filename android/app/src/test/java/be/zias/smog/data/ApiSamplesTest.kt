@@ -43,6 +43,36 @@ class ApiSamplesTest {
   }
 
   @Test
+  fun account() {
+    val user = User("someone@example.com", "Alex", "en")
+    assertEquals(user, sample<User>("me"))
+    val new = SignedIn("not-a-real-token", User("new@example.com", locale = "fr"))
+    assertEquals(new, sample<SignedIn>("signed-in"))
+  }
+
+  @Test
+  fun lists() {
+    val lists = sample<Lists>("lists")
+    assertEquals(listOf("eten", "aap"), lists.favorites)
+    assertEquals(sample<MyList>("list"), lists.lists.first())
+    assertEquals(null, lists.lists.last().shareUrl)
+    val shared = SharedList("Eten en drinken", "Voor aan tafel", listOf("eten", "drinken"))
+    assertEquals(shared, sample<SharedList>("shared-list"))
+  }
+
+  @Test
+  fun refusals() {
+    assertEquals(SIGNED_OUT, sample<ApiError>("signed-out").code)
+    assertEquals("wrong_code", sample<ApiError>("wrong-code").code)
+  }
+
+  @Test
+  fun skipsWhatIsNotInTheCatalogue() {
+    val slugs = sample<Catalogue>("gestures").pick(listOf("eten", "gone", "aap")).map { it.slug }
+    assertEquals(listOf("eten", "aap"), slugs)
+  }
+
+  @Test
   fun missingAndUnknownFields() {
     val json = """{"slug":"aap","name":"Aap","playbackId":"video","addedLater":1}"""
     assertEquals(

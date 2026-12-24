@@ -1,6 +1,6 @@
 # Android
 
-One Kotlin app for phones, tablets, foldables and ChromeBooks. So far you can browse, search and share gestures, also offline. This file says how we build the rest.
+One Kotlin app for phones, tablets, foldables and ChromeBooks. So far you can browse, search and share gestures, sign in, and keep favorites and lists. This file says how we build the rest.
 
 It looks plain on purpose: default Material 3, no theme. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -19,10 +19,10 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | State | `ViewModel` with one `StateFlow` per screen | One place to look |
 | Structure | One module, wired by hand in `AppContainer` | Small app, no Hilt |
 | Network | Retrofit, OkHttp, kotlinx.serialization | About 20 calls in one interface |
-| Storage | DataStore for favorites and settings, JSON files for offline | No database needed |
-| Token | Encrypted DataStore | The old encrypted storage is deprecated |
+| Storage | JSON files | No database or extra library needed |
+| Token | A file locked with an Android Keystore key, in `Vault.kt` | About 80 lines. DataStore cannot encrypt by itself |
 | Video | Media3, looping | Plays Mux streams |
-| Sign-in | Emailed code, Google with Credential Manager | No Apple button at first |
+| Sign-in | Emailed code. Google with Credential Manager comes later | No Apple button at first |
 | Format and lint | Spotless with ktfmt, Android Lint | Automatic |
 
 ## Folders
@@ -34,7 +34,7 @@ android/
     java/be/zias/smog/
       MainActivity.kt  SmogApp.kt  AppContainer.kt
       navigation/
-      data/         API, the copy on disk
+      data/         API, the catalogue, the account, files on disk
       gestures/  favorites/  lists/  account/
     res/            values (nl), values-en, values-fr
   app/src/test/     decodes ../api/samples/*.json
@@ -54,7 +54,18 @@ Resizing must not lose your place or restart the video.
 
 The app keeps one file per language with all gestures. It shows that file first, then asks the server for a new one.
 It asks again when you pull down, and when you come back after an hour. A broken or old file is ignored.
-Search and videos need internet.
+Search and videos need internet. So does a list that someone shared with you.
+
+## Account
+
+`AccountRepository` holds the user, favorites and lists. It shows the copy on disk first, and asks the server each time the app comes to the front.
+
+- The token and that copy are one locked file. It never goes in a backup or to a new phone. Signing out deletes it, also offline. So does a `signed_out` answer.
+- Offline, signing out cannot tell the server. The token is gone from the phone, but works until it runs out.
+- Without an account, favorites are slugs in `favorites.json`. After signing in they go to the server. The file is only emptied when the server says yes.
+- Calls with the token wait for each other, so an old answer never replaces a new one.
+- A favorite changes at once, and changes back when the call fails. A list changes when the server answers.
+- You can read lists offline, not change them.
 
 ## Setup
 
@@ -78,13 +89,20 @@ Run these in `android/`.
 ```
 
 The server address is `smogApi` in `gradle.properties`. `smogSite` is the site, for links that people share.
-A release uses `-PsmogSite=https://app.smog.vlaanderen`. To use a server on this Mac from an emulator:
+A release uses `-PsmogSite=https://app.smog.vlaanderen`. To use a server on this Mac from an emulator,
+start it in `web/` with `bun run dev --host 127.0.0.1`, or the emulator cannot reach it. Then:
 
 ```sh
 ./gradlew installDebug -PsmogApi=http://10.0.2.2:5173
 ```
 
-Plain `http` only works in debug builds.
+Plain `http` only works in debug builds. To open a shared list:
+
+```sh
+adb shell am start -a android.intent.action.VIEW -d smog://lists/TOKEN
+```
+
+The `https` links come with the domain.
 
 Kotlin, the Android plugin and Gradle must fit together. Check the
 [Kotlin table](https://kotlinlang.org/docs/gradle-configure-project.html) before you update one.

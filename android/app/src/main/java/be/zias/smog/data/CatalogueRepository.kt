@@ -3,8 +3,6 @@ package be.zias.smog.data
 import android.util.Log
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,10 +35,7 @@ class CatalogueRepository(
   private suspend fun save(locale: String, catalogue: Catalogue) =
     withContext(disk) {
       try {
-        // Write next to it, then swap. A crash halfway leaves the old copy alone.
-        val new = File(folder, "gestures-$locale.tmp")
-        new.writeText(apiJson.encodeToString(catalogue))
-        Files.move(new.toPath(), file(locale).toPath(), ATOMIC_MOVE)
+        file(locale).replaceWith(apiJson.encodeToString(catalogue).toByteArray())
       } catch (e: IOException) {
         Log.w("CatalogueRepository", "Could not save the gestures", e)
       }

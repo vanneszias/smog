@@ -6,7 +6,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface SmogApi {
@@ -14,12 +21,80 @@ interface SmogApi {
 
   @GET("api/search")
   suspend fun search(@Query("q") words: String, @Query("locale") locale: String): SearchResults
+
+  @GET("api/shared-lists/{token}") suspend fun sharedList(@Path("token") token: String): SharedList
+
+  @POST("api/sign-in/code") suspend fun sendCode(@Body request: CodeRequest)
+
+  @POST("api/sign-in") suspend fun signIn(@Body request: SignInRequest): SignedIn
+
+  // The calls below need an account. Each one gets the token by hand, so it goes nowhere else.
+
+  @POST("api/sign-out") suspend fun signOut(@Header("Authorization") bearer: String)
+
+  @GET("api/me") suspend fun me(@Header("Authorization") bearer: String): User
+
+  @PATCH("api/me")
+  suspend fun updateMe(
+    @Header("Authorization") bearer: String,
+    @Body changes: AccountChanges,
+  ): User
+
+  @DELETE("api/me") suspend fun deleteMe(@Header("Authorization") bearer: String)
+
+  @POST("api/favorites")
+  suspend fun addFavorites(@Header("Authorization") bearer: String, @Body favorites: NewFavorites)
+
+  @DELETE("api/favorites/{slug}")
+  suspend fun removeFavorite(@Header("Authorization") bearer: String, @Path("slug") slug: String)
+
+  @GET("api/lists") suspend fun lists(@Header("Authorization") bearer: String): Lists
+
+  @POST("api/lists")
+  suspend fun createList(@Header("Authorization") bearer: String, @Body list: ListChanges): MyList
+
+  @PATCH("api/lists/{id}")
+  suspend fun updateList(
+    @Header("Authorization") bearer: String,
+    @Path("id") id: String,
+    @Body changes: ListChanges,
+  ): MyList
+
+  @DELETE("api/lists/{id}")
+  suspend fun deleteList(@Header("Authorization") bearer: String, @Path("id") id: String)
+
+  @PUT("api/lists/{id}/gestures/{slug}")
+  suspend fun addToList(
+    @Header("Authorization") bearer: String,
+    @Path("id") id: String,
+    @Path("slug") slug: String,
+  ): MyList
+
+  @DELETE("api/lists/{id}/gestures/{slug}")
+  suspend fun removeFromList(
+    @Header("Authorization") bearer: String,
+    @Path("id") id: String,
+    @Path("slug") slug: String,
+  ): MyList
+
+  @POST("api/lists/{id}/share")
+  suspend fun shareList(@Header("Authorization") bearer: String, @Path("id") id: String): MyList
+
+  @DELETE("api/lists/{id}/share")
+  suspend fun stopSharing(@Header("Authorization") bearer: String, @Path("id") id: String): MyList
 }
 
 /** The server may add fields later. Old apps must keep working. */
 val apiJson = Json { ignoreUnknownKeys = true }
 
-@Serializable data class Catalogue(val gestures: List<Gesture>, val categories: List<Category>)
+@Serializable
+data class Catalogue(val gestures: List<Gesture>, val categories: List<Category>) {
+  /** In the order of the slugs. Skips a gesture we do not know. */
+  fun pick(slugs: List<String>): List<Gesture> {
+    val bySlug = gestures.associateBy { it.slug }
+    return slugs.distinct().mapNotNull(bySlug::get)
+  }
+}
 
 @Serializable data class SearchResults(val gestures: List<Gesture>)
 
@@ -41,12 +116,78 @@ data class Gesture(
 
 @Serializable data class ApiError(val code: String, val message: String)
 
-/** Null when there is no internet, or no good answer. */
-suspend fun <T : Any> answerOrNull(call: suspend () -> T): T? =
+@Serializable data class CodeRequest(val email: String, val locale: String)
+
+@Serializable data class SignInRequest(val email: String, val code: String, val locale: String)
+
+@Serializable data class SignedIn(val token: String, val user: User)
+
+@Serializable data class User(val email: String, val name: String? = null, val locale: String)
+
+/** An empty name removes it. */
+@Serializable data class AccountChanges(val name: String, val locale: String)
+
+/** Favorites are slugs, newest first. */
+@Serializable data class Lists(val favorites: List<String>, val lists: List<MyList>)
+
+/** Gestures are slugs, in order. */
+@Serializable
+data class MyList(
+  val id: String,
+  val name: String,
+  val notes: String? = null,
+  val gestures: List<String>,
+  val shareUrl: String? = null,
+  val updatedAt: String,
+)
+
+@Serializable
+data class SharedList(val name: String, val notes: String? = null, val gestures: List<String>)
+
+@Serializable data class NewFavorites(val gestures: List<String>)
+
+/** What is null stays the same, because we do not send it. */
+@Serializable
+data class ListChanges(
+  val name: String? = null,
+  val notes: String? = null,
+  val gestures: List<String>? = null,
+)
+
+/** The call did not work. [code] comes from the server, or is one of ours below. */
+class Refused(val code: String) : Exception(code)
+
+const val OFFLINE = "offline"
+const val FAILED = "failed"
+const val SIGNED_OUT = "signed_out"
+
+/** Throws [Refused] when there is no internet, or no good answer. */
+suspend fun <T> ask(call: suspend () -> T): T =
   try {
     call()
   } catch (e: Exception) {
-    if (e !is IOException && e !is HttpException && e !is SerializationException) throw e
-    Log.w("SmogApi", "The call failed", e)
+    val code =
+      when (e) {
+        is HttpException -> e.errorCode()
+        is IOException -> OFFLINE
+        is SerializationException -> FAILED
+        else -> throw e
+      }
+    // Not the error itself: its text can hold a piece of the answer, and so the token.
+    Log.w("SmogApi", "The call failed: $code, ${e.javaClass.simpleName}")
+    throw Refused(code)
+  }
+
+private fun HttpException.errorCode(): String =
+  try {
+    apiJson.decodeFromString<ApiError>(response()?.errorBody()?.string().orEmpty()).code
+  } catch (_: SerializationException) {
+    FAILED
+  }
+
+suspend fun <T : Any> answerOrNull(call: suspend () -> T): T? =
+  try {
+    ask(call)
+  } catch (_: Refused) {
     null
   }

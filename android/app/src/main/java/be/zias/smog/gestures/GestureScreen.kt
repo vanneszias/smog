@@ -1,7 +1,5 @@
 package be.zias.smog.gestures
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,19 +11,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,16 +35,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.zias.smog.BuildConfig
 import be.zias.smog.R
+import be.zias.smog.account.AccountViewModel
 import be.zias.smog.data.Gesture
+import be.zias.smog.lists.AddToListDialog
 
 private const val COURSE_URL = "https://smog.vlaanderen/volg-een-cursus"
 
 /** [opened] is the gesture as it was in the list. The catalogue may have a newer one. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GestureScreen(
   opened: Gesture,
   viewModel: CatalogueViewModel,
+  account: AccountViewModel,
   showBack: Boolean,
   onBack: () -> Unit,
 ) {
@@ -59,16 +57,7 @@ fun GestureScreen(
 
   Scaffold(
     topBar = {
-      if (showBack) {
-        TopAppBar(
-          title = {},
-          navigationIcon = {
-            IconButton(onBack) {
-              Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-          },
-        )
-      }
+      if (showBack) TopBar(onBack = onBack)
     }
   ) { padding ->
     // Focusable, so Page Up and Page Down scroll on a keyboard.
@@ -97,10 +86,34 @@ fun GestureScreen(
         if (categories.isNotEmpty()) {
           Text(stringResource(R.string.gesture_categories, categories.joinToString { it.name }))
         }
-        Button({ context.share(gesture) }) { Text(stringResource(R.string.share)) }
+        SaveGesture(gesture.slug, account)
+        Button({
+          context.share(gesture.name, "${BuildConfig.SITE_URL}/gestures/${gesture.slug}")
+        }) {
+          Text(stringResource(R.string.share))
+        }
         CourseTip()
       }
     }
+  }
+}
+
+/** Lists need an account, so without one there is only the favorite button. */
+@Composable
+private fun SaveGesture(slug: String, viewModel: AccountViewModel) {
+  val mine by viewModel.state.collectAsStateWithLifecycle()
+  var adding by rememberSaveable(slug) { mutableStateOf(false) }
+  val isFavorite = slug in mine.favorites
+  val lists = mine.account?.lists?.lists
+
+  if (mine.ready) {
+    Button({ viewModel.act { setFavorite(slug, !isFavorite) } }) {
+      Text(stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite))
+    }
+  }
+  if (lists != null) {
+    Button({ adding = true }) { Text(stringResource(R.string.add_to_list)) }
+    if (adding) AddToListDialog(viewModel, lists, slug, onClose = { adding = false })
   }
 }
 
@@ -116,13 +129,4 @@ private fun CourseTip() {
       }
     }
   )
-}
-
-private fun Context.share(gesture: Gesture) {
-  val send =
-    Intent(Intent.ACTION_SEND)
-      .setType("text/plain")
-      .putExtra(Intent.EXTRA_TITLE, gesture.name)
-      .putExtra(Intent.EXTRA_TEXT, "${BuildConfig.SITE_URL}/gestures/${gesture.slug}")
-  startActivity(Intent.createChooser(send, null))
 }

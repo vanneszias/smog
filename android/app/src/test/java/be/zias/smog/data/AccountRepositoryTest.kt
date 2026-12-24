@@ -1,0 +1,208 @@
+package be.zias.smog.data
+
+import be.zias.smog.FakeApi
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import retrofit2.HttpException
+import retrofit2.Response
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountRepositoryTest {
+  @get:Rule val folder = TemporaryFolder()
+
+  private val api = FakeApi()
+  private val vault =
+    object : Vault {
+      var text: String? = null
+
+      override fun read() = text
+
+      override fun write(text: String) {
+        this.text = text
+      }
+
+      override fun clear() {
+        text = null
+      }
+    }
+
+  private val dispatcher = UnconfinedTestDispatcher()
+  private val repository by lazy { start() }
+
+  /** A new one is like starting the app again. */
+  private fun start() =
+    AccountRepository(api, vault, folder.root.resolve("favorites.json"), dispatcher)
+
+  private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+  private val online: suspend (String) -> Unit = {}
+  private val offline: suspend (String) -> Unit = { throw IOException("offline") }
+
+  private fun refuse(status: Int, code: String): Nothing =
+    throw HttpException(
+      Response.error<Unit>(status, """{"code":"$code","message":""}""".toResponseBody())
+    )
+
+  private suspend fun signIn() {
+    api.onAccount = online
+    repository.refresh()
+    repository.signIn("someone@example.com", "123456", "nl")
+    repository.refresh()
+  }
+
+  private suspend fun refused(action: suspend () -> Unit): String {
+    try {
+      action()
+    } catch (e: Refused) {
+      return e.code
+    }
+    fail("It worked")
+    return ""
+  }
+
+  private fun list(id: String, vararg slugs: String) =
+    MyList(id, id, gestures = slugs.toList(), updatedAt = "2026")
+
+  @Test
+  fun guestFavoritesStayOnTheDevice() = test {
+    repository.refresh()
+    repository.setFavorite("aap", true)
+    repository.setFavorite("eten", true)
+    repository.setFavorite("mama", true)
+    repository.setFavorite("eten", false)
+    val again = start()
+    again.refresh()
+    assertEquals(listOf("mama", "aap"), again.state.value.favorites)
+    assertEquals(emptyList<String>(), api.calls)
+  }
+
+  @Test
+  fun guestFavoritesJoinOnlyWhenTheServerSaysYes() = test {
+    repository.refresh()
+    repository.setFavorite("aap", true)
+    repository.setFavorite("eten", true)
+    api.lists = Lists(listOf("mama"), emptyList())
+    api.onAccount = { if (it.startsWith("addFavorites")) throw IOException() }
+    repository.signIn("someone@example.com", "123456", "nl")
+    repository.refresh()
+    assertEquals(listOf("eten", "aap"), repository.state.value.guest)
+    assertEquals(listOf("eten", "aap", "mama"), repository.state.value.favorites)
+
+    api.onAccount = online
+    val again = start()
+    again.refresh()
+    assertEquals(emptyList<String>(), again.state.value.guest)
+    assertEquals(listOf("eten", "aap", "mama"), again.state.value.favorites)
+    assertEquals("[]", folder.root.resolve("favorites.json").readText())
+  }
+
+  @Test
+  fun offlineShowsTheCopy() = test {
+    api.lists = Lists(listOf("aap"), listOf(list("a", "aap")))
+    signIn()
+    api.onAccount = offline
+    val again = start()
+    again.refresh()
+    assertEquals(api.user, again.state.value.account?.user)
+    assertEquals(api.lists, again.state.value.account?.lists)
+    assertTrue(again.state.value.failed)
+  }
+
+  @Test
+  fun signedOutCleansUp() = test {
+    signIn()
+    assertNotNull(vault.text)
+    api.onAccount = { refuse(401, SIGNED_OUT) }
+    assertEquals(SIGNED_OUT, refused { repository.refresh() })
+    assertNull(repository.state.value.account)
+    assertNull(vault.text)
+  }
+
+  @Test
+  fun signingOutWorksOffline() = test {
+    signIn()
+    api.onAccount = offline
+    repository.signOut()
+    assertNull(repository.state.value.account)
+    assertNull(vault.text)
+    assertEquals("signOut Bearer token", api.calls.last())
+  }
+
+  @Test
+  fun favoriteShowsAtOnceAndComesBackOff() = test {
+    signIn()
+    val answer = CompletableDeferred<Unit>()
+    api.onAccount = {
+      answer.await()
+      throw IOException()
+    }
+    var code: String? = null
+    val job = launch { code = refused { repository.setFavorite("aap", true) } }
+    assertEquals(listOf("aap"), repository.state.value.favorites)
+    answer.complete(Unit)
+    job.join()
+    assertEquals(OFFLINE, code)
+    assertEquals(emptyList<String>(), repository.state.value.favorites)
+  }
+
+  @Test
+  fun lateAnswerDoesNotUndoANewerChange() = test {
+    signIn()
+    val late = CompletableDeferred<Unit>()
+    api.onAccount = { if (it == "lists") late.await() }
+    val refresh = launch { repository.refresh() }
+    val tap = launch { repository.setFavorite("aap", true) }
+    assertEquals(listOf("aap"), repository.state.value.favorites)
+    late.complete(Unit)
+    refresh.join()
+    tap.join()
+    assertEquals(listOf("aap"), repository.state.value.favorites)
+    assertTrue(vault.text!!.contains("aap"))
+  }
+
+  @Test
+  fun lateAnswerDoesNotSignInAgain() = test {
+    signIn()
+    val late = CompletableDeferred<Unit>()
+    api.onAccount = { if (it == "lists") late.await() }
+    val refresh = launch { refused { repository.refresh() } }
+    repository.signOut()
+    late.complete(Unit)
+    refresh.join()
+    assertNull(repository.state.value.account)
+    assertNull(vault.text)
+  }
+
+  @Test
+  fun movesPastAGestureWeDoNotKnow() = test {
+    api.lists = Lists(emptyList(), listOf(list("a", "aap", "unknown", "eten")))
+    signIn()
+    assertEquals(1, repository.move("a", "eten", up = true, shown = setOf("aap", "eten")))
+    assertEquals(listOf("eten", "unknown", "aap"), repository.state.value.list("a")?.gestures)
+  }
+
+  @Test
+  fun changedListLoadsAgain() = test {
+    api.lists = Lists(emptyList(), listOf(list("a", "aap", "eten")))
+    signIn()
+    api.lists = Lists(emptyList(), listOf(list("a", "aap", "eten", "mama")))
+    api.onAccount = { if (it.startsWith("updateList")) refuse(409, "list_changed") }
+    val code = refused { repository.move("a", "eten", up = true, shown = setOf("aap", "eten")) }
+    assertEquals("list_changed", code)
+    assertEquals(api.lists, repository.state.value.account?.lists)
+  }
+}

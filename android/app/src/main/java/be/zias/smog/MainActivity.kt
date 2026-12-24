@@ -1,5 +1,6 @@
 package be.zias.smog
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,23 +9,45 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import be.zias.smog.account.AccountViewModel
 import be.zias.smog.gestures.CatalogueViewModel
 import be.zias.smog.gestures.SearchViewModel
+import be.zias.smog.lists.SharedListViewModel
 import be.zias.smog.navigation.SmogNavigation
 
 class MainActivity : ComponentActivity() {
+  private var link by mutableStateOf<String?>(null)
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    // When Android brings the app back, the list is already open.
+    if (savedInstanceState == null) link = intent.sharedListToken()
     val container = (application as SmogApp).container
     setContent {
       MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
         SmogNavigation(
           catalogue = viewModel { CatalogueViewModel(container.catalogue) },
           search = viewModel { SearchViewModel(container.api) },
+          account = viewModel { AccountViewModel(container.account) },
+          newSharedList = { SharedListViewModel(container.api, it) },
+          link = link,
+          onLinkOpened = { link = null },
         )
       }
     }
   }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    intent.sharedListToken()?.let { link = it }
+  }
 }
+
+/** From smog://lists/<token>. */
+private fun Intent.sharedListToken(): String? =
+  data?.takeIf { it.scheme == "smog" && it.host == "lists" }?.lastPathSegment

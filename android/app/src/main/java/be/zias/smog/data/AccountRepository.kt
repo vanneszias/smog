@@ -1,0 +1,295 @@
+package be.zias.smog.data
+
+import android.util.Log
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+
+/** Who is signed in, as the server last told us. The whole thing is one locked file. */
+@Serializable
+data class Account(
+  val token: String,
+  val user: User,
+  /** Null until the first answer after signing in. */
+  val lists: Lists? = null,
+)
+
+data class Mine(
+  /** False until we read the disk. */
+  val ready: Boolean = false,
+  val account: Account? = null,
+  /** Favorites that are not in an account yet. Newest first. */
+  val guest: List<String> = emptyList(),
+  /** Favorites we show already, while the server still has to answer. */
+  val wishes: Map<String, Boolean> = emptyMap(),
+  /** The last refresh did not work. */
+  val failed: Boolean = false,
+) {
+  /** Slugs, newest first. */
+  val favorites: List<String> = run {
+    val added = wishes.filterValues { it }.keys.reversed()
+    val removed = wishes.filterValues { !it }.keys
+    (added + guest + account?.lists?.favorites.orEmpty()).distinct() - removed
+  }
+
+  fun list(id: String): MyList? = account?.lists?.lists?.find { it.id == id }
+}
+
+/**
+ * The user, favorites and lists. Call it from the main thread. Everything that can fail throws
+ * [Refused].
+ */
+class AccountRepository(
+  private val api: SmogApi,
+  private val vault: Vault,
+  private val guestFile: File,
+  // One at a time, so files change in the same order as the state.
+  private val disk: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+) {
+  private val _state = MutableStateFlow(Mine())
+  val state: StateFlow<Mine> = _state.asStateFlow()
+
+  /** Calls wait for each other, so an older answer never replaces a newer one. */
+  private val turn = Mutex()
+
+  /** Shows the copy on disk, then asks the server. Only throws when we got signed out. */
+  suspend fun refresh() {
+    turn.withLock { if (!state.value.ready) readDisk() }
+    if (state.value.account == null) return
+    _state.update { it.copy(failed = false) }
+    val worked = listOf(quietly(::joinGuest), quietly(::loadUser), quietly(::loadLists))
+    _state.update { it.copy(failed = false in worked) }
+  }
+
+  suspend fun sendCode(email: String, locale: String) = ask {
+    api.sendCode(CodeRequest(email, locale))
+  }
+
+  /** Call [refresh] after this. It also brings the guest favorites along. */
+  suspend fun signIn(email: String, code: String, locale: String) {
+    val (token, user) = ask { api.signIn(SignInRequest(email, code, locale)) }
+    val account = Account(token, user)
+    _state.update { it.copy(account = account, wishes = emptyMap()) }
+    onDisk {
+      vault.clear()
+      vault.write(apiJson.encodeToString(account))
+    }
+  }
+
+  /** Also works offline. Then the token stays valid on the server until it runs out. */
+  suspend fun signOut() {
+    val token = state.value.account?.token ?: return
+    forget()
+    answerOrNull { api.signOut(bearer(token)) }
+  }
+
+  suspend fun updateUser(name: String, locale: String) = signedIn { token ->
+    val user = api.updateMe(bearer(token), AccountChanges(name, locale))
+    change(token) { it.copy(user = user) }
+  }
+
+  suspend fun deleteAccount() = signedIn { token ->
+    api.deleteMe(bearer(token))
+    if (state.value.account?.token == token) forget()
+  }
+
+  /** Shows it at once. Takes it back when the server cannot be reached. */
+  suspend fun setFavorite(slug: String, on: Boolean) {
+    if (state.value.account == null) {
+      val others = state.value.guest - slug
+      return keepGuest(if (on) listOf(slug) + others else others)
+    }
+    _state.update { it.copy(wishes = it.wishes - slug + (slug to on)) }
+    try {
+      signedIn { token ->
+        // Someone may have tapped again while we waited. Only the last tap counts.
+        val wanted = state.value.wishes[slug] ?: return@signedIn
+        if (wanted) {
+          api.addFavorites(bearer(token), NewFavorites(listOf(slug)))
+        } else {
+          api.removeFavorite(bearer(token), slug)
+          if (slug in state.value.guest) keepGuest(state.value.guest - slug)
+        }
+        changeLists(token) {
+          val others = it.favorites - slug
+          it.copy(favorites = if (wanted) listOf(slug) + others else others)
+        }
+      }
+    } finally {
+      _state.update { if (it.wishes[slug] == on) it.copy(wishes = it.wishes - slug) else it }
+    }
+  }
+
+  suspend fun createList(name: String, notes: String): MyList = changeList { bearer ->
+    api.createList(bearer, ListChanges(name, notes))
+  }
+
+  suspend fun editList(id: String, name: String, notes: String): MyList = changeList { bearer ->
+    api.updateList(bearer, id, ListChanges(name, notes))
+  }
+
+  suspend fun deleteList(id: String) = signedIn { token ->
+    api.deleteList(bearer(token), id)
+    changeLists(token) { mine -> mine.copy(lists = mine.lists.filter { it.id != id }) }
+  }
+
+  suspend fun addToList(id: String, slug: String): MyList = changeList { bearer ->
+    api.addToList(bearer, id, slug)
+  }
+
+  suspend fun removeFromList(id: String, slug: String): MyList = changeList { bearer ->
+    api.removeFromList(bearer, id, slug)
+  }
+
+  /** Swaps with the one above or below that is on screen. Gives the new place, from 1. */
+  suspend fun move(id: String, slug: String, up: Boolean, shown: Set<String>): Int {
+    // Looks at the list when it is our turn, so two quick taps move two places.
+    val list = changeList { bearer ->
+      val list = state.value.list(id) ?: throw Refused("not_found")
+      val visible = list.gestures.filter { it in shown }
+      val place = visible.indexOf(slug)
+      val other = visible.getOrNull(if (up) place - 1 else place + 1)
+      if (place < 0) throw Refused("list_changed")
+      if (other == null) return@changeList list
+      val order =
+        list.gestures.map {
+          when (it) {
+            slug -> other
+            other -> slug
+            else -> it
+          }
+        }
+      api.updateList(bearer, id, ListChanges(gestures = order))
+    }
+    return list.gestures.filter { it in shown }.indexOf(slug) + 1
+  }
+
+  suspend fun shareList(id: String): MyList = changeList { bearer -> api.shareList(bearer, id) }
+
+  suspend fun stopSharing(id: String): MyList = changeList { bearer -> api.stopSharing(bearer, id) }
+
+  /** Guest favorites leave this device only after the server said yes. */
+  private suspend fun joinGuest() {
+    if (state.value.guest.isEmpty()) return
+    signedIn { token ->
+      val sent = state.value.guest
+      api.addFavorites(bearer(token), NewFavorites(sent))
+      changeLists(token) { it.copy(favorites = (sent + it.favorites).distinct()) }
+      keepGuest(state.value.guest - sent.toSet())
+    }
+  }
+
+  private suspend fun loadUser() = signedIn { token ->
+    val user = api.me(bearer(token))
+    change(token) { it.copy(user = user) }
+  }
+
+  private suspend fun loadLists() = signedIn { token ->
+    val lists = api.lists(bearer(token))
+    change(token) { it.copy(lists = lists) }
+  }
+
+  /** The server answers with the changed list. When ours was old, we load them all again. */
+  private suspend fun changeList(call: suspend (bearer: String) -> MyList): MyList =
+    try {
+      signedIn { token ->
+        val list = call(bearer(token))
+        changeLists(token) { mine ->
+          val others = mine.lists.filter { it.id != list.id }
+          mine.copy(lists = (others + list).sortedByDescending { it.updatedAt })
+        }
+        list
+      }
+    } catch (e: Refused) {
+      if (e.code == "list_changed" || e.code == "not_found") quietly(::loadLists)
+      throw e
+    }
+
+  /** Did it work? Only being signed out is worth a message. */
+  private suspend fun quietly(action: suspend () -> Unit): Boolean =
+    try {
+      action()
+      true
+    } catch (e: Refused) {
+      if (e.code == SIGNED_OUT) throw e
+      false
+    }
+
+  /** One call with the token, when it is our turn. Is the token too old? Then we clean up. */
+  private suspend fun <T> signedIn(action: suspend (token: String) -> T): T = turn.withLock {
+    val token = state.value.account?.token ?: throw Refused(SIGNED_OUT)
+    try {
+      ask { action(token) }
+    } catch (e: Refused) {
+      if (e.code == SIGNED_OUT && state.value.account?.token == token) forget()
+      throw e
+    }
+  }
+
+  private fun bearer(token: String) = "Bearer $token"
+
+  private suspend fun changeLists(token: String, change: (Lists) -> Lists) =
+    change(token) { it.copy(lists = it.lists?.let(change)) }
+
+  /** Did someone sign out while we waited? Then the answer is for nobody. */
+  private suspend fun change(token: String, change: (Account) -> Account) {
+    val old = state.value.account
+    if (old?.token != token) throw Refused(SIGNED_OUT)
+    val new = change(old)
+    _state.update { it.copy(account = new) }
+    onDisk { vault.write(apiJson.encodeToString(new)) }
+  }
+
+  private suspend fun forget() {
+    _state.update { it.copy(account = null, wishes = emptyMap(), failed = false) }
+    onDisk { vault.clear() }
+  }
+
+  private suspend fun keepGuest(slugs: List<String>) {
+    _state.update { it.copy(guest = slugs) }
+    onDisk {
+      try {
+        guestFile.replaceWith(apiJson.encodeToString(slugs).toByteArray())
+      } catch (e: IOException) {
+        Log.w("AccountRepository", "Could not save the favorites", e)
+      }
+    }
+  }
+
+  private suspend fun readDisk() {
+    val (account, guest) =
+      onDisk {
+        val account = vault.read()?.let { decodeOrNull<Account>(it) }
+        val guest =
+          try {
+            decodeOrNull<List<String>>(guestFile.readText())
+          } catch (_: IOException) {
+            null
+          }
+        account to guest
+      }
+    _state.update { it.copy(ready = true, account = account, guest = guest.orEmpty()) }
+  }
+
+  private inline fun <reified T> decodeOrNull(text: String): T? =
+    try {
+      apiJson.decodeFromString<T>(text)
+    } catch (_: SerializationException) {
+      null
+    }
+
+  /** Finishes, also when someone closes the screen. */
+  private suspend fun <T> onDisk(action: () -> T): T =
+    withContext(disk + NonCancellable) { action() }
+}
