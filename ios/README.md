@@ -1,6 +1,6 @@
 # iOS
 
-One SwiftUI app for iPhone, iPad and Mac. Not built yet. This file says how we build it.
+One SwiftUI app for iPhone, iPad and Mac. For now it shows one gesture from staging. This file says how we build the rest.
 
 It looks plain on purpose: system components, default look. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -50,17 +50,32 @@ ios/
 | iPad | Tabs on top, or a sidebar |
 | Mac | Sidebar, resizable window, keyboard |
 
-## Setup on this Mac
+## Run it
 
-Xcode is installed, but it says CoreSimulator is outdated, so the simulator does not run.
-This should fix it (not tested yet):
+Open `SMOG.xcodeproj` in Xcode, pick a device and press Run. Or in this folder:
 
 ```sh
-sudo xcodebuild -runFirstLaunch
+# Test on a simulator
+xcodebuild test -project SMOG.xcodeproj -scheme SMOG \
+  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+
+# Build for Mac
+xcodebuild build -project SMOG.xcodeproj -scheme SMOG \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+
+# Check the format
+xcrun swift-format lint --strict --recursive SMOG SMOGTests
 ```
+
+`xcrun simctl list devices available` shows the simulators you have.
+
+The server address is in `SMOG/API/API.swift`. For a local server, set `SMOG_API` in the scheme,
+under Run, Arguments. Example: `http://localhost:5173`.
 
 ## Watch out
 
+- The project links AVKit by hand. Without it the Mac app crashes when a video shows.
+- Give every text a Dutch value in the String Catalog too. Without it the app does not know it speaks Dutch.
 - Keep bundle id `be.zias.smog`. The build number must be above 51.
 - A Mac release replaces the iPad app on the Mac App Store. You cannot remove the Mac platform later. Ship it when it is good.
 - Offline means text and images. Videos need internet.
