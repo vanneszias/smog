@@ -1,6 +1,6 @@
 # Android
 
-One Kotlin app for phones, tablets, foldables and ChromeBooks. Not built yet. This file says how we build it.
+One Kotlin app for phones, tablets, foldables and ChromeBooks. So far it shows one gesture. This file says how we build the rest.
 
 It looks plain on purpose: default Material 3, no theme. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -50,14 +50,37 @@ android/
 
 Resizing must not lose your place or restart the video.
 
-## Setup on this Mac
+## Setup
 
-JDK 21 and the Android SDK are installed. The SDK is in `/opt/homebrew/share/android-commandlinetools`.
-Still needed: a Gradle wrapper, a tablet emulator, and:
+You need JDK 21 and the Android SDK, with `ANDROID_HOME` pointing to it.
+On this Mac the SDK is in `/opt/homebrew/share/android-commandlinetools`.
 
 ```sh
-sdkmanager "platforms;android-37.0"
+sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 ```
+
+Gradle comes with the wrapper. Still needed: a tablet emulator.
+
+## Run it
+
+Run these in `android/`.
+
+```sh
+./gradlew installDebug                     # put the app on a phone or emulator
+./gradlew spotlessApply                    # format
+./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug   # what CI runs
+```
+
+The server address is `smogApi` in `gradle.properties`. To use a server on this Mac from an emulator:
+
+```sh
+./gradlew installDebug -PsmogApi=http://10.0.2.2:5173
+```
+
+Plain `http` only works in debug builds.
+
+Kotlin, the Android plugin and Gradle must fit together. Check the
+[Kotlin table](https://kotlinlang.org/docs/gradle-configure-project.html) before you update one.
 
 ## Watch out
 

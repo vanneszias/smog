@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="nl">
+  <string name="app_name" translatable="false">SMOG &amp; Co</string>
+  <!-- The language we ask the server for. Follows the language of these texts. -->
+  <string name="content_locale">nl</string>
+  <string name="gesture_error">Het gebaar kon niet laden. Kijk of je internet hebt.</string>
+  <string name="gesture_not_found">We vonden dit gebaar niet.</string>
+  <string name="gesture_keywords">Zoekwoorden: %1$s</string>
+  <string name="retry">Probeer opnieuw</string>
+  <string name="loading">Laden</string>
+  <string name="video_description">Video van het gebaar %1$s</string>
+  <string name="video_error">De video kon niet laden.</string>
+</resources>

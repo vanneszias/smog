@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The language we ask the server for. Follows the language of these texts. -->
+  <string name="content_locale">fr</string>
+  <string name="gesture_error">Le geste n’a pas pu se charger. Vérifie ta connexion internet.</string>
+  <string name="gesture_not_found">Nous n’avons pas trouvé ce geste.</string>
+  <string name="gesture_keywords">Mots-clés : %1$s</string>
+  <string name="retry">Réessayer</string>
+  <string name="loading">Chargement</string>
+  <string name="video_description">Vidéo du geste %1$s</string>
+  <string name="video_error">La vidéo n’a pas pu se charger.</string>
+</resources>
