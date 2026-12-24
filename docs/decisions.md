@@ -20,6 +20,8 @@ One line of why, and what we said no to. Change your mind? Change the line.
 | hls.js on the site, loaded only when needed | Chrome says it plays our videos, then fails | A full video player |
 | Cloudflare Vite plugin 1 | Version 2 cannot read `wrangler.jsonc` | Version 2 with the new `cf` tool |
 | Media3, Retrofit and kotlinx.serialization on Android | The usual picks for video, calls and JSON | Writing our own |
+| Apps load the whole catalogue in one call | About 27 KB, and it makes offline reading simple | Pages of 20 |
+| Navigation 3 and Material adaptive on Android | List next to the gesture on wide screens, from Google | Our own layout code |
 | A fresh branch, old code under the tag `old-app` | Clean history, and we can still copy rules and tests | Old and new code side by side |
 
 ## Answers from the owner
