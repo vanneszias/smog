@@ -15,7 +15,7 @@ final class Catalogue {
     file: URL = .applicationSupportDirectory.appending(path: "SMOG/catalogue/\(API.locale).json")
   ) {
     self.file = file
-    list = Self.read(file)
+    list = Disk.read(file)
   }
 
   func refreshIfOld() async {
@@ -25,28 +25,18 @@ final class Catalogue {
   func refresh() async {
     failed = false
     do {
-      let new = try await API.gestures()
+      let new = try await API.get(.gestures) as GestureList
       list = new
       refreshed = .now
-      try? Self.write(new, to: file)
+      try? Disk.write(new, to: file)
     } catch {
       // Cancelled means the app went away or started a new refresh.
       if !Task.isCancelled { failed = true }
     }
   }
 
-  /// A missing, broken or old file gives nil. The server then sends a new one.
-  static func read(_ file: URL) -> GestureList? {
-    guard let data = try? Data(contentsOf: file) else { return nil }
-    return try? JSONDecoder().decode(GestureList.self, from: data)
-  }
-
-  static func write(_ list: GestureList, to file: URL) throws {
-    var folder = file.deletingLastPathComponent()
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    var noBackup = URLResourceValues()
-    noBackup.isExcludedFromBackup = true
-    try folder.setResourceValues(noBackup)
-    try JSONEncoder().encode(list).write(to: file, options: .atomic)
+  /// The gestures of a list, in the same order. Skips what we do not know.
+  func find(_ slugs: [String]) -> [Gesture] {
+    slugs.compactMap { slug in list?.gestures.first { $0.slug == slug } }
   }
 }

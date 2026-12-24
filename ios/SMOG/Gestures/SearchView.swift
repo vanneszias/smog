@@ -54,7 +54,7 @@ struct SearchView: View {
     }
     do {
       try await Task.sleep(for: .milliseconds(300))
-      let gestures = try await API.search(text).gestures
+      let gestures = try await (API.get(.search(text)) as SearchResults).gestures
       try Task.checkCancellation()
       answer = (text, gestures)
       failed = false

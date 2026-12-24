@@ -30,6 +30,23 @@ struct SampleTests {
     #expect(try sample("not-found", as: APIError.self).code == "not_found")
   }
 
+  @Test func account() throws {
+    #expect(try sample("me", as: User.self).name == "Alex")
+    let answer = try sample("signed-in", as: SignedIn.self)
+    #expect(!answer.token.isEmpty)
+    #expect(answer.user.name == nil)
+    #expect(try sample("signed-out", as: APIError.self).code == "signed_out")
+    #expect(try sample("wrong-code", as: APIError.self).code == "wrong_code")
+  }
+
+  @Test func lists() throws {
+    let mine = try sample("lists", as: MyLists.self)
+    #expect(mine.favorites == ["eten", "aap"])
+    #expect(mine.lists.map(\.gestures.count) == [2, 0])
+    #expect(try sample("list", as: MyList.self).shareUrl != nil)
+    #expect(try sample("shared-list", as: SharedList.self).gestures == ["eten", "drinken"])
+  }
+
   @Test func emptyFieldsAreLeftOutAndNewFieldsAreIgnored() throws {
     let json = """
       {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","new":1}
@@ -40,7 +57,10 @@ struct SampleTests {
 }
 
 func sample<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+  try JSONDecoder().decode(type, from: sampleData(name))
+}
+
+func sampleData(_ name: String) throws -> Data {
   let repo = URL(filePath: #filePath).appending(path: "../../..").standardized
-  let data = try Data(contentsOf: repo.appending(path: "api/samples/\(name).json"))
-  return try JSONDecoder().decode(type, from: data)
+  return try Data(contentsOf: repo.appending(path: "api/samples/\(name).json"))
 }

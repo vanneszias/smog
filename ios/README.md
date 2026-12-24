@@ -1,6 +1,6 @@
 # iOS
 
-One SwiftUI app for iPhone, iPad and Mac. For now it shows, searches and plays the gestures from staging. This file also says how we build the rest.
+One SwiftUI app for iPhone, iPad and Mac. For now it shows, searches and plays the gestures, and keeps favorites and lists. This file also says how we build the rest.
 
 It looks plain on purpose: system components, default look. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -21,7 +21,7 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | Network | `URLSession` and `Codable`, by hand | About 20 calls, easy to read |
 | Storage | JSON files, Keychain for the token | Little data, no database needed |
 | Video | `AVPlayer`, looping | Plays Mux streams without the Mux SDK |
-| Sign-in | Emailed code, Apple button, Google in the system web sheet | No Google SDK |
+| Sign-in | Emailed code. Later also the Apple button, and Google in the system web sheet | No Google SDK |
 | Texts | One String Catalog: nl, en, fr | Dutch is the source |
 | Tests and format | Swift Testing, `swift-format` | Both come with Xcode |
 
@@ -32,15 +32,17 @@ No third-party packages.
 ```
 ios/
   SMOG.xcodeproj    committed, folders sync by themselves
+  Info.plist        the smog:// links, Xcode makes the rest
+  Mac.entitlements  lets the Mac app use the Keychain
   SMOG/
-    SMOGApp.swift   RootView.swift
-    API/            addresses, calls, models
+    SMOGApp.swift   RootView.swift   Disk.swift
+    API/            addresses, calls, models, error texts
     Gestures/       catalogue, browse, search, detail, player
+    Account/        the account store, sign in, the account tab
+    Lists/          favorites, lists, a shared list
     Localizable.xcstrings
-  SMOGTests/        decodes ../api/samples/*.json, tests the copy on disk
+  SMOGTests/        decodes ../api/samples/*.json, tests the copies on disk and the account
 ```
-
-Favorites, lists and the account get their own folders later.
 
 ## Offline
 
@@ -48,6 +50,21 @@ Favorites, lists and the account get their own folders later.
 It shows that file at once and then asks the server for a new one.
 It asks again when you pull down, or when the app comes back after an hour.
 A broken or old file is ignored. Search and videos need internet.
+
+## Account, favorites and lists
+
+`Account` holds the person, the favorites and the lists. The token is in the Keychain, on this device only.
+
+- It shows its copy on disk at once, and asks the server again at launch and when the app comes back.
+- Without an account, favorites are in `favorites.json`. After signing in they go to the server.
+  The app only forgets its own copy when the server said yes.
+- A change shows at once. Does the server not take it? Then it goes back, with a message.
+- Calls go one by one, so an old answer never hides a newer change.
+- Does the server no longer know the token? Then the app signs out and deletes the personal copy.
+- The Keychain outlives the app. No copy on disk means a new install, so the app drops an old token.
+- A gesture we do not know is skipped. When you reorder a list it keeps its place.
+
+`smog://lists/<token>` opens a shared list. Links with `https` work when the domain is set up, in step 6.
 
 ## Screens
 
@@ -81,6 +98,7 @@ with `-smogApi http://localhost:5173`. In Xcode: the scheme, Run, Arguments Pass
 
 ## Watch out
 
+- On a Mac the Keychain needs a build signed by our team. A build without it signs you out when it closes.
 - The project links AVKit by hand. Without it the Mac app crashes when a video shows.
 - Give every text a Dutch value in the String Catalog too. Without it the app does not know it speaks Dutch.
 - Keep bundle id `be.zias.smog`. The build number must be above 51.

@@ -17,27 +17,28 @@ enum API {
     Bundle.main.preferredLocalizations.first ?? "nl"
   }
 
-  /// Always asks the server. It answers with a small 304 when nothing changed.
-  static func gestures() async throws -> GestureList {
-    try await get("gestures", cachePolicy: .reloadRevalidatingCacheData)
-  }
-
-  static func search(_ text: String) async throws -> SearchResults {
-    try await get("search", query: [URLQueryItem(name: "q", value: text)])
-  }
-
-  private static func get<T: Decodable>(
-    _ path: String, query: [URLQueryItem] = [],
-    cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
-  ) async throws -> T {
-    let url = base.appending(path: "api/\(path)")
-      .appending(queryItems: query + [URLQueryItem(name: "locale", value: locale)])
-    let request = URLRequest(url: url, cachePolicy: cachePolicy)
+  /// Gives the answer, or throws an `APIError` when the server says no.
+  static func send(_ call: Call, token: String? = nil) async throws -> Data {
+    var request = URLRequest(
+      url: base.appending(path: "api/\(call.path)").appending(queryItems: call.query),
+      cachePolicy: call.cachePolicy)
+    request.httpMethod = call.method
+    if let token {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+    if let body = call.body {
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try JSONEncoder().encode(body)
+    }
     let (data, response) = try await URLSession.shared.data(for: request)
-    guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+    guard let status = (response as? HTTPURLResponse)?.statusCode, 200..<300 ~= status else {
       throw (try? JSONDecoder().decode(APIError.self, from: data))
         ?? URLError(.badServerResponse)
     }
-    return try JSONDecoder().decode(T.self, from: data)
+    return data
+  }
+
+  static func get<T: Decodable>(_ call: Call) async throws -> T {
+    try JSONDecoder().decode(T.self, from: await send(call))
   }
 }

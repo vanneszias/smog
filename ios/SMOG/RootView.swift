@@ -1,18 +1,49 @@
 import SwiftUI
 
 struct RootView: View {
+  private enum Screen {
+    case gestures, favorites, lists, account, search
+  }
+
   @Environment(Catalogue.self) private var catalogue
+  @Environment(Account.self) private var account
   @Environment(\.scenePhase) private var scenePhase
+  @State private var screen = Screen.gestures
+  /// A shared list to open.
+  @State private var link: SharedLink?
 
   var body: some View {
-    TabView {
-      Tab("Gebaren", systemImage: "hand.raised") { BrowseView() }
-      Tab("Zoeken", systemImage: "magnifyingglass", role: .search) { SearchView() }
+    @Bindable var account = account
+    TabView(selection: $screen) {
+      Tab("Gebaren", systemImage: "hand.raised", value: .gestures) { BrowseView() }
+      Tab("Favorieten", systemImage: "heart", value: .favorites) { FavoritesView() }
+      Tab("Mijn lijsten", systemImage: "list.bullet", value: .lists) { ListsView(link: $link) }
+      Tab("Account", systemImage: "person.crop.circle", value: .account) { AccountView() }
+      Tab("Zoeken", systemImage: "magnifyingglass", value: .search, role: .search) { SearchView() }
     }
     .tabViewStyle(.sidebarAdaptable)
+    .sheet(isPresented: $account.showsSignIn) { SignInView() }
+    .alert(
+      Text(account.message ?? ""),
+      isPresented: Binding {
+        account.message != nil
+      } set: {
+        if !$0 { account.message = nil }
+      }
+    ) {}
+    // On a Mac a link opens in the window there is, not in a new one.
+    .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+    .onOpenURL { url in
+      guard let link = SharedLink(url) else { return }
+      self.link = link
+      screen = .lists
+    }
     // Runs at launch and each time the app comes back.
     .task(id: scenePhase) {
       if scenePhase != .background { await catalogue.refreshIfOld() }
+    }
+    .task(id: [scenePhase == .active, account.isSignedIn]) {
+      if scenePhase == .active { await account.refresh() }
     }
   }
 }

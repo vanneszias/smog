@@ -9,13 +9,13 @@ struct CatalogueTests {
 
   @Test func showsTheCopyOnDisk() throws {
     let list = try sample("gestures", as: GestureList.self)
-    try Catalogue.write(list, to: file)
+    try Disk.write(list, to: file)
     #expect(Catalogue(file: file).list == list)
   }
 
   @Test(arguments: ["", "{ broken", #"{"gestures":[{"slug":"aap"}]}"#])
   func ignoresABrokenOrOldFile(text: String) throws {
-    try Catalogue.write(GestureList(gestures: [], categories: []), to: file)
+    try Disk.write(GestureList(gestures: [], categories: []), to: file)
     try Data(text.utf8).write(to: file)
     #expect(Catalogue(file: file).list == nil)
   }

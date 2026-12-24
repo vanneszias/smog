@@ -31,6 +31,8 @@ struct GestureView: View {
     }
     .navigationTitle(gesture.name)
     .toolbar {
+      FavoriteButton(slug: gesture.slug)
+      AddToListMenu(slug: gesture.slug)
       ShareLink("Gebaar delen", item: API.site.appending(path: "gestures/\(gesture.slug)"))
     }
   }
