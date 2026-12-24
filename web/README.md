@@ -1,0 +1,54 @@
+# Web
+
+The site and the server, in one Cloudflare Worker. Nothing is built yet.
+
+## What we use
+
+| For | We use |
+|---|---|
+| Install and scripts | Bun |
+| Pages | TanStack Start and React |
+| API for the apps | Hono, with OpenAPI from the code |
+| Database | D1 with Drizzle. Search is plain SQL (FTS5). |
+| Sign-in | Better Auth: emailed code, Google, Apple |
+| Files | R2, for logos and drawings |
+| Guest favorites from the old app | KV, until claims stop |
+| Video | Mux |
+| Payments | Mollie, with plain `fetch` |
+| Email | Cloudflare Email Service |
+| PDF | Cloudflare Browser Run, from an HTML page |
+| Lint and tests | Biome and Vitest |
+
+Wrangler deploys it. Wrangler needs Node, so install Node next to Bun.
+We pin versions when we set up the project.
+
+## Folders
+
+```
+web/src/
+  features/   the rules, one folder each:
+              gestures  lists  teaching  sponsoring  admin  account
+  routes/     pages
+  api/        calls for the apps
+  db/         tables and migrations
+```
+
+## House rules
+
+- A page and an API call use the same function from `features/`. A page never calls our own API.
+- Only `features/` touches the database.
+- Plain HTML: real buttons, links, forms and headings. No CSS framework.
+- Pages work with a keyboard and a screen reader from day one.
+- The site signs in with a cookie. The apps send a token.
+- All email goes through one `sendEmail()`.
+- The rules are in [rules](../docs/rules.md) and [money](../docs/money.md). Tables are in [schema](../docs/schema.sql).
+
+## Timers
+
+- Every hour: check unpaid checkouts.
+- Every day: end sponsorships, send reminders, clean up.
+
+## Watch out
+
+- Cloudflare email sending is in beta and starts with a low daily limit. Ask for more before launch. Sign-in codes depend on it.
+- D1 cannot export while the search table exists. Drop it, export, rebuild it.

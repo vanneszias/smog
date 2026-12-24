@@ -1,0 +1,42 @@
+# Rules
+
+Everything except sponsoring, which is in [money](money.md). Keep the numbers exactly. All of this runs on the server.
+Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
+
+## Search
+- Weights: name 100, keyword 50, category 30, description 10.
+- Match: exact 1000, starts with 500, whole word 250, typo 150.
+- Score is weight times match. For a typo, also times the similarity.
+- Direct hits: rank the best 200 from the search index.
+- Typos: only from 3 characters, with fewer than 5 direct hits, and a similarity of 0.6 or more.
+- Typos: compare with every name, keyword and category, not the description. They come after the direct hits.
+- No translation? Search and show the Dutch text.
+- Copy from: `packages/features/gestures/src/` (`ranking.ts`, `normalize-query.ts`, `server/search.ts`)
+
+## Gestures
+- Slug: no accents, lowercase, dashes, at most 80 characters. A double gets `-2`, then `-3`. It never changes.
+- A gesture that was ever sponsored cannot be deleted. Unpublish it instead.
+- Copy from: `packages/utils/src/text.ts`
+
+## Lists
+- At most 100 lists per person, 500 gestures per list. Name 80 characters, description 280.
+- Favorites and lessons do not count for the 100 lists. Favorites have no 500 limit.
+- Copy from: `packages/features/lists/src/schema.ts`
+
+## Sign-in
+- Code: 6 digits, valid 5 minutes, stored hashed.
+- An admin can do everything a teacher can.
+- Copy from: `packages/auth/src/server.ts`
+
+## Deleting an account
+The same rules count when an admin deletes a user.
+- Favorites, lists and sessions go. Payments and sponsorships stay.
+- Lessons stay: move them to an admin first, in the same batch.
+- The last admin cannot be deleted.
+
+## Jobs (UTC)
+- Every hour: payments open for over 24 hours. Ask Mollie first, then settle or cancel.
+- 00:00: end what ran out and start the waiting renewal, both or neither.
+- 03:15: delete expired sessions and codes, and log entries older than 3 years.
+- 08:00: send reminders.
+- Copy from: `packages/jobs/src/cron.ts`, `packages/db/src/retention.ts`
