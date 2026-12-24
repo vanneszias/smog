@@ -11,9 +11,19 @@ struct SampleTests {
 
   @Test func gesture() throws {
     let gesture = try sample("gesture", as: Gesture.self)
-    #expect(gesture.slug == "hallo")
-    #expect(!gesture.name.isEmpty)
-    #expect(gesture.playbackId != nil)
+    #expect(gesture.slug == "aap")
+    #expect(!gesture.keywords.isEmpty)
+    #expect(!gesture.categories.isEmpty)
+  }
+
+  @Test func gestures() throws {
+    let list = try sample("gestures", as: GestureList.self)
+    #expect(!list.gestures.isEmpty)
+    #expect(!list.categories.isEmpty)
+  }
+
+  @Test func search() throws {
+    #expect(try !sample("search", as: SearchResults.self).gestures.isEmpty)
   }
 
   @Test func notFound() throws {
@@ -21,16 +31,16 @@ struct SampleTests {
   }
 
   @Test func emptyFieldsAreLeftOutAndNewFieldsAreIgnored() throws {
-    let json = Data(#"{"slug":"hallo","name":"Hallo","new":1}"#.utf8)
-    let gesture = try JSONDecoder().decode(Gesture.self, from: json)
+    let json = """
+      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","new":1}
+      """
+    let gesture = try JSONDecoder().decode(Gesture.self, from: Data(json.utf8))
     #expect(gesture.description == nil)
-    #expect(gesture.keywords == nil)
-    #expect(gesture.playbackId == nil)
   }
+}
 
-  private func sample<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
-    let repo = URL(filePath: #filePath).appending(path: "../../..").standardized
-    let data = try Data(contentsOf: repo.appending(path: "api/samples/\(name).json"))
-    return try JSONDecoder().decode(type, from: data)
-  }
+func sample<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+  let repo = URL(filePath: #filePath).appending(path: "../../..").standardized
+  let data = try Data(contentsOf: repo.appending(path: "api/samples/\(name).json"))
+  return try JSONDecoder().decode(type, from: data)
 }

@@ -1,6 +1,6 @@
 # iOS
 
-One SwiftUI app for iPhone, iPad and Mac. For now it shows one gesture from staging. This file says how we build the rest.
+One SwiftUI app for iPhone, iPad and Mac. For now it shows, searches and plays the gestures from staging. This file also says how we build the rest.
 
 It looks plain on purpose: system components, default look. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -34,13 +34,20 @@ ios/
   SMOG.xcodeproj    committed, folders sync by themselves
   SMOG/
     SMOGApp.swift   RootView.swift
-    API/            client, calls, models
-    Storage/        JSON files, Keychain
-    Gestures/       browse, search, detail, player
-    Favorites/  Lists/  Account/
+    API/            addresses, calls, models
+    Gestures/       catalogue, browse, search, detail, player
     Localizable.xcstrings
-  SMOGTests/        decodes ../api/samples/*.json
+  SMOGTests/        decodes ../api/samples/*.json, tests the copy on disk
 ```
+
+Favorites, lists and the account get their own folders later.
+
+## Offline
+
+`Catalogue` keeps every gesture in one JSON file per language, in Application Support, not in backups.
+It shows that file at once and then asks the server for a new one.
+It asks again when you pull down, or when the app comes back after an hour.
+A broken or old file is ignored. Search and videos need internet.
 
 ## Screens
 
@@ -69,8 +76,8 @@ xcrun swift-format lint --strict --recursive SMOG SMOGTests
 
 `xcrun simctl list devices available` shows the simulators you have.
 
-The server address is in `SMOG/API/API.swift`. For a local server, set `SMOG_API` in the scheme,
-under Run, Arguments. Example: `http://localhost:5173`.
+The addresses of the server and the site are in `SMOG/API/API.swift`. For a local server, start the app
+with `-smogApi http://localhost:5173`. In Xcode: the scheme, Run, Arguments Passed On Launch.
 
 ## Watch out
 
@@ -78,6 +85,6 @@ under Run, Arguments. Example: `http://localhost:5173`.
 - Give every text a Dutch value in the String Catalog too. Without it the app does not know it speaks Dutch.
 - Keep bundle id `be.zias.smog`. The build number must be above 51.
 - A Mac release replaces the iPad app on the Mac App Store. You cannot remove the Mac platform later. Ship it when it is good.
-- Offline means text and images. Videos need internet.
+- Shared links go to staging for now. Change `API.site` before the release.
 - Apple requires account deletion inside the app.
 - Favorites from the old app need care. See [moving](../docs/moving.md).
