@@ -1,0 +1,197 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "26f8d31c-7342-489f-9bd7-e85aec855a91",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "gesture": {
+      "name": "gesture",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "legacy_id": {
+          "name": "legacy_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "video_asset_id": {
+          "name": "video_asset_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "video_playback_id": {
+          "name": "video_playback_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "published": {
+          "name": "published",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "gesture_slug_unique": {
+          "name": "gesture_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        },
+        "gesture_legacy_id_unique": {
+          "name": "gesture_legacy_id_unique",
+          "columns": [
+            "legacy_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gesture_published": {
+          "name": "gesture_published",
+          "value": "published IN (0,1)"
+        },
+        "gesture_published_has_video": {
+          "name": "gesture_published_has_video",
+          "value": "published = 0 OR video_playback_id IS NOT NULL"
+        }
+      }
+    },
+    "gesture_text": {
+      "name": "gesture_text",
+      "columns": {
+        "gesture_id": {
+          "name": "gesture_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_name": {
+          "name": "sort_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "keywords": {
+          "name": "keywords",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "gesture_text_browse": {
+          "name": "gesture_text_browse",
+          "columns": [
+            "locale",
+            "sort_name",
+            "gesture_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gesture_text_gesture_id_gesture_id_fk": {
+          "name": "gesture_text_gesture_id_gesture_id_fk",
+          "tableFrom": "gesture_text",
+          "tableTo": "gesture",
+          "columnsFrom": [
+            "gesture_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "gesture_text_gesture_id_locale_pk": {
+          "columns": [
+            "gesture_id",
+            "locale"
+          ],
+          "name": "gesture_text_gesture_id_locale_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gesture_text_locale": {
+          "name": "gesture_text_locale",
+          "value": "locale IN ('nl','en','fr')"
+        },
+        "gesture_text_name": {
+          "name": "gesture_text_name",
+          "value": "length(name) BETWEEN 1 AND 120"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

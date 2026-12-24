@@ -1,6 +1,6 @@
 # Web
 
-The site and the server, in one Cloudflare Worker. Nothing is built yet.
+The site and the server, in one Cloudflare Worker.
 
 ## What we use
 
@@ -20,7 +20,36 @@ The site and the server, in one Cloudflare Worker. Nothing is built yet.
 | Lint and tests | Biome and Vitest |
 
 Wrangler deploys it. Wrangler needs Node, so install Node next to Bun.
-We pin versions when we set up the project.
+Versions are pinned in `package.json`. We stay on version 1 of the Cloudflare Vite plugin: version 2 cannot read `wrangler.jsonc`.
+
+## Run it
+
+You need Bun 1.4 and Node 24. Work in this folder.
+
+```bash
+bun install
+bun run db:local        # make the local database, with one gesture
+bun run dev             # the site on http://localhost:5173
+```
+
+Before you push:
+
+```bash
+bun run lint
+bun run build           # also writes src/routeTree.gen.ts
+bun run typecheck
+bun run test            # fails when api/ is out of date
+bun run api:write       # writes api/openapi.json and api/samples
+```
+
+Changed a table? Edit `src/db/schema.ts`, run `bun run db:generate`, and add `STRICT` to new tables in the migration by hand.
+
+Staging:
+
+```bash
+bun run db:staging      # migrations and the first gesture
+bun run deploy:staging
+```
 
 ## Folders
 

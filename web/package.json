@@ -1,0 +1,42 @@
+{
+  "name": "smog-web",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "lint": "biome check --error-on-warnings",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "api:write": "vitest run --update src/api",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "wrangler d1 migrations apply smog-web --local --config wrangler.jsonc && wrangler d1 execute smog-web --local --config wrangler.jsonc --file src/db/seed.sql",
+    "db:staging": "wrangler d1 migrations apply smog-web-staging --remote --config wrangler.jsonc --env staging && wrangler d1 execute smog-web-staging --remote --config wrangler.jsonc --env staging --file src/db/seed.sql",
+    "deploy:staging": "CLOUDFLARE_ENV=staging vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.7.0",
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
+    "drizzle-orm": "0.45.4",
+    "hls.js": "1.7.5",
+    "hono": "4.13.28",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@cloudflare/vite-plugin": "1.72.4",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

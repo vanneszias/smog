@@ -1,6 +1,6 @@
 # API
 
-What the server and the apps agree on. Nothing is generated yet.
+What the server and the apps agree on. Write the files with `bun run api:write` in `web/`.
 
 | File | What | Who makes it |
 |---|---|---|

@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smog-web",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "NOINDEX": "false" },
+  // Local only for now. Production gets its database id before launch.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "smog-web",
+      "migrations_dir": "src/db/migrations"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "smog-web-staging",
+      "vars": { "NOINDEX": "true" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "smog-web-staging",
+          "database_id": "962d487d-fe96-465f-a750-f9313a04d103",
+          "migrations_dir": "src/db/migrations"
+        }
+      ]
+    }
+  }
+}
