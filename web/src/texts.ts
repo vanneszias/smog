@@ -369,7 +369,8 @@ type Texts = {
 };
 
 /** The texts in the language of the visitor. */
-export const useTexts = () => texts[useLoaderData({ from: "__root__" }).locale];
+export const useTexts = () =>
+  texts[useLoaderData({ from: "__root__" }).locale] ?? texts.nl;
 
 /** The title of a page, for `head`. The first match is the root. */
 export const pageTitle = (

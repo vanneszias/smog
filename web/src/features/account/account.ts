@@ -11,6 +11,7 @@ import * as schema from "../../db/schema";
 import { roles, user, verification } from "../../db/schema";
 import { sendEmail } from "../../email";
 import { type Locale, locales } from "../../locales";
+import { logError } from "../../log";
 import { texts } from "../../texts";
 import { Refused } from "../refused";
 import type { AccountChanges } from "./rules";
@@ -40,6 +41,7 @@ const createAuth = () =>
       },
     },
     advanced: { useSecureCookies: true },
+    logger: { log: (_level, message, error) => logError(message, error) },
     plugins: [
       emailOTP({
         otpLength: 6,
@@ -178,7 +180,7 @@ export async function updateUser(
 }
 
 /** Favorites, lists, sessions and codes go too. The last admin stays. */
-export async function deleteAccount({ id, email }: User) {
+export async function deleteAccount({ id, email, role }: User) {
   const db = drizzle(env.DB);
   // One statement checks and deletes, so two admins cannot both leave.
   const [deleted] = await db.batch([
@@ -202,5 +204,7 @@ export async function deleteAccount({ id, email }: User) {
         ),
       ),
   ]);
-  if (!deleted.length) throw new Refused("last_admin");
+  if (!deleted.length) {
+    throw new Refused(role === "admin" ? "last_admin" : "signed_out");
+  }
 }

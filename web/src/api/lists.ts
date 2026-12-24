@@ -11,6 +11,7 @@ import {
   removeFavorite,
   removeFromList,
   shareList,
+  shareUrl,
   stopSharing,
   updateList,
 } from "../features/lists/lists";
@@ -51,7 +52,7 @@ const toList = (c: Context, list: MyList) => ({
   ...(list.notes && { notes: list.notes }),
   gestures: list.gestures,
   ...(list.shareToken && {
-    shareUrl: new URL(`/lists/${list.shareToken}`, c.req.url).href,
+    shareUrl: shareUrl(list.shareToken, c.req.url),
   }),
   updatedAt: new Date(list.updatedAt).toISOString(),
 });

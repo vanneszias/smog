@@ -8,7 +8,12 @@ export const maxNotes = 280;
 export const Slugs = z.array(z.string().max(100)).max(2000); // we have about 500
 
 export const NewList = z.object({
-  name: z.string().trim().min(1).max(maxName),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(maxName)
+    .refine((name) => !name.includes("\0")), // the database stops reading there
   notes: z.string().trim().max(maxNotes).optional(),
 });
 

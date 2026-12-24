@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
@@ -75,6 +76,10 @@ export async function getList(
   return found;
 }
 
+/** The apps call another address than the site, so we use the address of the site. */
+export const shareUrl = (token: string, requestUrl: string | URL) =>
+  new URL(`/lists/${token}`, env.SITE_URL || requestUrl).href;
+
 /** For anyone who has the link. */
 export async function getSharedList(
   db: D1Database,
@@ -100,7 +105,10 @@ export async function nameGestures(
   });
 }
 
-/** Adds favorites, with the newest first in `slugs`. Skips what we do not know. */
+/**
+ * Adds favorites, with the newest first in `slugs`. Skips what we do not know.
+ * Keeps a hidden gesture too, so it is back when the gesture is.
+ */
 export async function addFavorites(
   db: D1Database,
   userId: string,
@@ -124,7 +132,7 @@ export async function addFavorites(
         (SELECT coalesce(max(position), 0) FROM list_item WHERE list_id = list.id)
           + json_array_length(${wanted}) - wanted.key
       FROM json_each(${wanted}) AS wanted
-      JOIN gesture ON gesture.slug = wanted.value AND gesture.published = 1
+      JOIN gesture ON gesture.slug = wanted.value
       JOIN list ON list.owner_id = ${userId} AND list.is_favorites = 1
       WHERE true
       ON CONFLICT DO NOTHING`,

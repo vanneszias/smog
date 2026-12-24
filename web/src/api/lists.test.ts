@@ -52,6 +52,19 @@ test("favorites: newest first, twice is fine, unknown ones are skipped", async (
   expect(await lists()).toEqual({ favorites: ["slapen", "aap"], lists: [] });
 });
 
+test("a favorite that is hidden now is back when the gesture is", async () => {
+  await env.DB.exec("UPDATE gesture SET published = 0 WHERE slug = 'eten'");
+  await send("POST", "/api/favorites", { gestures: ["aap", "eten"] });
+  expect((await lists()).favorites).toEqual(["aap"]);
+  await env.DB.exec("UPDATE gesture SET published = 1 WHERE slug = 'eten'");
+  expect((await lists()).favorites).toEqual(["aap", "eten"]);
+});
+
+test("a name the database cannot read is refused", async () => {
+  const { status } = await send("POST", "/api/lists", { name: "\0Lijst" });
+  expect(status).toBe(400);
+});
+
 test("the first two favorites at once make one list", async () => {
   await Promise.all(
     ["aap", "eten"].map((slug) =>

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/language")({
         return new Response(null, {
           status: 303,
           headers: {
-            Location: safeBack(String(form.get("back")), request.url),
+            Location: safeBack(String(form.get("back") ?? "/"), request.url),
             "Set-Cookie": `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`,
           },
         });

@@ -16,6 +16,7 @@ import {
   getList,
   removeFromList,
   shareList,
+  shareUrl,
   stopSharing,
   updateList,
 } from "../features/lists/lists";
@@ -43,9 +44,7 @@ const loadList = createServerFn()
       notes: list.notes,
       slugs: list.gestures,
       gestures: gestures.map(({ slug, name }) => ({ slug, name })),
-      shareUrl:
-        list.shareToken &&
-        new URL(`/lists/${list.shareToken}`, getRequestUrl()).href,
+      shareUrl: list.shareToken && shareUrl(list.shareToken, getRequestUrl()),
     };
   });
 
@@ -89,6 +88,7 @@ function MyList() {
   const { run, message } = useAction();
   const navigate = Route.useNavigate();
   const items = useRef<HTMLOListElement>(null);
+  const isMoving = useRef(false);
   const nameOf = (slug: string) =>
     gestures.find((gesture) => gesture.slug === slug)?.name ?? slug;
 
@@ -97,11 +97,14 @@ function MyList() {
     const slug = slugs[from];
     const other = slugs[to];
     if (!slug || !other) return; // already the first or the last
+    if (isMoving.current) return; // the page still shows the old order
+    isMoving.current = true;
     const order = slugs.with(from, other).with(to, slug);
     await run(
       () => changeList({ data: { id, changes: { gestures: order } } }),
       t.moved(nameOf(slug), to + 1),
     );
+    isMoving.current = false;
     button.focus();
   };
 

@@ -236,3 +236,23 @@ test("the last admin stays, also when two admins leave at once", async () => {
     1,
   );
 });
+
+test("deleting twice at once does not say you are the last admin", async () => {
+  const token = await signIn("twice@example.com");
+  const answers = await Promise.all(
+    [1, 2, 3].map(() => call("DELETE", "/api/me", { token })),
+  );
+  expect(answers.map((a) => a.status).sort()).toEqual([204, 401, 401]);
+});
+
+test("a broken database puts no email address in the log or the answer", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await env.DB.exec("ALTER TABLE verification RENAME TO broken");
+  const response = await enterCode("private@example.com", "123456");
+  await env.DB.exec("ALTER TABLE broken RENAME TO verification");
+  const lines = log.mock.calls.flat().map((x) => `${x} ${(x as Error)?.stack}`);
+  log.mockRestore();
+  expect(response.status).toBe(500);
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.join() + (await response.text())).not.toContain("private@");
+});

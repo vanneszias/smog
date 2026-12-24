@@ -5,7 +5,12 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "vars": { "NOINDEX": "false", "EMAIL_FROM": "info@smog.zias.be" },
+  // SITE_URL is the site in shared links. Empty means the address you use now.
+  "vars": {
+    "NOINDEX": "false",
+    "EMAIL_FROM": "info@smog.zias.be",
+    "SITE_URL": ""
+  },
   // See the README. `bun run deploy:staging` stops when it is missing.
   "secrets": { "required": ["AUTH_SECRET"] },
   "send_email": [{ "name": "EMAIL" }],
@@ -20,7 +25,11 @@
   "env": {
     "staging": {
       "name": "smog-web-staging",
-      "vars": { "NOINDEX": "true", "EMAIL_FROM": "info@smog.zias.be" },
+      "vars": {
+        "NOINDEX": "true",
+        "EMAIL_FROM": "info@smog.zias.be",
+        "SITE_URL": "https://smog-web-staging.zias.workers.dev"
+      },
       "secrets": { "required": ["AUTH_SECRET"] },
       "send_email": [
         {

@@ -8,6 +8,7 @@ import {
 } from "../features/gestures/gestures";
 import { Refused, type RefusedCode } from "../features/refused";
 import { locales } from "../locales";
+import { logError } from "../log";
 import accountApi from "./account";
 import listsApi from "./lists";
 import { ApiError, createApi, invalidRequest, json } from "./shared";
@@ -156,7 +157,7 @@ app.onError((error, c) => {
   if (error instanceof HTTPException && error.status < 500) {
     return c.json(invalidRequest, 400); // broken JSON, or not JSON
   }
-  console.error("[api] Failed to answer:", error);
+  logError("[api] Failed to answer:", error);
   return c.json(
     { code: "server_error", message: "Something went wrong." },
     500,

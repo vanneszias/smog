@@ -1,10 +1,20 @@
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { useTexts } from "./texts";
+
+function Failed() {
+  return (
+    <main>
+      <h1>{useTexts().failed}</h1>
+    </main>
+  );
+}
 
 export function getRouter() {
   const router = createRouter({
     routeTree,
     scrollRestoration: true,
+    defaultErrorComponent: Failed,
     // Plain text in the address, so a search for 123 stays text.
     parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)),
     stringifySearch: (search) => {

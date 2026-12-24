@@ -82,7 +82,7 @@ web/src/
 - Plain HTML: real buttons, links, forms and headings. No CSS framework.
 - Pages work with a keyboard and a screen reader from day one.
 - The site signs in with a cookie. The apps send a token. The API never looks at the cookie.
-- A change from a page is a server function with `method: "POST"`. TanStack Start refuses those from other sites. If you ever add `src/start.ts`, add its CSRF middleware too.
+- A change from a page is a server function with `method: "POST"`. TanStack Start refuses those from other sites. That check is in `src/start.ts`. Keep it there.
 - When a rule says no, throw `Refused`. The API and the pages turn its code into an answer.
 - All email goes through one `sendEmail()`.
 - The rules are in [rules](../docs/rules.md) and [money](../docs/money.md). Tables are in [schema](../docs/schema.sql).
