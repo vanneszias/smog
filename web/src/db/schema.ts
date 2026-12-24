@@ -8,7 +8,8 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-// Drizzle cannot write STRICT. Add it by hand to every new table in a migration.
+// Drizzle cannot write STRICT or WITHOUT ROWID. Add them by hand in the migration,
+// as in docs/schema.sql.
 
 export const locales = ["nl", "en", "fr"] as const;
 export type Locale = (typeof locales)[number];
@@ -50,5 +51,30 @@ export const gestureText = sqliteTable(
     index("gesture_text_browse").on(t.locale, t.sortName, t.gestureId),
     check("gesture_text_locale", sql`locale IN ('nl','en','fr')`),
     check("gesture_text_name", sql`length(name) BETWEEN 1 AND 120`),
+  ],
+);
+
+export const category = sqliteTable("category", {
+  id: text().primaryKey(),
+  slug: text().notNull().unique(),
+  nameNl: text("name_nl").notNull(),
+  nameEn: text("name_en"),
+  nameFr: text("name_fr"),
+  position: integer().notNull().default(0),
+});
+
+export const gestureCategory = sqliteTable(
+  "gesture_category",
+  {
+    gestureId: text("gesture_id")
+      .notNull()
+      .references(() => gesture.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => category.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gestureId, t.categoryId] }),
+    index("gesture_category_reverse").on(t.categoryId, t.gestureId),
   ],
 );

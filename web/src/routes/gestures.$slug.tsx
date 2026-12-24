@@ -1,26 +1,44 @@
 import { env } from "cloudflare:workers";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  redirect,
+} from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { z } from "zod";
 import { getGesture } from "../features/gestures/gestures";
 import { GestureVideo } from "../features/gestures/video";
+import { getLocale } from "../locale";
+import { texts, useTexts } from "../texts";
 
 const loadGesture = createServerFn()
   .validator(z.string())
   .handler(async ({ data: slug }) => {
-    const gesture = await getGesture(env.DB, slug, "nl");
-    if (!gesture) throw notFound();
-    return gesture;
+    const locale = getLocale();
+    const found = await getGesture(env.DB, slug, locale);
+    if (!found) throw notFound();
+    return { ...found, locale };
   });
 
 export const Route = createFileRoute("/gestures/$slug")({
-  loader: ({ params }) => loadGesture({ data: params.slug }),
+  loader: async ({ params, location }) => {
+    const data = await loadGesture({ data: params.slug });
+    const { slug } = data.gesture;
+    if (slug !== params.slug) {
+      // An old link or a printed QR code.
+      throw redirect({
+        href: `/gestures/${slug}${location.searchStr}`,
+        statusCode: 301,
+      });
+    }
+    return data;
+  },
   head: ({ loaderData }) => ({
-    meta: [
+    meta: loaderData && [
       {
-        title: loaderData
-          ? `${loaderData.name} | SMOG-gebaren`
-          : "Niet gevonden | SMOG-gebaren",
+        title: `${loaderData.gesture.name} | ${texts[loaderData.locale].title}`,
       },
     ],
   }),
@@ -28,16 +46,86 @@ export const Route = createFileRoute("/gestures/$slug")({
 });
 
 function GesturePage() {
-  const { name, description, keywords, playbackId } = Route.useLoaderData();
+  const { gesture, categories } = Route.useLoaderData();
+  const { slug, name, description, keywords, playbackId } = gesture;
+  const t = useTexts();
   return (
     <main>
       <p>
-        <Link to="/">Alle gebaren</Link>
+        <Link to="/">{t.allGestures}</Link>
       </p>
       <h1>{name}</h1>
-      <GestureVideo key={playbackId} name={name} playbackId={playbackId} />
+      <GestureVideo
+        key={playbackId}
+        label={t.video(name)}
+        playbackId={playbackId}
+      />
       {description && <p>{description}</p>}
-      {keywords.length > 0 && <p>Trefwoorden: {keywords.join(", ")}</p>}
+      {keywords.length > 0 && (
+        <p>
+          {t.keywords}: {keywords.join(", ")}
+        </p>
+      )}
+      {categories.length > 0 && (
+        <>
+          <h2>{t.categories}</h2>
+          <ul>
+            {categories.map((category) => (
+              <li key={category.slug}>
+                <Link to="/" search={{ category: category.slug }}>
+                  {category.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Share name={name} />
+      <details>
+        <summary>{t.qr}</summary>
+        {/* Lazy, so it only loads when someone opens this. */}
+        <img
+          loading="lazy"
+          src={`/gestures/${slug}/qr.svg`}
+          alt={t.qrAlt(name)}
+          width={240}
+          height={240}
+        />
+      </details>
+      <p>
+        {t.courseTip}{" "}
+        <a href="https://smog.vlaanderen/volg-een-cursus">{t.courseLink}</a>
+      </p>
     </main>
+  );
+}
+
+function Share({ name }: { name: string }) {
+  const t = useTexts();
+  const [message, setMessage] = useState("");
+
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setMessage(t.copied);
+    } catch (error) {
+      // Closing the share window is not a problem.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setMessage(`${t.copyFailed} ${url}`);
+    }
+  };
+
+  return (
+    <p>
+      <button type="button" onClick={share}>
+        {t.share}
+      </button>{" "}
+      <span role="status">{message}</span>
+    </p>
   );
 }

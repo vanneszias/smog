@@ -1,56 +1,110 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { gesture, gestureText, type Locale } from "../../db/schema";
+import {
+  category,
+  gesture,
+  gestureCategory,
+  gestureText,
+  type Locale,
+} from "../../db/schema";
+import { rankGestures } from "./ranking";
 
 export type Gesture = {
   slug: string;
   name: string;
   description?: string;
   keywords: string[];
+  categories: string[]; // slugs
   playbackId: string;
 };
 
-/** One published gesture. No translation? Then the Dutch text. */
-export async function getGesture(
-  db: D1Database,
-  slug: string,
-  locale: Locale,
-): Promise<Gesture | undefined> {
-  const rows = await drizzle(db)
-    .select()
-    .from(gesture)
-    .innerJoin(gestureText, eq(gestureText.gestureId, gesture.id))
-    .where(
-      and(
-        eq(gesture.slug, slug),
-        eq(gesture.published, 1),
-        inArray(gestureText.locale, [locale, "nl"]),
-      ),
-    );
-  const row = rows.find((r) => r.gesture_text.locale === locale) ?? rows.at(0);
-  if (!row?.gesture.videoPlaybackId) return undefined;
+export type Category = { slug: string; name: string };
 
-  const { name, description, keywords } = row.gesture_text;
+/** Published gestures from A to Z, and their categories. No translation? Then the Dutch text. */
+export async function listGestures(
+  db: D1Database,
+  locale: Locale,
+  only?: SQL,
+): Promise<{ gestures: Gesture[]; categories: Category[] }> {
+  const isShown = and(eq(gesture.published, 1), only);
+  const translatedName = {
+    nl: category.nameNl,
+    en: category.nameEn,
+    fr: category.nameFr,
+  }[locale];
+  const categoryName = sql<string>`coalesce(${translatedName}, ${category.nameNl})`;
+
+  const [rows, links] = await Promise.all([
+    drizzle(db)
+      .select()
+      .from(gesture)
+      .innerJoin(gestureText, eq(gestureText.gestureId, gesture.id))
+      .where(and(isShown, inArray(gestureText.locale, [locale, "nl"])))
+      .orderBy(asc(gesture.id)),
+    drizzle(db)
+      .select({
+        gestureId: gesture.id,
+        slug: category.slug,
+        name: categoryName,
+      })
+      .from(gestureCategory)
+      .innerJoin(category, eq(category.id, gestureCategory.categoryId))
+      .innerJoin(gesture, eq(gesture.id, gestureCategory.gestureId))
+      .where(isShown)
+      .orderBy(asc(category.position), asc(categoryName)),
+  ]);
+
+  const best = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    if (row.gesture_text.locale === locale || !best.has(row.gesture.id)) {
+      best.set(row.gesture.id, row);
+    }
+  }
+  const linksOf = Map.groupBy(links, (link) => link.gestureId);
+  const categories = new Map(links.map(({ slug, name }) => [slug, name]));
+
   return {
-    slug: row.gesture.slug,
-    name,
-    ...(description && { description }),
-    keywords: keywords
-      .split(",")
-      .map((k) => k.trim())
-      .filter(Boolean),
-    playbackId: row.gesture.videoPlaybackId,
+    gestures: [...best.values()]
+      .sort((a, b) =>
+        a.gesture_text.sortName.localeCompare(b.gesture_text.sortName, locale),
+      )
+      .map(
+        ({ gesture: { id, slug, videoPlaybackId }, gesture_text: text }) => ({
+          slug,
+          name: text.name,
+          ...(text.description && { description: text.description }),
+          keywords: text.keywords
+            .split(",")
+            .map((k) => k.trim())
+            .filter(Boolean),
+          categories: (linksOf.get(id) ?? []).map((link) => link.slug),
+          playbackId: videoPlaybackId as string, // the table checks this
+        }),
+      ),
+    categories: [...categories].map(([slug, name]) => ({ slug, name })),
   };
 }
 
-/** Every published gesture in Dutch, from A to Z. */
-export function listGestures(
+/** One published gesture with its categories, by its slug or by its id from the old app. */
+export async function getGesture(
   db: D1Database,
-): Promise<{ slug: string; name: string }[]> {
-  return drizzle(db)
-    .select({ slug: gesture.slug, name: gestureText.name })
-    .from(gestureText)
-    .innerJoin(gesture, eq(gesture.id, gestureText.gestureId))
-    .where(and(eq(gestureText.locale, "nl"), eq(gesture.published, 1)))
-    .orderBy(asc(gestureText.sortName), asc(gesture.id));
+  slugOrOldId: string,
+  locale: Locale,
+): Promise<{ gesture: Gesture; categories: Category[] } | undefined> {
+  const { gestures, categories } = await listGestures(
+    db,
+    locale,
+    or(eq(gesture.slug, slugOrOldId), eq(gesture.legacyId, slugOrOldId)),
+  );
+  return gestures[0] && { gesture: gestures[0], categories };
+}
+
+/** At most 50 published gestures, best first. */
+export async function searchGestures(
+  db: D1Database,
+  query: string,
+  locale: Locale,
+): Promise<Gesture[]> {
+  const { gestures, categories } = await listGestures(db, locale);
+  return rankGestures(gestures, categories, query, locale);
 }

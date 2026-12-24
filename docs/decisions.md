@@ -11,6 +11,8 @@ One line of why, and what we said no to. Change your mind? Change the line.
 | Hand-written Swift and Kotlin clients | About 20 calls, easy to read | Generated clients |
 | Plain folders | Only the web and API are JavaScript | Turborepo |
 | Browser Run for the PDF | Print a normal HTML page | The old 938-line PDF engine |
+| Search in plain TypeScript, over all gestures | There are about 500, so it takes a few milliseconds | An FTS5 search table to keep in sync |
+| uqr for the QR code, on the server | Small, no other packages, and the browser loads nothing extra | A QR library in the browser |
 | Better Auth, three ways in | Works on web and native | Passwords, email links, passkeys |
 | Favorites and lessons are lists | One thing to build instead of three | Separate tables |
 | Three languages in code | No translation screens to build | Languages as data |

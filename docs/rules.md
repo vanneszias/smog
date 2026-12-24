@@ -7,11 +7,12 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - Weights: name 100, keyword 50, category 30, description 10.
 - Match: exact 1000, starts with 500, whole word 250, typo 150.
 - Score is weight times match. For a typo, also times the similarity.
-- Direct hits: rank the best 200 from the search index.
+- Direct hits: compare with every published gesture. No search index.
 - Typos: only from 3 characters, with fewer than 5 direct hits, and a similarity of 0.6 or more.
 - Typos: compare with every name, keyword and category, not the description. They come after the direct hits.
 - No translation? Search and show the Dutch text.
-- Copy from: `packages/features/gestures/src/` (`ranking.ts`, `normalize-query.ts`, `server/search.ts`)
+- At most 50 results. We read the first 100 characters of a search.
+- Copy from: `packages/features/gestures/src/` (`ranking.ts`, `normalize-query.ts`)
 
 ## Gestures
 - Slug: no accents, lowercase, dashes, at most 80 characters. A double gets `-2`, then `-3`. It never changes.

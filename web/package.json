@@ -12,7 +12,7 @@
     "api:write": "vitest run --update src/api",
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply smog-web --local --config wrangler.jsonc && wrangler d1 execute smog-web --local --config wrangler.jsonc --file src/db/seed.sql",
-    "db:staging": "wrangler d1 migrations apply smog-web-staging --remote --config wrangler.jsonc --env staging && wrangler d1 execute smog-web-staging --remote --config wrangler.jsonc --env staging --file src/db/seed.sql",
+    "db:staging": "wrangler d1 migrations apply smog-web-staging --remote --config wrangler.jsonc --env staging",
     "deploy:staging": "CLOUDFLARE_ENV=staging vite build && wrangler deploy"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
     "hono": "4.13.28",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "uqr": "0.1.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -20,6 +20,27 @@
           "ok"
         ]
       },
+      "GestureList": {
+        "type": "object",
+        "properties": {
+          "gestures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gesture"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          }
+        },
+        "required": [
+          "gestures",
+          "categories"
+        ]
+      },
       "Gesture": {
         "type": "object",
         "properties": {
@@ -38,6 +59,13 @@
               "type": "string"
             }
           },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Category slugs"
+          },
           "playbackId": {
             "type": "string"
           }
@@ -46,7 +74,23 @@
           "slug",
           "name",
           "keywords",
+          "categories",
           "playbackId"
+        ]
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
         ]
       },
       "Error": {
@@ -62,6 +106,20 @@
         "required": [
           "code",
           "message"
+        ]
+      },
+      "SearchResults": {
+        "type": "object",
+        "properties": {
+          "gestures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gesture"
+            }
+          }
+        },
+        "required": [
+          "gestures"
         ]
       }
     },
@@ -85,15 +143,115 @@
         }
       }
     },
+    "/api/gestures": {
+      "get": {
+        "operationId": "listGestures",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "nl",
+                "en",
+                "fr"
+              ],
+              "default": "nl"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every gesture, from A to Z",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GestureList"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Nothing changed since the ETag you sent"
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "searchGestures",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "nl",
+                "en",
+                "fr"
+              ],
+              "default": "nl"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 50 gestures, best first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/gestures/{slug}": {
       "get": {
         "operationId": "getGesture",
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "description": "The slug, or an old id"
             },
             "required": true,
+            "description": "The slug, or an old id",
             "name": "slug",
             "in": "path"
           },

@@ -1,0 +1,17 @@
+{
+  "gestures": [
+    {
+      "slug": "eten",
+      "name": "Eten",
+      "description": "Iets in je mond steken en opeten.",
+      "keywords": [
+        "smullen"
+      ],
+      "categories": [
+        "acties",
+        "voeding-keuken"
+      ],
+      "playbackId": "NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs"
+    }
+  ]
+}

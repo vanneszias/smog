@@ -1,9 +1,13 @@
 {
-  "slug": "hallo",
-  "name": "Hallo",
-  "description": "Iemand begroeten.",
+  "slug": "aap",
+  "name": "Aap",
+  "description": "Een dier dat graag klimt.",
   "keywords": [
-    "hoi"
+    "gorilla",
+    "chimpansee"
   ],
-  "playbackId": "VZtzUzGRv02OhRnZCxcNg49OilvolTqdnFLEqBsTwaxU"
+  "categories": [
+    "dieren"
+  ],
+  "playbackId": "Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4"
 }

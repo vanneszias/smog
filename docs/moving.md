@@ -36,6 +36,8 @@ Also keep these working:
 - Everyone signs in again. Google, Apple or an emailed code finds the same account by email.
 - Reuse the reader and id rules in `packages/migrate-convex`. Rewrite the part that writes rows.
 - Some old sponsorships have no payment. They keep an empty `payment_id`. We never make up a payment.
+- Only move categories that are published. The other 16 were never shown to anyone, and the new table has no switch for it.
+- `bellen`, `verdriet` and `warm-voorwerpen` are published without a video. Move them unpublished, or add the video first.
 - A sponsor name over 35 characters stops the import. Fix it first.
 
 ## Guest favorites

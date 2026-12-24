@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 const HLS_TYPE = "application/vnd.apple.mpegurl";
 
 /** The gesture, looping and without sound. */
-export function GestureVideo(props: { name: string; playbackId: string }) {
+export function GestureVideo(props: { label: string; playbackId: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const src = `https://stream.mux.com/${props.playbackId}.m3u8`;
 
@@ -44,7 +44,7 @@ export function GestureVideo(props: { name: string; playbackId: string }) {
   return (
     <video
       ref={ref}
-      aria-label={`Video van het gebaar ${props.name}`}
+      aria-label={props.label}
       width={320}
       height={180}
       controls

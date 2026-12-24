@@ -1,0 +1,91 @@
+{
+  "gestures": [
+    {
+      "slug": "aap",
+      "name": "Aap",
+      "description": "Een dier dat graag klimt.",
+      "keywords": [
+        "gorilla",
+        "chimpansee"
+      ],
+      "categories": [
+        "dieren"
+      ],
+      "playbackId": "Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4"
+    },
+    {
+      "slug": "appel",
+      "name": "Appel",
+      "keywords": [
+        "jonagold",
+        "pink lady"
+      ],
+      "categories": [
+        "voeding-keuken"
+      ],
+      "playbackId": "Q8Y3BpcPPFNvVT5daRHkHzYdJ55Ne0002NPmIoCGCCYp00"
+    },
+    {
+      "slug": "drinken",
+      "name": "Drinken",
+      "keywords": [],
+      "categories": [
+        "acties",
+        "voeding-keuken"
+      ],
+      "playbackId": "76h300HFwEtg001wHSYUqATZew00BQERQ8anp1ZFkHctFk"
+    },
+    {
+      "slug": "eten",
+      "name": "Eten",
+      "description": "Iets in je mond steken en opeten.",
+      "keywords": [
+        "smullen"
+      ],
+      "categories": [
+        "acties",
+        "voeding-keuken"
+      ],
+      "playbackId": "NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs"
+    },
+    {
+      "slug": "mama",
+      "name": "Mama",
+      "keywords": [
+        "moeder",
+        "moeke"
+      ],
+      "categories": [
+        "personen"
+      ],
+      "playbackId": "O56mHSKYOOO00c02pDGQx6pYbpIVZ014AiSdXn37eJm9500"
+    },
+    {
+      "slug": "slapen",
+      "name": "Slapen",
+      "keywords": [],
+      "categories": [
+        "acties"
+      ],
+      "playbackId": "FAZIPHNEbjDx00XTkREIjrlMvv8uYNOiSOOIgM6Kj7II"
+    }
+  ],
+  "categories": [
+    {
+      "slug": "acties",
+      "name": "acties"
+    },
+    {
+      "slug": "dieren",
+      "name": "dieren"
+    },
+    {
+      "slug": "personen",
+      "name": "personen"
+    },
+    {
+      "slug": "voeding-keuken",
+      "name": "voeding & keuken"
+    }
+  ]
+}

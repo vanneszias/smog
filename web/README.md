@@ -9,13 +9,14 @@ The site and the server, in one Cloudflare Worker.
 | Install and scripts | Bun |
 | Pages | TanStack Start and React |
 | API for the apps | Hono, with OpenAPI from the code |
-| Database | D1 with Drizzle. Search is plain SQL (FTS5). |
+| Database | D1 with Drizzle. Search is plain TypeScript. |
 | Sign-in | Better Auth: emailed code, Google, Apple |
 | Files | R2, for logos and drawings |
 | Guest favorites from the old app | KV, until claims stop |
 | Video | Mux |
 | Payments | Mollie, with plain `fetch` |
 | Email | Cloudflare Email Service |
+| QR code | uqr, as an SVG from the server |
 | PDF | Cloudflare Browser Run, from an HTML page |
 | Lint and tests | Biome and Vitest |
 
@@ -28,7 +29,7 @@ You need Bun 1.4 and Node 24. Work in this folder.
 
 ```bash
 bun install
-bun run db:local        # make the local database, with one gesture
+bun run db:local        # make the local database, with six gestures
 bun run dev             # the site on http://localhost:5173
 ```
 
@@ -42,12 +43,12 @@ bun run test            # fails when api/ is out of date
 bun run api:write       # writes api/openapi.json and api/samples
 ```
 
-Changed a table? Edit `src/db/schema.ts`, run `bun run db:generate`, and add `STRICT` to new tables in the migration by hand.
+Changed a table? Edit `src/db/schema.ts`, run `bun run db:generate`, and add `STRICT` to new tables in the migration by hand, as in the [schema](../docs/schema.sql).
 
 Staging:
 
 ```bash
-bun run db:staging      # migrations and the first gesture
+bun run db:staging      # migrations only, staging holds the real gestures
 bun run deploy:staging
 ```
 
@@ -60,6 +61,8 @@ web/src/
   routes/     pages
   api/        calls for the apps
   db/         tables and migrations
+  texts.ts    every text, in Dutch, English and French
+  locale.ts   picks the language: cookie, then browser, then Dutch
 ```
 
 ## House rules
@@ -80,4 +83,3 @@ web/src/
 ## Watch out
 
 - Cloudflare email sending is in beta and starts with a low daily limit. Ask for more before launch. Sign-in codes depend on it.
-- D1 cannot export while the search table exists. Drop it, export, rebuild it.

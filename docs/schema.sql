@@ -1,7 +1,7 @@
 -- SMOG: target schema for the rewrite (D1 / SQLite).
 -- Once the code starts, Drizzle owns the schema and this file can go.
--- 15 tables: 11 below, the search index, and session, account and
--- verification from Better Auth. Times are epoch ms.
+-- 14 tables: 11 below, and session, account and verification from
+-- Better Auth. Search needs no table: the server ranks all gestures itself. Times are epoch ms.
 -- Languages are fixed in code: nl, en, fr. Dutch is the fallback.
 PRAGMA foreign_keys = ON;
 
@@ -56,11 +56,6 @@ CREATE TABLE gesture_category (
   PRIMARY KEY (gesture_id, category_id)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX gesture_category_reverse ON gesture_category (category_id, gesture_id);
-
-CREATE VIRTUAL TABLE gesture_search USING fts5 (
-  gesture_id UNINDEXED, name, keywords, categories, description, locale UNINDEXED,
-  tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3'
-);
 
 -- LISTS. Favorites and lessons are lists too.
 CREATE TABLE list (

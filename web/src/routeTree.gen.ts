@@ -10,11 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LanguageRouteImport } from './routes/language'
 import { Route as GesturesSlugRouteImport } from './routes/gestures.$slug'
+import { Route as GesturesSlugQrDotsvgRouteImport } from './routes/gestures.$slug_.qr[.]svg'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LanguageRoute = LanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GesturesSlugRoute = GesturesSlugRouteImport.update({
@@ -22,31 +29,49 @@ const GesturesSlugRoute = GesturesSlugRouteImport.update({
   path: '/gestures/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GesturesSlugQrDotsvgRoute = GesturesSlugQrDotsvgRouteImport.update({
+  id: '/gestures/$slug_/qr.svg',
+  path: '/gestures/$slug/qr.svg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/language': typeof LanguageRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/language': typeof LanguageRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/language': typeof LanguageRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/gestures/$slug_/qr.svg': typeof GesturesSlugQrDotsvgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/gestures/$slug'
+  fullPaths: '/' | '/language' | '/gestures/$slug' | '/gestures/$slug/qr.svg'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/gestures/$slug'
-  id: '__root__' | '/' | '/gestures/$slug'
+  to: '/' | '/language' | '/gestures/$slug' | '/gestures/$slug/qr.svg'
+  id:
+    | '__root__'
+    | '/'
+    | '/language'
+    | '/gestures/$slug'
+    | '/gestures/$slug_/qr.svg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LanguageRoute: typeof LanguageRoute
   GesturesSlugRoute: typeof GesturesSlugRoute
+  GesturesSlugQrDotsvgRoute: typeof GesturesSlugQrDotsvgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +83,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/language': {
+      id: '/language'
+      path: '/language'
+      fullPath: '/language'
+      preLoaderRoute: typeof LanguageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug': {
       id: '/gestures/$slug'
       path: '/gestures/$slug'
@@ -65,12 +97,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GesturesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gestures/$slug_/qr.svg': {
+      id: '/gestures/$slug_/qr.svg'
+      path: '/gestures/$slug/qr.svg'
+      fullPath: '/gestures/$slug/qr.svg'
+      preLoaderRoute: typeof GesturesSlugQrDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LanguageRoute: LanguageRoute,
   GesturesSlugRoute: GesturesSlugRoute,
+  GesturesSlugQrDotsvgRoute: GesturesSlugQrDotsvgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
