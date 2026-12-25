@@ -7,7 +7,7 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 ## Price
 - 50 euro per gesture per year. A logo adds 10 euro per gesture.
 - 1 to 10 gestures per payment. Euro only. The server sets the price.
-- Sponsor name: 1 to 35 characters. Logo: PNG, JPEG or WebP, at most 2 MiB.
+- Sponsor name: 1 to 35 characters. Logo: PNG, JPEG or WebP (not animated), at most 2 MiB and 2000 pixels wide or high.
 - Invoice: name, email and Belgian VAT number. The last two digits must equal 97 minus (first 8 digits mod 97).
 - Copy from: `schema/pricing.ts`, `schema/vat.ts`, `schema/wizard.ts`
 
@@ -26,6 +26,9 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - The old code made the same row longer. We do not. Here `settle.ts` is only a guide.
 - A renewal is a new payment, with a new row that waits (`slot = 'next'`) for each gesture of the old one that still runs and is published. It starts when the current year ends.
 - That happens at 00:00, and its 365 days count from then. An unpaid renewal ends at that moment too.
+- Between the end date and 00:00 a paid renewal shows already. Without one the sponsor is gone at the end date.
+- Someone started to renew and did not pay yet? Then the link goes on with that payment, its gestures and its price.
+- A renewal that is paid late takes the name and logo of now, not those of when it was started.
 - Name and logo stay the same, so it needs no new check. Want a change? The sponsor emails us and an admin changes it, also in a renewal that waits.
 - The server signs the renew link, one per payment. It works until the end date. No extra table.
 
@@ -39,17 +42,18 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 |---|---|
 | Paid in time | Sponsorship goes to review. A renewal waits for its year. |
 | Failed, cancelled or expired | Gesture is free again |
-| Wrong amount, not euro, or already paid back | Never go live. Mark `refund_needed`. |
+| Wrong amount, not euro, or money already went back | Never go live. Mark `refund_needed` for what we still hold, also when that is more than the price. Nothing left? Then `refunded`, and no email that promises money. |
 | Paid late, all gestures still free | Bring them back |
 | Paid late, some gestures taken | Bring back the free ones. Mark `refund_needed` for the price of the others. |
 | Late renewal of an ended or stopped sponsorship | Mark `refund_needed` for the gestures that cannot go on |
-| Admin marked it paid, then Mollie is paid too | Mark `refund_needed` |
-| Chargeback | Tell the admins once. They decide. |
+| Admin marked it paid, then Mollie is paid too | Mark `refund_needed` for that money, on top of what must go back already |
+| Chargeback | Tell the admins once. They decide. What the bank took goes off what we still must give back, also when it is only a part. Nothing left? Then `refunded`. |
+| Chargeback reversed | Forget it. Must money go back again? Then mark `refund_needed`. |
 | Admin rejects it | Gestures are free again. Mark `refund_needed` for their price, on top of what must go back already. Email the sponsor why. |
-| Admin rejects it after a chargeback | The same, but no refund. The bank gave the money back already. |
+| Admin rejects it after a chargeback | The same, but only refund what the bank left. |
 | Admin stops it | Gestures are free again. Mark `refund_needed` for a paid renewal that waits. |
 
-- `refund_cents` says how much to give back now, and never more than the price. An admin does the refund in Mollie, and looks there how much was really paid.
+- `owed_cents` is what must go back, `charged_back_cents` is what the bank took. `refund_cents` is the difference: what an admin gives back now. After that it is 0. It can be more than the price, when someone paid too much or twice. An admin does the refund in Mollie, and looks there how much was really paid.
 - An admin marks it as paid? Then we ask Mollie first, and stop the payment there.
 - A sponsor also gets the email "payment received" when we give some or all of it back.
 - Copy from: `server/settle.ts`, `apps/site/src/server/mollie-webhook.ts`. The tests in `packages/testing/workers/sponsorships/service/settle.test.ts` show every case.

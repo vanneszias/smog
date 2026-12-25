@@ -7,14 +7,14 @@ import type { Found, Payment } from "./find";
 import { formatDate, formatMoney } from "./format";
 import { maxReason, maxSponsorName } from "./rules";
 
-/** The id is that of the payment, or of an old sponsorship without one. Each gives true when it worked. The page says how it went. */
+/** The id is that of the payment, or of an old sponsorship without one. The page says how it went. */
 export type SponsorActions = {
-  approve: (id: string) => Promise<boolean>;
-  reject: (id: string, reason: string) => Promise<boolean>;
-  stop: (id: string) => Promise<boolean>;
-  fix: (form: FormData, done: string) => Promise<boolean>;
-  markPaid: (id: string) => Promise<boolean>;
-  markRefunded: (id: string, cents: number) => Promise<boolean>;
+  approve: (id: string) => void;
+  reject: (id: string, reason: string) => void;
+  stop: (id: string) => void;
+  fix: (form: FormData, done: string) => void;
+  markPaid: (id: string) => void;
+  markRefunded: (id: string, cents: number) => void;
 };
 
 type Props = { locale: Locale; actions: SponsorActions };
@@ -98,7 +98,8 @@ function PaymentInfo({
   actions,
 }: Props & { payment: Payment }) {
   const s = useSponsorAdminTexts();
-  const { id, status, mollieId, refundCents, chargedBackAt } = payment;
+  const { id, status, mollieId, refundCents, chargedBackAt, chargedBackCents } =
+    payment;
   return (
     <>
       <p>
@@ -127,7 +128,10 @@ function PaymentInfo({
       {chargedBackAt && (
         <p>
           <strong>
-            {s.chargedBack} {formatDate(chargedBackAt, locale)}
+            {s.chargedBack(
+              formatMoney(chargedBackCents, locale),
+              formatDate(chargedBackAt, locale),
+            )}
           </strong>
         </p>
       )}

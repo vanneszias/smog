@@ -116,7 +116,8 @@ export const texts: Record<Locale, Texts> = {
       bad_form:
         "Kijk het formulier na. Er klopt iets niet of er ontbreekt iets.",
       bad_vat: "Dit btw-nummer klopt niet. Kijk de 10 cijfers na.",
-      bad_logo: "Kies een PNG, JPEG of WebP tot 2 MB.",
+      bad_logo:
+        "Kies een PNG, JPEG of WebP tot 2 MB en 2000 pixels breed of hoog.",
       too_many_checkouts:
         "Er zijn vandaag te veel sponsoringen gestart. Probeer het morgen opnieuw.",
       gesture_taken:
@@ -232,7 +233,8 @@ export const texts: Record<Locale, Texts> = {
       no_payments: "Sponsoring is not possible right now. Try again later.",
       bad_form: "Check the form. Something is wrong or missing.",
       bad_vat: "This VAT number is not right. Check the 10 digits.",
-      bad_logo: "Pick a PNG, JPEG or WebP up to 2 MB.",
+      bad_logo:
+        "Pick a PNG, JPEG or WebP up to 2 MB and 2000 pixels wide or high.",
       too_many_checkouts:
         "Too many sponsorships were started today. Try again tomorrow.",
       gesture_taken:
@@ -356,7 +358,8 @@ export const texts: Record<Locale, Texts> = {
       bad_form:
         "Vérifiez le formulaire. Quelque chose est incorrect ou manque.",
       bad_vat: "Ce numéro de TVA est incorrect. Vérifiez les 10 chiffres.",
-      bad_logo: "Choisissez un PNG, JPEG ou WebP de 2 Mo au maximum.",
+      bad_logo:
+        "Choisissez un PNG, JPEG ou WebP de 2 Mo et 2000 pixels de large ou de haut au maximum.",
       too_many_checkouts:
         "Trop de parrainages ont été commencés aujourd'hui. Réessayez demain.",
       gesture_taken:

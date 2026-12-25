@@ -199,7 +199,10 @@ const refusals: Record<
   no_payments: [409, "Sponsoring is not possible right now."],
   bad_form: [400, "The form is not valid."],
   bad_vat: [400, "The VAT number is not valid."],
-  bad_logo: [400, "Pick a PNG, JPEG or WebP up to 2 MB."],
+  bad_logo: [
+    400,
+    "Pick a PNG, JPEG or WebP up to 2 MB and 2000 pixels wide or high.",
+  ],
   too_many_checkouts: [429, "Too many payments today. Try again tomorrow."],
   gesture_taken: [409, "A gesture has a sponsor already."],
   payment_failed: [409, "Mollie does not work right now."],

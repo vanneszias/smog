@@ -1,7 +1,8 @@
 import { logError } from "../../log";
 import { logChange } from "../admin/log";
 import { mailChargeback, mailPaymentTaken, mailRefundNeeded } from "./emails";
-import { centsOf, type MolliePayment } from "./mollie";
+import { centsOf, getMolliePayment, type MolliePayment } from "./mollie";
+import { setOwed } from "./owed";
 
 // The webhook, the hourly job and an admin can come here at the same moment. So every
 // change is one batch, and each statement checks the state itself. Who comes second
@@ -14,34 +15,47 @@ async function findOurs(db: D1Database, mollie: MolliePayment) {
     .prepare(
       `UPDATE payment SET mollie_id = ?1
       WHERE mollie_id = ?1 OR (id = ?2 AND mollie_id IS NULL)
-      RETURNING id, amount_cents AS amountCents`,
+      RETURNING id, amount_cents AS amountCents, charged_back_cents AS chargedBackCents`,
     )
     .bind(mollie.id, typeof paymentId === "string" ? paymentId : null)
-    .first<{ id: string; amountCents: number }>();
+    .first<{ id: string; amountCents: number; chargedBackCents: number }>();
   return found ?? undefined;
 }
 
 /**
  * The money is in. Every gesture that is still free goes to review, and a renewal
- * waits for its year. The price of the others must go back. With `refundCents`
- * something is wrong with the money, so then nothing goes on.
+ * waits for its year. The price of the others must go back. With `wrong` something is
+ * not right with the money, so then nothing goes on.
  */
 export async function takePayment(
   db: D1Database,
   id: string,
   {
-    refundCents = null,
+    wrong,
     adminId,
-  }: { refundCents?: number | null; adminId?: string },
+  }: { wrong?: { owed: number; chargedBack: number }; adminId?: string },
 ): Promise<boolean> {
   const now = Date.now();
+  const owed = wrong?.owed ?? null;
   const waits =
     "(SELECT status FROM payment WHERE id = ?1) IN ('open', 'failed')";
-  const toRefund = `coalesce(?2,
+  const toOwe = `coalesce(?2,
     amount_cents * (SELECT count(*) FROM sponsorship WHERE payment_id = ?1 AND status = 'ended')
       / (SELECT count(*) FROM sponsorship WHERE payment_id = ?1),
     amount_cents)`;
-  const [, , taken] = await db.batch([
+  const runs = `FROM sponsorship AS running
+    WHERE running.gesture_id = mine.gesture_id AND running.slot = 'current'
+      AND running.status = 'approved' AND running.ends_at = mine.starts_at`;
+  const [, , , taken] = await db.batch([
+    // An admin can have changed the name or logo after this renewal ended unpaid.
+    db
+      .prepare(
+        `UPDATE sponsorship AS mine
+        SET (display_name, logo) = (SELECT running.display_name, running.logo ${runs})
+        WHERE payment_id = ?1 AND ${waits} AND slot = 'next' AND end_reason = 'unpaid'
+          AND EXISTS (SELECT 1 ${runs})`,
+      )
+      .bind(id),
     // A renewal only counts for the year it was made for. That year ends when it starts.
     db
       .prepare(
@@ -53,12 +67,9 @@ export async function takePayment(
             SELECT 1 FROM sponsorship AS other
             WHERE other.gesture_id = mine.gesture_id AND other.slot = mine.slot
               AND other.status <> 'ended' AND other.id <> mine.id)
-          AND (slot = 'current' OR EXISTS (
-            SELECT 1 FROM sponsorship AS running
-            WHERE running.gesture_id = mine.gesture_id AND running.slot = 'current'
-              AND running.status = 'approved' AND running.ends_at = mine.starts_at))`,
+          AND (slot = 'current' OR EXISTS (SELECT 1 ${runs}))`,
       )
-      .bind(id, refundCents),
+      .bind(id, owed),
     db
       .prepare(
         `UPDATE sponsorship SET status = 'ended', end_reason = 'unpaid'
@@ -68,11 +79,10 @@ export async function takePayment(
     db
       .prepare(
         `UPDATE payment SET paid_at = ?3, marked_paid_at = ?4,
-          refund_cents = ${toRefund},
-          status = CASE WHEN ${toRefund} > 0 THEN 'refund_needed' ELSE 'paid' END
+          ${setOwed(toOwe, "?5", "?2 IS NOT NULL")}
         WHERE id = ?1 AND status IN ('open', 'failed') RETURNING id`,
       )
-      .bind(id, refundCents, now, adminId ? now : null),
+      .bind(id, owed, now, adminId ? now : null, wrong?.chargedBack ?? 0),
     ...(adminId ? [logChange(db, adminId, "payment.paid", id)] : []),
   ]);
   if (!taken?.results.length) return false;
@@ -99,27 +109,46 @@ export async function dropPayment(db: D1Database, id: string) {
 }
 
 /** An admin marked it paid, and now Mollie has money too. After this `paid_at` differs. */
-async function refundDouble(db: D1Database, id: string, cents: number) {
-  const { meta } = await db
+async function refundDouble(
+  db: D1Database,
+  id: string,
+  { owed, chargedBack }: { owed: number; chargedBack: number },
+) {
+  const changed = await db
     .prepare(
-      `UPDATE payment SET status = 'refund_needed', paid_at = max(?3, paid_at + 1),
-        refund_cents = min(amount_cents,
-          ?2 + CASE status WHEN 'refund_needed' THEN refund_cents ELSE 0 END)
-      WHERE id = ?1 AND marked_paid_at = paid_at`,
+      `UPDATE payment SET paid_at = max(?3, paid_at + 1), ${setOwed("owed_cents + ?2", "?4")}
+      WHERE id = ?1 AND marked_paid_at = paid_at RETURNING refund_cents AS cents`,
     )
-    .bind(id, cents, Date.now())
-    .run();
-  if (meta.changes) await mailRefundNeeded(db, id);
+    .bind(id, owed, Date.now(), chargedBack)
+    .first<{ cents: number }>();
+  if (changed?.cents) await mailRefundNeeded(db, id);
 }
 
-async function noteChargeback(db: D1Database, id: string) {
-  const { meta } = await db
+/**
+ * What the bank took back in total, so the same message twice changes nothing. It can
+ * also go down, when the bank reverses it. That only counts when nobody changed what we
+ * had `seen`, because an answer of Mollie can be old.
+ */
+async function noteChargeback(
+  db: D1Database,
+  id: string,
+  cents: number,
+  seen: number,
+) {
+  const changed = await db
     .prepare(
-      "UPDATE payment SET charged_back_at = ?2 WHERE id = ?1 AND charged_back_at IS NULL",
+      `UPDATE payment SET ${setOwed("owed_cents", "?2")},
+        charged_back_at = CASE WHEN ?2 > 0 THEN coalesce(charged_back_at, ?4) END
+      WHERE id = ?1 AND paid_at IS NOT NULL
+        AND (?2 >= charged_back_cents OR charged_back_cents = ?3)
+        AND (?2 <> charged_back_cents OR (?2 > 0) = (charged_back_at IS NULL))
+      RETURNING refund_cents AS toRefund`,
     )
-    .bind(id, Date.now())
-    .run();
-  if (meta.changes) await mailChargeback(db, id);
+    .bind(id, cents, seen, Date.now())
+    .first<{ toRefund: number }>();
+  if (!changed) return;
+  if (cents >= seen) await mailChargeback(db, id);
+  else if (changed.toRefund) await mailRefundNeeded(db, id);
 }
 
 /** Does what the money docs say for a payment that we just read from Mollie. */
@@ -129,26 +158,27 @@ export async function settle(db: D1Database, mollie: MolliePayment) {
     logError("[mollie] Not a payment of ours:", mollie.id);
     return;
   }
-  const { id, amountCents } = ours;
+  const { id, amountCents, chargedBackCents: seen } = ours;
+  let chargedBack = centsOf(mollie.amountChargedBack);
 
   if (mollie.status === "paid") {
     const paid = centsOf(mollie.amount);
-    const back = [mollie.amountRefunded, mollie.amountChargedBack]
-      .map((amount) => (amount && centsOf(amount)) ?? 0)
-      .reduce((sum, cents) => sum + cents, 0);
-    // The table wants 1 cent or more, and never more than the price.
-    const left = (paid ?? amountCents) - back;
-    const refundCents = left > 0 ? Math.min(left, amountCents) : amountCents;
-    const isRight = paid === amountCents && back === 0;
-
-    const isTaken = await takePayment(db, id, {
-      refundCents: isRight ? null : refundCents,
-    });
-    if (!isTaken) await refundDouble(db, id, refundCents);
+    const refunded = centsOf(mollie.amountRefunded);
+    const isRight =
+      mollie.amount.currency === "EUR" &&
+      paid === amountCents &&
+      refunded + chargedBack === 0;
+    const wrong = { owed: Math.max(0, paid - refunded), chargedBack };
+    const isTaken = await takePayment(db, id, isRight ? {} : { wrong });
+    if (!isTaken) await refundDouble(db, id, wrong);
   } else if (["failed", "canceled", "expired"].includes(mollie.status)) {
     await dropPayment(db, id);
   }
-  if (mollie.amountChargedBack && Number(mollie.amountChargedBack.value) > 0) {
-    await noteChargeback(db, id);
+  if (chargedBack < seen) {
+    // Did the bank reverse it, or is this an old answer? So we ask again.
+    const fresh = await getMolliePayment(mollie.id);
+    if (!fresh) return;
+    chargedBack = centsOf(fresh.amountChargedBack);
   }
+  await noteChargeback(db, id, chargedBack, seen);
 }

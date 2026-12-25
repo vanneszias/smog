@@ -2,10 +2,12 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { actionsOn, makeUser } from "../admin/test-admin";
 import { endAndRenew, finishOldPayments, sendReminders } from "./jobs";
+import { getLogo } from "./logo";
 import { getRenewal, startRenewal } from "./renew";
 import { isRenewKey, renewUrl } from "./renew-link";
 import { approve, fixSponsorship, stop } from "./review";
 import { day, year } from "./rules";
+import { getSponsors } from "./shown";
 import {
   back,
   catchMail,
@@ -140,6 +142,55 @@ test("without a renewal the gesture is free again", async () => {
   await endAndRenew(DB);
   expect(await statesOf(live.id)).toEqual({ aap: "ended expired" });
   await checkout(["aap"]);
+});
+
+test("between the end and midnight a paid renewal shows already", async () => {
+  const live = await makeLive(["aap", "eten"], { logo: png() });
+  await setPublished("eten", 0);
+  await pay((await renew(live.id)).mollieId);
+  await setPublished("eten", 1);
+  const shown = async () => [...(await getSponsors(DB)).values()];
+  expect(await shown()).toHaveLength(2);
+  const logo = String(live.logo).replace("logos/", "");
+  clock = live.ends_at; // the job did not run yet
+  expect(await shown()).toEqual([
+    { name: "Bakkerij Jan", logoUrl: `/${live.logo}` },
+  ]);
+  await (await getLogo(env, logo, false)).arrayBuffer();
+  await endAndRenew(DB);
+  expect(await shown()).toHaveLength(1);
+});
+
+test("a late renewal never brings back a name or logo that an admin removed", async () => {
+  const live = await makeLive(["aap"], { logo: png() });
+  const next = await renew(live.id);
+  await pay(next.mollieId, { status: "expired" });
+  await fixSponsorship(env, admin, live.id, { name: "Jan", dropLogo: true });
+  await pay(next.mollieId);
+  expect(await sponsorshipOf(next.paymentId)).toMatchObject({
+    status: "approved",
+    display_name: "Jan",
+    logo: null,
+  });
+});
+
+test("the page shows the renewal that is still open, not a new one", async () => {
+  const live = await makeLive(["aap", "eten"]);
+  await setPublished("eten", 0);
+  const next = await renew(live.id);
+  await setPublished("eten", 1);
+  const seen = async () => {
+    const found = await getRenewal(DB, live.id, keyOf(live.id), "nl");
+    return [found?.amountCents, found?.gestures.map((row) => row.gesture)];
+  };
+  expect(await seen()).toEqual([5000, ["Aap"]]);
+  // Also when that gesture is hidden and another one could renew.
+  await setPublished("aap", 0);
+  expect(await seen()).toEqual([5000, ["Aap"]]);
+  expect(await renew(live.id)).toEqual(next);
+  await setPublished("aap", 1);
+  await pay(next.mollieId);
+  expect(await seen()).toEqual([5000, ["Eten"]]);
 });
 
 test("a late renewal of an ended sponsorship must go back", async () => {

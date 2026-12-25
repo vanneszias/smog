@@ -29,7 +29,7 @@ type EmailTexts = {
   refund: (money: string, name: string) => string;
   refundHow: string;
   chargebackSubject: (name: string) => string;
-  chargeback: (name: string, gestures: string) => string;
+  chargeback: (name: string, gestures: string, money: string) => string;
   mollieId: (id: string) => string;
 };
 
@@ -72,10 +72,10 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     refund: (money, name) =>
       `Betaal ${money} terug aan ${name}. Dat doe je in Mollie. Zet het daarna op terugbetaald in het beheer:`,
     refundHow:
-      "Kijk eerst in Mollie hoeveel er echt betaald is, en of er al iets terug is.",
+      "Kijk eerst in Mollie hoeveel er echt betaald is, en of er al iets terug is. Het kan meer zijn dan de prijs, als iemand te veel of twee keer betaalde.",
     chargebackSubject: (name) => `De bank haalde geld terug: ${name}`,
-    chargeback: (name, gestures) =>
-      `De bank van ${name} haalde de betaling terug voor: ${gestures}. De sponsoring is niet veranderd. Beslis zelf wat je doet:`,
+    chargeback: (name, gestures, money) =>
+      `De bank van ${name} haalde ${money} terug van de betaling voor: ${gestures}. De sponsoring is niet veranderd. Beslis zelf wat je doet:`,
     mollieId: (id) => `Betaling in Mollie: ${id}`,
   },
   en: {
@@ -117,10 +117,10 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     refund: (money, name) =>
       `Give ${money} back to ${name}. You do that in Mollie. After that, mark it as refunded in the admin:`,
     refundHow:
-      "First check in Mollie how much was really paid, and if some of it is already back.",
+      "First check in Mollie how much was really paid, and if some of it is already back. It can be more than the price, when someone paid too much or twice.",
     chargebackSubject: (name) => `The bank took money back: ${name}`,
-    chargeback: (name, gestures) =>
-      `The bank of ${name} took back the payment for: ${gestures}. The sponsorship has not changed. You decide what to do:`,
+    chargeback: (name, gestures, money) =>
+      `The bank of ${name} took back ${money} of the payment for: ${gestures}. The sponsorship has not changed. You decide what to do:`,
     mollieId: (id) => `Payment in Mollie: ${id}`,
   },
   fr: {
@@ -162,10 +162,10 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     refund: (money, name) =>
       `Remboursez ${money} à ${name}. Cela se fait dans Mollie. Marquez ensuite le paiement comme remboursé dans l'administration :`,
     refundHow:
-      "Vérifiez d'abord dans Mollie combien a vraiment été payé, et si une partie est déjà remboursée.",
+      "Vérifiez d'abord dans Mollie combien a vraiment été payé, et si une partie est déjà remboursée. Ce peut être plus que le prix, si quelqu'un a payé trop ou deux fois.",
     chargebackSubject: (name) => `La banque a repris de l'argent : ${name}`,
-    chargeback: (name, gestures) =>
-      `La banque de ${name} a repris le paiement pour : ${gestures}. Le parrainage n'a pas changé. À vous de décider :`,
+    chargeback: (name, gestures, money) =>
+      `La banque de ${name} a repris ${money} du paiement pour : ${gestures}. Le parrainage n'a pas changé. À vous de décider :`,
     mollieId: (id) => `Paiement dans Mollie : ${id}`,
   },
 };

@@ -3,14 +3,15 @@ import { logChange } from "../admin/log";
 import { Refused } from "../refused";
 import { mailLive, mailRefundNeeded, mailRejected } from "./emails";
 import { getPayment } from "./find";
-import { saveLogo } from "./logo";
+import { pickedLogo, saveLogo } from "./logo";
 import {
   cancelMolliePayment,
   canPay,
   getMolliePayment,
   type MolliePayment,
 } from "./mollie";
-import { year } from "./rules";
+import { setOwed } from "./owed";
+import { Reason, SponsorName, year } from "./rules";
 import { settle, takePayment } from "./settle";
 
 // Only for admins. The pages check that.
@@ -30,19 +31,15 @@ const stops = `(mine.status = 'approved' AND ${isOfIt}
   OR mine.status IN ('unpaid', 'approved') AND ${renewsIt})`;
 
 /** The price of some of its gestures must go back. `which` picks them from `mine`. */
-const markToRefund = (db: D1Database, id: string, which: string) => {
+const owePrice = (db: D1Database, id: string, which: string) => {
   const price = `amount_cents
     * (SELECT count(*) FROM sponsorship AS mine WHERE payment_id = payment.id AND ${which})
     / (SELECT count(*) FROM sponsorship WHERE payment_id = payment.id)`;
-  // Was an earlier refund done already? Then only this part is still to do.
-  // After a chargeback the payer has the money, so then there is nothing to give back.
   return db
     .prepare(
-      `UPDATE payment SET status = 'refund_needed', refund_cents = min(amount_cents,
-        ${price} + CASE status WHEN 'refund_needed' THEN refund_cents ELSE 0 END)
-      WHERE charged_back_at IS NULL
-        AND id IN (SELECT payment_id FROM sponsorship AS mine WHERE ${which})
-      RETURNING id, ${price} AS cents`,
+      `UPDATE payment SET ${setOwed(`owed_cents + ${price}`)}
+      WHERE id IN (SELECT payment_id FROM sponsorship AS mine WHERE ${which})
+      RETURNING id, min(${price}, refund_cents) AS cents`,
     )
     .bind(id);
 };
@@ -74,10 +71,12 @@ export async function reject(
   db: D1Database,
   adminId: string,
   id: string,
-  reason: string,
+  typedReason: string,
 ) {
+  const { data: reason } = Reason.safeParse(typedReason);
+  if (!reason) throw new Refused("bad_form");
   const [refund, changed] = await db.batch<{ id: string; cents: number }>([
-    markToRefund(db, id, inReview),
+    owePrice(db, id, inReview),
     db
       .prepare(
         `UPDATE sponsorship AS mine SET status = 'ended', end_reason = 'rejected'
@@ -98,8 +97,8 @@ export async function reject(
  * brings a cancelled one back, so that money goes back too.
  */
 export async function stop(db: D1Database, adminId: string, id: string) {
-  const [refunds, changed] = await db.batch<{ id: string }>([
-    markToRefund(
+  const [refunds, changed] = await db.batch<{ id: string; cents: number }>([
+    owePrice(
       db,
       id,
       `mine.slot = 'next' AND mine.status = 'approved' AND ${stops}`,
@@ -114,8 +113,14 @@ export async function stop(db: D1Database, adminId: string, id: string) {
   ]);
   if (!changed?.meta.changes) throw new Refused("changed");
   for (const refund of refunds?.results ?? []) {
-    await mailRefundNeeded(db, refund.id);
+    if (refund.cents) await mailRefundNeeded(db, refund.id);
   }
+}
+
+export function readFixForm(form: FormData) {
+  const { data: name } = SponsorName.safeParse(form.get("name"));
+  if (!name) throw new Refused("bad_form");
+  return { name, file: pickedLogo(form), dropLogo: form.has("dropLogo") };
 }
 
 /** Without a new file the logo stays, unless it must go. The price does not change. */
@@ -171,7 +176,7 @@ export async function markRefunded(
   const [changed] = await db.batch([
     db
       .prepare(
-        `UPDATE payment SET status = 'refunded'
+        `UPDATE payment SET status = 'refunded', owed_cents = charged_back_cents
         WHERE id = ?1 AND status = 'refund_needed' AND refund_cents = ?2`,
       )
       .bind(id, seenCents),

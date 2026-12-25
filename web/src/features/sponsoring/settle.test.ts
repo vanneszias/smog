@@ -89,9 +89,8 @@ test("a message that comes too late does not undo a payment", async () => {
 
 test.each([
   ["too little", { amount: { currency: "EUR", value: "49.99" } }, 4999],
-  ["too much", { amount: { currency: "EUR", value: "60.00" } }, 5000],
+  ["too much", { amount: { currency: "EUR", value: "60.00" } }, 6000],
   ["not euro", { amount: { currency: "USD", value: "50.00" } }, 5000],
-  ["already paid back", back.refunded(5000), 5000],
   ["partly paid back", back.refunded(2000), 3000],
 ])("%s: never goes on, and must go back", async (_, more, cents) => {
   const { id, mollieId } = await checkout(["aap"]);
@@ -103,6 +102,33 @@ test.each([
     refund_cents: cents,
   });
   expect(mail.subjects()).toHaveLength(2); // the sponsor and the admin, once
+});
+
+test.each([
+  ["paid back", back.refunded(5000), 0],
+  ["charged back", back.chargedBack(5000), 1],
+])("already %s when we first see it: nothing to do", async (_, more, n) => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId, more);
+  await webhook(mollieId);
+  expect(await statesOf(id)).toEqual({ aap: "ended unpaid" });
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refunded",
+    refund_cents: 0,
+  });
+  // Nobody promises money. Of a chargeback the admins hear once.
+  expect(mail.subjects()).toEqual(
+    Array(n).fill(toAdmin("De bank haalde geld terug: Jan Peeters")),
+  );
+});
+
+test("partly charged back when we first see it: only the rest must go back", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId, back.chargedBack(2000));
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 3000,
+  });
 });
 
 test("paid late, all gestures still free: they come back", async () => {
@@ -197,6 +223,20 @@ test("an admin marked it paid, then Mollie is paid too: all of it goes back", as
   expect(mail.subjects()).toEqual([]);
 });
 
+test("paid by hand, rejected, then Mollie is paid too: both go back", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await markPaid(DB, admin, id);
+  await reject(DB, admin, id, "Nee");
+  mail.subjects();
+  await pay(mollieId);
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 10000,
+  });
+  expect(mail.subjects()).toEqual([refund("100,00")]);
+});
+
 test("marking as paid asks Mollie first, so one payment is not a double one", async () => {
   const { id, mollieId } = await checkout(["aap"]);
   change(mollieId); // and its webhook got lost
@@ -228,6 +268,73 @@ test("chargeback: the admins hear it once, and nothing else changes", async () =
   ]);
   expect(await statesOf(id)).toEqual({ aap: "approved" });
   expect(await paymentOf(id)).toMatchObject({ status: "paid" });
+});
+
+test("a chargeback after a reject: the bank gave it back, so we do not", async () => {
+  const { id, mollieId } = await checkout(["aap", "eten"]);
+  await pay(mollieId);
+  await reject(DB, admin, id, "Nee");
+  change(mollieId, back.chargedBack(4000));
+  await Promise.all([webhook(mollieId), webhook(mollieId)]);
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 6000,
+  });
+  await pay(mollieId, back.chargedBack(10000));
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refunded",
+    refund_cents: 0,
+  });
+
+  // The bank changed its mind, so now we have the money again.
+  mail.subjects();
+  await pay(mollieId, back.chargedBack(0));
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 10000,
+    charged_back_at: null,
+  });
+  expect(mail.subjects()).toEqual([refund("100,00")]);
+});
+
+test("rejecting after a chargeback: only what the bank left", async () => {
+  const { id, mollieId } = await checkout(["aap", "eten"]);
+  await pay(mollieId);
+  await pay(mollieId, back.chargedBack(4000));
+  await reject(DB, admin, id, "Nee");
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 6000,
+  });
+});
+
+test("a reversed chargeback is forgotten, so a reject pays back", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId);
+  await pay(mollieId, back.chargedBack(5000));
+  expect((await paymentOf(id))?.charged_back_at).not.toBeNull();
+  await pay(mollieId, back.chargedBack(0));
+  expect(await paymentOf(id)).toMatchObject({
+    status: "paid",
+    charged_back_at: null,
+  });
+  await reject(DB, admin, id, "Nee");
+  expect(await paymentOf(id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 5000,
+  });
+});
+
+test("an old answer of Mollie does not undo a newer chargeback", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId);
+  const old = structuredClone(mollie.payments.get(mollieId));
+  await pay(mollieId, back.chargedBack(5000));
+  await settle(DB, old as never);
+  expect((await paymentOf(id))?.charged_back_at).not.toBeNull();
 });
 
 test("rejecting twice at once gives back one time the price", async () => {

@@ -83,6 +83,7 @@ export async function endAndRenew(db: D1Database) {
  * renewal that waits already.
  */
 export async function sendReminders(db: D1Database) {
+  if (!canPay()) return; // the link would not work
   const now = Date.now();
   const isDue = `status = 'approved' AND slot = 'current' AND reminded_at IS NULL
     AND ends_at > ?1 AND ends_at <= ?2
