@@ -58,8 +58,8 @@ This one is easy to lose. People without an account in 2.1.0 have their favorite
 Plan:
 1. The import writes `move/out/guests.jsonl`: one line per guest, with the SHA-256 of the guest id, the favorites and the lists. `move/guests.ts` puts it in KV. No extra table.
 2. On first start, the new app looks for the guest id in the old app's storage.
-3. It sends the id to the server (`POST /api/guest`) and gets the favorites and lists back. Asking again gives the same answer.
-4. The app keeps both on the phone. Lists are read only until sign-in, then they join the account (`POST /api/guest/lists`). That makes no doubles, and nobody loses a list to the limit of 100.
+3. It sends the id to the server (`POST /api/guest`) and gets the favorites and lists back. Asking again gives the same answer. Are the guests not loaded yet? Then the server says to come back later.
+4. The app keeps both on the phone. Lists are read only until sign-in, then they join the account (`POST /api/guest/lists`). That makes no doubles, and nobody loses a list to the limit of 100. Does the server not know the guest any more? Then the app keeps the lists.
 5. KV deletes every copy by itself, one year after we loaded it. The app does not have to confirm.
 
 The guest id is the only secret, so claims are rate limited. Test it with a real 2.1.0 install that gets updated.

@@ -24,6 +24,7 @@ export type RefusedCode =
   | "too_many_checkouts"
   | "gesture_taken"
   | "payment_failed"
+  | "not_ready"
   | "renewal_waits";
 
 /** The rules say no. The code tells the page or the app why. */

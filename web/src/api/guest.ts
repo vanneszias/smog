@@ -42,6 +42,7 @@ api.openapi(
       200: json("Favorites and lists. Empty for an unknown id.", Guest),
       400: invalid,
       429: tooMany,
+      503: json("The guests are not loaded yet. Try again later.", ApiError),
     },
   }),
   async (c) => {
@@ -61,9 +62,10 @@ api.openapi(
       "Copies the lists of a guest to your account. Asking again makes no doubles. Send the favorites to `/favorites`.",
     request,
     responses: {
-      204: { description: "The lists are yours. Nothing for an unknown id." },
+      204: { description: "The lists are yours" },
       400: invalid,
       401: signedOut,
+      404: json("Unknown id. Keep the lists on the phone.", ApiError),
       429: tooMany,
     },
   }),

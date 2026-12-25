@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { z } from "zod";
 import { gesture } from "../../db/schema";
 import { checkLimits, networkOf } from "../limits";
+import { Refused } from "../refused";
 import { prepare } from "./lists";
 
 // People without an account in the old app. What they saved is in KV, loaded by `move/`.
@@ -27,12 +28,17 @@ async function readGuest(action: string, guestId: string, ip: string) {
   await checkLimits({ [`${action}:${networkOf(ip)}`]: 60 }, 10);
   const key = sha256(guestId);
   const found = await env.GUESTS.get<Guest>(key, "json");
-  return { key, favorites: [], lists: [], ...found };
+  return { key, found };
 }
 
 /** What a guest saved, without gestures that are hidden now. Nothing for an unknown id. */
 export async function getGuest(guestId: string, ip: string) {
-  const { favorites, lists } = await readGuest("guest", guestId, ip);
+  const { found } = await readGuest("guest", guestId, ip);
+  // The app never asks again after an answer. So first be sure that the guests are here.
+  if (!found && !(await env.GUESTS.get("loaded"))) {
+    throw new Refused("not_ready");
+  }
+  const { favorites, lists } = found ?? { favorites: [], lists: [] };
   const rows = await drizzle(env.DB)
     .select({ slug: gesture.slug })
     .from(gesture)
@@ -59,10 +65,11 @@ export async function copyGuestLists(
   guestId: string,
   ip: string,
 ) {
-  const guest = await readGuest("guest-lists", guestId, ip);
+  const { key, found } = await readGuest("guest-lists", guestId, ip);
+  if (!found) throw new Refused("not_found"); // the app keeps its lists then
   const lists = JSON.stringify(
-    guest.lists.map(({ name, notes = "", items }, index) => ({
-      id: sha256(`${userId}:${guest.key}:${index}`), // the same every time
+    found.lists.map(({ name, notes = "", items }, index) => ({
+      id: sha256(`${userId}:${key}:${index}`), // the same every time
       name,
       notes,
       items,

@@ -34,7 +34,10 @@ const publish = (slug: string, published: number) =>
     .bind(published, slug)
     .run();
 
-beforeAll(() => save(guestId, guest));
+beforeAll(async () => {
+  await save(guestId, guest);
+  await env.GUESTS.put("loaded", "yes");
+});
 
 test("gives the same answer twice, favorites newest first", async () => {
   const first = await ask({ guestId });
@@ -60,6 +63,13 @@ test("an unknown guest has nothing", async () => {
   const response = await ask({ guestId: "guest_unknown" });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ favorites: [], lists: [] });
+});
+
+test("says to come back while the guests are not loaded", async () => {
+  await env.GUESTS.delete("loaded");
+  expect((await ask({ guestId: "guest_unknown" })).status).toBe(503);
+  expect((await ask({ guestId })).status).toBe(200);
+  await env.GUESTS.put("loaded", "yes");
 });
 
 test.each([
@@ -161,6 +171,6 @@ test("copying needs a token, and an unknown guest changes nothing", async () => 
   });
   expect(response.status).toBe(401);
   const token = await signIn("unknown@example.com");
-  expect(await copy(token, "guest_unknown")).toBe(204);
+  expect(await copy(token, "guest_unknown")).toBe(404);
   expect(await mine(token)).toEqual({ favorites: [], lists: [] });
 });
