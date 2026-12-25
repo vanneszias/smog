@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { orNotFound } from "../features/admin/page";
+import { LegalLine } from "../features/legal/page";
 import { formatDate, formatMoney } from "../features/sponsoring/format";
 import { canPay } from "../features/sponsoring/mollie";
 import { getRenewal, startRenewal } from "../features/sponsoring/renew";
@@ -88,6 +89,7 @@ function Renew() {
       {isOpen ? (
         <>
           <p>{s.total(price)}</p>
+          <LegalLine at="pay" />
           <button
             type="button"
             onClick={() => run(async () => goTo(await renew({ data: link })))}

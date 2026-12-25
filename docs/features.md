@@ -17,8 +17,7 @@ What the first version does. Unstyled, but everything works.
 | Lists, with an account | yes | yes | yes |
 | Share a list with a view link | yes | yes | yes |
 | Open a shared list | yes | yes | yes |
-| Sign in: emailed code, Google | yes | yes | yes |
-| Sign in with Apple | yes | yes | not yet |
+| Sign in: emailed code, Google, Apple | yes | yes | yes |
 | Change name and language, delete account | yes | yes | yes |
 | Read loaded gestures offline (no video) | no | yes | yes |
 | See the sponsor at the end of a video | yes | yes | yes |
@@ -50,5 +49,6 @@ Passwords, email links and passkeys. Edit links for lists. Lesson sections. Tran
 
 ## Before launch
 
-- The terms and privacy texts still promise things we drop: passwords, sign-in links, passkeys, edit links, a 7-day sponsor edit link and consent history. Update both texts first.
-- The privacy text also promises a data export on the account page. We do it by email on request, so that line must change too.
+- The new privacy and terms texts are in `web/src/features/legal/`, on `/privacy` and `/terms`. The Dutch text counts. Change what we keep, or for how long? Change the texts and the date in `legal.ts` too.
+- Someone who wants a copy of their data sends an email. We answer by hand, within a month.
+- What to fill in at the stores is in [store privacy](store-privacy.md).
