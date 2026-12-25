@@ -4,6 +4,7 @@ struct ListsView: View {
   @Binding var link: SharedLink?
 
   @Environment(Account.self) private var account
+  @Environment(Catalogue.self) private var catalogue
   @State private var path = NavigationPath()
   @State private var makesList = false
 
@@ -50,7 +51,7 @@ struct ListsView: View {
     Section("Uit de vorige app") {
       // Two lists can be the same, so the place is the id.
       ForEach(Array(account.oldLists.enumerated()), id: \.offset) { _, list in
-        NavigationLink(value: list) { row(list.name, list.gestures.count) }
+        NavigationLink(value: list) { row(list.name, list.gestures) }
       }
       if !account.isSignedIn {
         Text("Log in, dan komen deze lijsten in je account.")
@@ -62,7 +63,7 @@ struct ListsView: View {
   private var lists: some View {
     List {
       ForEach(account.lists) { list in
-        NavigationLink(value: list.id) { row(list.name, list.gestures.count) }
+        NavigationLink(value: list.id) { row(list.name, list.gestures) }
       }
       if !account.oldLists.isEmpty { oldLists }
       if let lessons = account.lessons {
@@ -70,7 +71,7 @@ struct ListsView: View {
         Section("Lessen") {
           if lessons.isEmpty { Text("Er zijn nog geen lessen.") }
           ForEach(lessons) { lesson in
-            NavigationLink(value: lesson) { row(lesson.name, lesson.gestures.count) }
+            NavigationLink(value: lesson) { row(lesson.name, lesson.gestures) }
           }
         }
       }
@@ -87,10 +88,10 @@ struct ListsView: View {
     .sheet(isPresented: $makesList) { ListForm() }
   }
 
-  private func row(_ name: String, _ count: Int) -> some View {
+  private func row(_ name: String, _ slugs: [String]) -> some View {
     VStack(alignment: .leading) {
       Text(name)
-      Text("\(count) gebaren").foregroundStyle(.secondary)
+      Text("\(catalogue.count(slugs)) gebaren").foregroundStyle(.secondary)
     }
   }
 }

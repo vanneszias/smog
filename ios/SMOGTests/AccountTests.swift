@@ -14,11 +14,14 @@ final class FakeServer {
   /// Paths that fail, with the code of the error.
   var broken: [String: String] = [:]
   var calls: [String] = []
+  /// The favorites the app sent last.
+  var sentGestures: [String]?
 
   func answer(_ call: Call, _ token: String?) throws -> Data {
     calls.append("\(call.method) \(call.path)")
     if isDown { throw URLError(.notConnectedToInternet) }
     if let code = broken[call.path] { throw APIError(code: code, message: "") }
+    if call.path == "favorites" { sentGestures = call.body?.gestures }
     if isSignedOut { throw APIError(code: "signed_out", message: "") }
     return switch call.path {
     case "sign-in": try sampleData("signed-in")
@@ -217,6 +220,18 @@ struct AccountTests {
 
   @Test func anUnknownGestureKeepsItsPlace() {
     #expect(["a", "new", "b", "c"].reordered(["c", "a", "b"]) == ["c", "new", "a", "b"])
+  }
+
+  @Test func readsLinksToGestures() {
+    func slug(_ text: String) -> String? { URL(string: text).flatMap(GestureLink.init)?.slug }
+    #expect(slug("https://app.smog.vlaanderen/gestures/aap") == "aap")
+    #expect(slug("https://app.smog.vlaanderen/gestures/k57abc?from=qr") == "k57abc")
+    #expect(slug("smog://gestures/aap") == "aap")
+    #expect(slug("smog:///gestures/aap/") == "aap")
+    #expect(slug("https://app.smog.vlaanderen/gestures") == nil)
+    #expect(slug("https://app.smog.vlaanderen/gestures/aap/notes") == nil)
+    #expect(slug("smog://lists/abc") == nil)
+    #expect(Call.gesture("k57abc").path == "gestures/k57abc")
   }
 
   @Test func readsLinksToLists() {

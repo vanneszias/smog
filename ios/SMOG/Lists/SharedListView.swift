@@ -1,18 +1,5 @@
 import SwiftUI
 
-/// A link to a list: {site}/lists/<token> or smog://lists/<token>
-struct SharedLink: Hashable {
-  let token: String
-
-  init?(_ url: URL) {
-    // In smog://lists/abc the word lists is the host.
-    let host = url.scheme == "smog" ? [url.host() ?? "/"] : []
-    let parts = (host + url.pathComponents).filter { $0 != "/" }
-    guard parts.count == 2, parts[0] == "lists" else { return nil }
-    token = parts[1]
-  }
-}
-
 /// Someone else's list. You can only look.
 struct SharedListView: View {
   let link: SharedLink

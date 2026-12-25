@@ -697,6 +697,28 @@
         }
       }
     },
+    "Het gebaar laadt niet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gesture does not load"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le geste ne se charge pas"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het gebaar laadt niet"
+          }
+        }
+      }
+    },
     "Iedereen met de link kan de lijst bekijken, maar niet veranderen." : {
       "localizations" : {
         "en" : {

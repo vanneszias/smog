@@ -29,6 +29,11 @@ extension Call {
     Call(path: "gestures", query: [locale], cachePolicy: .reloadRevalidatingCacheData)
   }
 
+  /// Takes a slug or an old id.
+  static func gesture(_ slug: String) -> Call {
+    Call(path: "gestures/\(slug)", query: [locale])
+  }
+
   static func search(_ text: String) -> Call {
     Call(path: "search", query: [URLQueryItem(name: "q", value: text), locale])
   }

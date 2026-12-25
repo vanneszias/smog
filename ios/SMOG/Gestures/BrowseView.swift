@@ -1,15 +1,25 @@
 import SwiftUI
 
 struct BrowseView: View {
+  @Binding var link: GestureLink?
+
   @Environment(Catalogue.self) private var catalogue
   /// A category slug. Nil means all categories.
   @State private var category: String?
+  @State private var path = NavigationPath()
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       content
         .navigationTitle("SMOG-gebaren")
         .navigationDestination(for: Gesture.self) { GestureView(gesture: $0) }
+        .navigationDestination(for: GestureLink.self) { LinkedGestureView(link: $0).id($0) }
+    }
+    // A stack that is not on screen yet ignores its path. So we wait for it.
+    .onChange(of: link, initial: true) {
+      guard let link else { return }
+      path = NavigationPath([link])
+      self.link = nil
     }
   }
 

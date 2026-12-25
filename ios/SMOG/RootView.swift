@@ -11,11 +11,15 @@ struct RootView: View {
   @State private var screen = Screen.gestures
   /// A shared list to open.
   @State private var link: SharedLink?
+  /// A gesture to open.
+  @State private var gestureLink: GestureLink?
 
   var body: some View {
     @Bindable var account = account
     TabView(selection: $screen) {
-      Tab("Gebaren", systemImage: "hand.raised", value: .gestures) { BrowseView() }
+      Tab("Gebaren", systemImage: "hand.raised", value: .gestures) {
+        BrowseView(link: $gestureLink)
+      }
       Tab("Favorieten", systemImage: "heart", value: .favorites) { FavoritesView() }
       Tab("Mijn lijsten", systemImage: "list.bullet", value: .lists) { ListsView(link: $link) }
       Tab("Account", systemImage: "person.crop.circle", value: .account) { AccountView() }
@@ -34,9 +38,13 @@ struct RootView: View {
     // On a Mac a link opens in the window there is, not in a new one.
     .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
     .onOpenURL { url in
-      guard let link = SharedLink(url) else { return }
-      self.link = link
-      screen = .lists
+      if let link = SharedLink(url) {
+        self.link = link
+        screen = .lists
+      } else if let link = GestureLink(url) {
+        gestureLink = link
+        screen = .gestures
+      }
     }
     // Runs at launch and each time the app comes back.
     .task(id: scenePhase) {
