@@ -25,8 +25,8 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 ## Still to build or set up
 
 - [ ] Try signing in with Google and Apple on staging, on the site and in both apps.
-- [ ] A button to withdraw from a sponsorship within 14 days, and that right in the email after paying. Belgian law asks for both when a consumer pays online.
-- [ ] Delete requests that were never paid, and old sponsor data when we no longer have to keep it.
+- [ ] Let the lawyer also read the page to withdraw, `/sponsor/withdraw`, and the email after paying.
+- [ ] Delete old sponsor data when we no longer have to keep it.
 - [ ] Let the apps for the stores use the production server and `https://app.smog.vlaanderen`: in `API.swift`, and with `-PsmogApi` and `-PsmogSite`.
 - [ ] Check if Apple wants a `PrivacyInfo.xcprivacy` file in the iPhone app.
 - [x] Production: its own database and storage in the EU, on https://smog-web.zias.workers.dev. It has six example gestures and no people. Search engines stay out.

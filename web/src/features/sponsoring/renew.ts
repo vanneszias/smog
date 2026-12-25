@@ -2,7 +2,7 @@ import type { Locale } from "../../locales";
 import { Refused } from "../refused";
 import { isTaken, openCheckout } from "./checkout";
 import { canPay, getMolliePayment } from "./mollie";
-import { isRenewKey } from "./renew-link";
+import { isPaymentKey } from "./payment-links";
 import { pricePerGesture, year } from "./rules";
 import { settle } from "./settle";
 import { sponsorTexts } from "./texts";
@@ -47,7 +47,7 @@ export async function getRenewal(
   key: string,
   locale: Locale,
 ) {
-  if (!isRenewKey(paymentId, key)) throw new Refused("not_found");
+  if (!isPaymentKey("renew", paymentId, key)) throw new Refused("not_found");
   const unpaid = await findUnpaid(db, paymentId);
   const { results } = await db
     .prepare(
@@ -91,7 +91,7 @@ export async function startRenewal(
   key: string,
   here: string,
 ): Promise<string> {
-  if (!isRenewKey(id, key)) throw new Refused("not_found");
+  if (!isPaymentKey("renew", id, key)) throw new Refused("not_found");
   if (!canPay()) throw new Refused("no_payments");
   const unpaid = await findUnpaid(db, id);
   if (unpaid) return continueRenewal(db, unpaid.mollieId);

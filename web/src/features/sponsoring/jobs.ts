@@ -7,7 +7,7 @@ import {
   type MolliePayment,
 } from "./mollie";
 import { day, year } from "./rules";
-import { dropPayment, settle } from "./settle";
+import { dropPayment, isOver, settle } from "./settle";
 
 /** Asks Mollie first. Is it still open there? Then we stop it, there and here. */
 async function finish(db: D1Database, id: string, mollieId: string | null) {
@@ -41,6 +41,54 @@ export async function finishOldPayments(db: D1Database) {
       await finish(db, id, mollieId);
     } catch (error) {
       logError("[sponsoring] Failed to finish a payment:", error); // next hour again
+    }
+  }
+}
+
+/**
+ * No money ever came in, and nothing of it goes on. An unpaid renewal that an admin
+ * stopped has "cancelled". Anything else we do not expect here, so then it stays.
+ */
+const wasNeverPaid = `payment.status = 'failed' AND payment.paid_at IS NULL
+  AND payment.owed_cents = 0 AND payment.refunded_cents = 0
+  AND payment.charged_back_cents = 0 AND payment.created_at < ?1
+  AND NOT EXISTS (SELECT 1 FROM sponsorship WHERE payment_id = payment.id
+    AND (status <> 'ended' OR end_reason NOT IN ('unpaid', 'cancelled')))`;
+
+/**
+ * Every night: what was not paid 30 days after it was made goes. We ask Mollie first. Is
+ * it paid there after all? Then that counts. Can it still be paid? Then we wait.
+ */
+export async function deleteNeverPaid(db: D1Database) {
+  const before = Date.now() - 30 * day;
+  const { results } = await db
+    .prepare(
+      `SELECT id, mollie_id AS mollieId FROM payment
+      WHERE ${wasNeverPaid} ORDER BY created_at LIMIT 100`,
+    )
+    .bind(before)
+    .all<{ id: string; mollieId: string | null }>();
+  if (!results.length || !canPay()) return;
+  for (const { id, mollieId } of results) {
+    try {
+      const mollie = mollieId && (await getMolliePayment(mollieId));
+      if (mollie && !isOver(mollie)) {
+        await settle(db, mollie);
+        continue;
+      }
+      await db.batch([
+        db
+          .prepare(
+            `DELETE FROM sponsorship WHERE payment_id = ?2
+              AND EXISTS (SELECT 1 FROM payment WHERE id = ?2 AND ${wasNeverPaid})`,
+          )
+          .bind(before, id),
+        db
+          .prepare(`DELETE FROM payment WHERE id = ?2 AND ${wasNeverPaid}`)
+          .bind(before, id),
+      ]);
+    } catch (error) {
+      logError("[sponsoring] Failed to delete a payment:", error); // tomorrow again
     }
   }
 }

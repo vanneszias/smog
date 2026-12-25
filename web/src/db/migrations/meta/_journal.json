@@ -50,6 +50,13 @@
       "when": 1798205796681,
       "tag": "0006_guest_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798210499689,
+      "tag": "0007_withdrawals",
+      "breakpoints": true
     }
   ]
 }

@@ -19,19 +19,19 @@ import { settle, takePayment } from "./settle";
 // An admin decides once for all gestures of a payment. An old imported sponsorship can
 // miss its payment. Then `id` is its own id, and it goes one at a time.
 
-const isOfIt = "coalesce(mine.payment_id, mine.id) = ?1";
+export const isOfIt = "coalesce(mine.payment_id, mine.id) = ?1";
 /** A renewal of it, paid or not, that waits for its year. */
-const renewsIt = `mine.slot = 'next' AND EXISTS (
+export const renewsIt = `mine.slot = 'next' AND EXISTS (
   SELECT 1 FROM sponsorship AS running
   WHERE running.gesture_id = mine.gesture_id AND running.slot = 'current'
     AND running.status = 'approved' AND running.ends_at = mine.starts_at
     AND coalesce(running.payment_id, running.id) = ?1)`;
-const inReview = `${isOfIt} AND mine.status = 'review'`;
-const stops = `(mine.status = 'approved' AND ${isOfIt}
+export const inReview = `${isOfIt} AND mine.status = 'review'`;
+export const stops = `(mine.status = 'approved' AND ${isOfIt}
   OR mine.status IN ('unpaid', 'approved') AND ${renewsIt})`;
 
 /** The price of some of its gestures must go back. `which` picks them from `mine`. */
-const owePrice = (db: D1Database, id: string, which: string) => {
+export const owePrice = (db: D1Database, id: string, which: string) => {
   const price = `amount_cents
     * (SELECT count(*) FROM sponsorship AS mine WHERE payment_id = payment.id AND ${which})
     / (SELECT count(*) FROM sponsorship WHERE payment_id = payment.id)`;

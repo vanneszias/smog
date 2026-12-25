@@ -36,10 +36,11 @@ Favorites saved without an account join your account when you sign in.
 - Pick 1 to 10 gestures, add a name and a logo, pay with Mollie.
 - An admin checks it. Then it is live for a year.
 - One reminder email per payment, with a link to renew. The name and logo stay the same.
+- Withdraw within 14 days, without an account. An admin looks at it.
 
 **Admins**
 - Gestures and categories.
-- Sponsorships and payments: approve, reject, stop, fix the name or logo.
+- Sponsorships and payments: approve, reject, stop, fix the name or logo, handle a withdrawal.
 - Users and roles.
 - Log of what admins did.
 

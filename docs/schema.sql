@@ -148,6 +148,21 @@ CREATE INDEX sponsorship_gesture ON sponsorship (gesture_id);
 CREATE INDEX sponsorship_payment ON sponsorship (payment_id);
 CREATE INDEX sponsorship_due ON sponsorship (status, ends_at);
 
+-- "I withdraw from my contract." Someone can always send it, so it can fit no payment.
+CREATE TABLE withdrawal (
+  id TEXT PRIMARY KEY,
+  payment_id TEXT REFERENCES payment (id) ON DELETE CASCADE, -- from the link in our email, or an admin found it
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,                        -- where the confirmation went
+  about TEXT,                                 -- which contract, in their own words. NULL = they used the link
+  created_at INTEGER NOT NULL,
+  handled_at INTEGER,
+  refunded INTEGER NOT NULL DEFAULT 0 CHECK (refunded IN (0,1)), -- 1 = we gave all money of the payment back
+  CHECK (payment_id IS NOT NULL OR about IS NOT NULL),
+  CHECK (refunded = 0 OR (handled_at IS NOT NULL AND payment_id IS NOT NULL))
+) STRICT;
+CREATE INDEX withdrawal_payment ON withdrawal (payment_id);
+
 -- LOG. What admins did.
 CREATE TABLE log (
   id TEXT PRIMARY KEY,

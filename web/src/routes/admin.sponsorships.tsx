@@ -20,20 +20,39 @@ import {
   reject,
   stop,
 } from "../features/sponsoring/review";
+import {
+  closeWithdrawal,
+  findOpenWithdrawals,
+  linkWithdrawal,
+  refundWithdrawal,
+} from "../features/sponsoring/withdraw";
+import {
+  type WithdrawalActions,
+  WithdrawalCard,
+} from "../features/sponsoring/withdrawal-card";
 import { getLocale } from "../locale";
 import { requireAdmin } from "../session";
+import { useTexts } from "../texts";
 import { useAction } from "../use-action";
 
 const loadPage = createServerFn().handler(async () => {
   const { sponsorships } = await openAdminPage("/admin/sponsorships");
   const locale = await getLocale();
-  const rows = await findSponsorships(env.DB, locale);
+  const [rows, withdrawals] = await Promise.all([
+    findSponsorships(env.DB, locale),
+    findOpenWithdrawals(env.DB, locale),
+  ]);
   // One payment can be for more gestures. Those stay together, at the most urgent place.
   const groups = Map.groupBy(
     rows,
     (row) => row.payment?.id ?? row.sponsorship.id,
   );
-  return { title: sponsorships, locale, groups: [...groups.values()] };
+  return {
+    title: sponsorships,
+    locale,
+    groups: [...groups.values()],
+    withdrawals,
+  };
 });
 
 const doApprove = createServerFn({ method: "POST" })
@@ -74,6 +93,24 @@ const doMarkRefunded = createServerFn({ method: "POST" })
     await markRefunded(env.DB, (await requireAdmin()).id, id, cents);
   });
 
+const doLink = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string(), paymentId: z.string() }))
+  .handler(async ({ data: { id, paymentId } }) => {
+    await linkWithdrawal(env.DB, (await requireAdmin()).id, id, paymentId);
+  });
+
+const doRefundAll = createServerFn({ method: "POST" })
+  .validator(z.string())
+  .handler(async ({ data: paymentId }) => {
+    await refundWithdrawal(env.DB, (await requireAdmin()).id, paymentId);
+  });
+
+const doClose = createServerFn({ method: "POST" })
+  .validator(z.string())
+  .handler(async ({ data: id }) => {
+    await closeWithdrawal(env.DB, (await requireAdmin()).id, id);
+  });
+
 export const Route = createFileRoute("/admin/sponsorships")({
   loader: () => loadPage(),
   head: ({ loaderData }) => ({
@@ -83,9 +120,10 @@ export const Route = createFileRoute("/admin/sponsorships")({
 });
 
 function Sponsorships() {
-  const { groups, locale } = Route.useLoaderData();
+  const { groups, withdrawals, locale } = Route.useLoaderData();
   const a = useAdminTexts();
   const s = useSponsorAdminTexts();
+  const t = useTexts();
   const action = useAction();
   const status = useRef<HTMLParagraphElement>(null);
   const isBusy = useRef(false);
@@ -110,6 +148,14 @@ function Sponsorships() {
       run(() => doMarkRefunded({ data: { id, cents } }), s.payment.refunded),
   };
 
+  const withdrawalActions: WithdrawalActions = {
+    link: (id, paymentId) =>
+      run(() => doLink({ data: { id, paymentId } }), t.saved),
+    refund: (paymentId) =>
+      run(() => doRefundAll({ data: paymentId }), s.refundAllDone),
+    close: (id) => run(() => doClose({ data: id }), s.closed),
+  };
+
   const placeOf = (group: Found[]) => {
     if (group.some((row) => row.sponsorship.status === "review")) {
       return "toCheck";
@@ -129,6 +175,20 @@ function Sponsorships() {
       <p role="status" ref={status} tabIndex={-1}>
         {action.message}
       </p>
+      {withdrawals.length > 0 && (
+        <section aria-labelledby="withdrawals">
+          <h2 id="withdrawals">{s.withdrawals}</h2>
+          {withdrawals.map((withdrawal) => (
+            <WithdrawalCard
+              key={withdrawal.id}
+              withdrawal={withdrawal}
+              paid={groups.filter((rows) => rows[0]?.payment?.paidAt)}
+              locale={locale}
+              actions={withdrawalActions}
+            />
+          ))}
+        </section>
+      )}
       {(["toCheck", "toRefund", "others"] as const).map((place) => (
         <section key={place} aria-labelledby={place}>
           <h2 id={place}>{s[place]}</h2>

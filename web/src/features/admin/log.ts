@@ -13,7 +13,10 @@ export type Action =
   | "sponsorship.stop"
   | "sponsorship.update"
   | "payment.paid"
-  | "payment.refunded";
+  | "payment.refunded"
+  | "withdrawal.link"
+  | "withdrawal.refund"
+  | "withdrawal.close";
 
 /** Put this in a batch, right after a change. It only logs when that changed something. */
 export const logChange = (
@@ -46,6 +49,7 @@ export async function getLog(db: D1Database): Promise<LogEntry[]> {
         coalesce(gesture_text.name, category.name_nl, target.email,
           (SELECT display_name FROM sponsorship
             WHERE sponsorship.id = log.target_id OR payment_id = log.target_id LIMIT 1),
+          (SELECT name FROM withdrawal WHERE id = log.target_id),
           log.target_id) AS target,
         log.created_at AS createdAt
       FROM log

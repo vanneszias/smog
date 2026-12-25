@@ -75,7 +75,10 @@ Wil je na die 14 dagen vroeger stoppen? Dan betalen we het lopende jaar niet ter
 
 Dit geldt als je sponsort als consument, dus niet voor je werk of je bedrijf. Het geldt ook als je verlengt.
 
-Je mag je bedenken tot 14 dagen na de dag van je betaling. Je hoeft niet te zeggen waarom. Stuur ons voor die tijd voorbij is een duidelijk bericht, bijvoorbeeld een e-mail naar [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
+Je mag je bedenken tot 14 dagen na de dag van je betaling. Je hoeft niet te zeggen waarom. Doe het voor die tijd voorbij is, op een van deze manieren:
+
+- Op de pagina [Hier de overeenkomst herroepen](/sponsor/withdraw). Je hebt geen account nodig. Klik daar op "Herroeping bevestigen" en we mailen je meteen een bevestiging, met wat je stuurde en wanneer. De link staat ook onderaan elke pagina en in de e-mail na je betaling.
+- Met een duidelijk bericht, bijvoorbeeld een e-mail naar [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
 
 Je krijgt alles terug, ook als je naam al online staat. Dat doen we binnen 14 dagen na je bericht, op dezelfde manier als je betaalde. Het kost je niets.
 

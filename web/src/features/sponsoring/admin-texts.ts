@@ -39,6 +39,25 @@ type SponsorAdminTexts = {
   fix: (name: string) => string;
   newLogo: string;
   dropLogo: string;
+  withdrawals: string;
+  wrote: string;
+  inTime: (days: number) => string;
+  tooLate: (days: number) => string;
+  tooLateHelp: string;
+  hasVat: (vat: string) => string;
+  hasCompany: (name: string) => string;
+  noVat: string;
+  refundAll: (name: string) => string;
+  refundAllHelp: string;
+  refundAllSure: string;
+  refundAllDone: string;
+  noMatch: string;
+  pickPayment: string;
+  sameEmail: string;
+  close: (name: string) => string;
+  closeHelp: string;
+  closeSure: string;
+  closed: string;
 };
 
 /** Only for admins, so other visitors never load these. */
@@ -99,6 +118,29 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Verander naam of logo van ${name}`,
     newLogo: "Nieuw logo (PNG, JPEG of WebP, tot 2 MB en 2000 pixels)",
     dropLogo: "Haal het logo weg",
+    withdrawals: "Herroepingen",
+    wrote: "Schreef",
+    inTime: (days) =>
+      `Op tijd: ${days === 1 ? "1 dag" : `${days} dagen`} na de dag van betaling.`,
+    tooLate: (days) => `Te laat: ${days} dagen na de dag van betaling.`,
+    tooLateHelp:
+      "Viel dag 14 in een weekend of op een feestdag? Dan telt de eerste werkdag erna ook nog.",
+    hasVat: (vat) => `Met btw-nummer ${vat}, dus wellicht geen consument.`,
+    hasCompany: (name) => `Zonder btw-nummer, maar met een bedrijf: ${name}.`,
+    noVat: "Zonder btw-nummer of bedrijf.",
+    refundAll: (name) => `Stop alles van ${name} en betaal alles terug`,
+    refundAllHelp:
+      "De naam verdwijnt meteen en de gebaren zijn weer vrij. Een verlenging die wacht, stopt ook. De betaling komt bij Terug te betalen. Betaal ze daar terug in Mollie, binnen 14 dagen na de herroeping. De sponsor krijgt geen e-mail.",
+    refundAllSure: "Ja, stop en betaal terug",
+    refundAllDone: "Alles is gestopt. Het geld staat nu bij Terug te betalen.",
+    noMatch: "Verstuurd zonder onze link. Zoek eerst de betaling.",
+    pickPayment: "Betaling",
+    sameEmail: "Zelfde e-mailadres",
+    close: (name) => `Sluit de herroeping van ${name} zonder terugbetaling`,
+    closeHelp:
+      "Bijvoorbeeld voor een bedrijf, of als het te laat is. De sponsoring loopt door. Mail zelf waarom, want dat doen wij niet.",
+    closeSure: "Ja, dit is afgehandeld",
+    closed: "Afgehandeld",
   },
   en: {
     toCheck: "To check",
@@ -156,6 +198,29 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Change the name or logo of ${name}`,
     newLogo: "New logo (PNG, JPEG or WebP, up to 2 MB and 2000 pixels)",
     dropLogo: "Remove the logo",
+    withdrawals: "Withdrawals",
+    wrote: "Wrote",
+    inTime: (days) =>
+      `In time: ${days === 1 ? "1 day" : `${days} days`} after the day of payment.`,
+    tooLate: (days) => `Too late: ${days} days after the day of payment.`,
+    tooLateHelp:
+      "Was day 14 in a weekend or on a holiday? Then the first working day after it still counts.",
+    hasVat: (vat) => `With VAT number ${vat}, so probably not a consumer.`,
+    hasCompany: (name) => `Without a VAT number, but with a company: ${name}.`,
+    noVat: "Without a VAT number or company.",
+    refundAll: (name) => `Stop everything of ${name} and refund all of it`,
+    refundAllHelp:
+      "The name goes away right now and the gestures are free again. A renewal that waits stops too. The payment moves to To refund. Refund it there in Mollie, within 14 days after the withdrawal. The sponsor gets no email.",
+    refundAllSure: "Yes, stop and refund",
+    refundAllDone: "Everything is stopped. The money is now under To refund.",
+    noMatch: "Sent without our link. Find the payment first.",
+    pickPayment: "Payment",
+    sameEmail: "Same email address",
+    close: (name) => `Close the withdrawal of ${name} without a refund`,
+    closeHelp:
+      "For example for a company, or when it is too late. The sponsorship goes on. Email them why yourself, because we do not.",
+    closeSure: "Yes, this is handled",
+    closed: "Handled",
   },
   fr: {
     toCheck: "À vérifier",
@@ -213,6 +278,32 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Modifier le nom ou le logo de ${name}`,
     newLogo: "Nouveau logo (PNG, JPEG ou WebP, jusqu'à 2 Mo et 2000 pixels)",
     dropLogo: "Enlever le logo",
+    withdrawals: "Rétractations",
+    wrote: "A écrit",
+    inTime: (days) =>
+      `Dans les temps : ${days < 2 ? `${days} jour` : `${days} jours`} après le jour du paiement.`,
+    tooLate: (days) => `Trop tard : ${days} jours après le jour du paiement.`,
+    tooLateHelp:
+      "Le jour 14 tombait un week-end ou un jour férié ? Le premier jour ouvrable suivant compte alors encore.",
+    hasVat: (vat) =>
+      `Avec le numéro de TVA ${vat}, donc sans doute pas un consommateur.`,
+    hasCompany: (name) =>
+      `Sans numéro de TVA, mais avec une entreprise : ${name}.`,
+    noVat: "Sans numéro de TVA ni entreprise.",
+    refundAll: (name) => `Arrêter tout de ${name} et tout rembourser`,
+    refundAllHelp:
+      "Le nom disparaît tout de suite et les gestes sont de nouveau libres. Une prolongation qui attend s'arrête aussi. Le paiement passe sous À rembourser. Remboursez-le là dans Mollie, dans les 14 jours après la rétractation. Le parrain ne reçoit pas d'e-mail.",
+    refundAllSure: "Oui, arrêter et rembourser",
+    refundAllDone:
+      "Tout est arrêté. L'argent se trouve maintenant sous À rembourser.",
+    noMatch: "Envoyée sans notre lien. Cherchez d'abord le paiement.",
+    pickPayment: "Paiement",
+    sameEmail: "Même adresse e-mail",
+    close: (name) => `Clôturer la rétractation de ${name} sans remboursement`,
+    closeHelp:
+      "Par exemple pour une entreprise, ou si c'est trop tard. Le parrainage continue. Écrivez-leur vous-même pourquoi, car nous ne le faisons pas.",
+    closeSure: "Oui, c'est traité",
+    closed: "Traitée",
   },
 };
 

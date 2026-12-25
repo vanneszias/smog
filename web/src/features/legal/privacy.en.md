@@ -62,6 +62,8 @@ Everyone can see the name and logo that go with the video. Only our admins see t
 
 You pay at Mollie. Your card number or account number does not come into our database. Our admins can see some details of your payment in Mollie.
 
+Do you withdraw from your contract? Then we keep your name, the email address for the confirmation, what you wrote, and when you sent it and we handled it. Only our admins see that.
+
 Without this data you cannot become a sponsor. Your company, a logo and an invoice are optional.
 
 ## Technology and safety
@@ -83,7 +85,7 @@ Your browser also keeps your favorites without an account, and where you were on
 ## Why are we allowed to do this?
 
 - For your account, your lists and your sponsorship: because we need it to do what you ask us. That is called a contract.
-- For our bookkeeping: because the law asks for it.
+- For our bookkeeping and a withdrawal: because the law asks for it.
 - For safety, the technical log, the record of what admins do and the move from the old app: because we want SMOG to be safe and to work well. That is called a legitimate interest. You can object to it.
 
 No computer decides anything important about you on its own. We do not make a profile of you.
@@ -112,10 +114,12 @@ Google, Apple, Mollie and Mux can also use data outside the European Union. Thei
 - A drawing and the name of its maker: until a teacher or admin removes them, also when you delete your account. Email us if your name must go.
 - Staying signed in: 90 days after your last visit.
 - A code to sign in, with your email address: the code works for 5 minutes. All of it is gone the next night.
-- Counting tries: 10 minutes, or 1 day for a sponsorship. It is gone the next night.
+- Counting tries: 10 minutes, or 1 day for a sponsorship or a withdrawal. It is gone the next night.
 - The technical log: at most 7 days.
 - What admins did: 3 years.
-- Sponsorship, payment and invoice: 7 years after the end of the financial year, as the law on bookkeeping asks. We delete a request you did not pay for when you ask us.
+- Sponsorship, payment and invoice: 7 years after the end of the financial year, as the law on bookkeeping asks. A withdrawal stays as long as the payment it belongs to.
+- A request that you never paid for: 30 days. Can the payment still come in then? Then we wait until that is over.
+- A withdrawal that fits no payment: until 30 days after we handled it.
 
 Do you delete your account? Then your account, favorites and lists go at once. Links to your lists stop working, except for a list you shared without an account in the old app. Your data stays in a backup of the database for at most 30 days. Data about a sponsorship stays, because the law makes us keep it.
 

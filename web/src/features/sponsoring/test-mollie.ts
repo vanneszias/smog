@@ -149,8 +149,8 @@ export const sponsorshipOf = (paymentId: string) =>
 
 export async function clearSponsoring() {
   await env.DB.batch(
-    ["sponsorship", "payment", "log", "user", "verification"].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table}`),
+    ["withdrawal", "sponsorship", "payment", "log", "user", "verification"].map(
+      (table) => env.DB.prepare(`DELETE FROM ${table}`),
     ),
   );
 }

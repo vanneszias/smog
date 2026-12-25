@@ -350,6 +350,36 @@ export const sponsorship = sqliteTable(
   ],
 );
 
+// "I withdraw from my contract." Someone can always send it, so it can fit no payment.
+export const withdrawal = sqliteTable(
+  "withdrawal",
+  {
+    id: text().primaryKey(),
+    // From the link in our email, or an admin found it.
+    paymentId: text("payment_id").references(() => payment.id, {
+      onDelete: "cascade",
+    }),
+    name: text().notNull(),
+    email: text().notNull(), // where the confirmation went
+    about: text(), // which contract, in their own words. NULL = they used the link
+    createdAt: integer("created_at").notNull(), // epoch ms
+    handledAt: integer("handled_at"),
+    refunded: integer().notNull().default(0), // 1 = we gave all money of the payment back
+  },
+  (t) => [
+    index("withdrawal_payment").on(t.paymentId),
+    check(
+      "withdrawal_contract",
+      sql`payment_id IS NOT NULL OR about IS NOT NULL`,
+    ),
+    check("withdrawal_refunded", sql`refunded IN (0,1)`),
+    check(
+      "withdrawal_handled",
+      sql`refunded = 0 OR (handled_at IS NOT NULL AND payment_id IS NOT NULL)`,
+    ),
+  ],
+);
+
 // What admins did.
 export const log = sqliteTable(
   "log",

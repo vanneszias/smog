@@ -32,6 +32,21 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - Name and logo stay the same, so it needs no new check. Want a change? The sponsor emails us and an admin changes it, also in a renewal that waits.
 - The server signs the renew link, one per payment. It works until the end date. No extra table.
 
+## Withdrawing (new)
+- A consumer can withdraw until 14 days after the day of payment, also from a renewal. The law gives the words: "Hier de overeenkomst herroepen" and "Herroeping bevestigen" (Code of Economic Law, VI.61/2).
+- The page `/sponsor/withdraw` is in the footer of every page, and needs no account. The email after paying has a signed link that knows the payment. That key never works for a renewal, or the other way around.
+- Without the link we take what they type, and never look if it exists. So the answer cannot tell. An admin picks the payment.
+- Everyone gets a confirmation at once, with what they sent and when. The admins get a notice. The same link and address count once.
+- Nothing stops by itself: only a consumer has this right. An admin sees if it was in time and if there is a VAT number, and then:
+  - stops all of that payment, also when it runs, with a renewal that waits. All money that did not go back yet gets `refund_needed`. Once per payment, and never more than came in.
+  - or closes it without a refund, for example for a company. Then the admin emails them why.
+- Per day: 10 withdrawals per network, 3 per typed address, 5 per link.
+
+## Never paid (new)
+- 30 days after it was made, a request that was never paid is deleted, with its payment. Only a `failed` payment without any money, and gestures that all ended as `unpaid` or `cancelled` (an unpaid renewal that an admin stopped).
+- We ask Mollie first. Paid there after all? Then it counts as a late payment. Still open there? Then we wait. Mollie is down? Then tomorrow again.
+- A webhook for a deleted payment gets 200, and a line in the log.
+
 ## Mollie
 - The webhook only gives us an id. Always fetch the payment from Mollie. Never trust the body.
 - Unknown id, or not our payment: answer 200, do nothing. Mollie is down: answer 503, Mollie tries again.
@@ -62,7 +77,8 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 
 ## Emails
 - Everyone: sign-in code.
-- Sponsor: payment received, live, rejected, reminder.
+- Sponsor: payment received (also says how to withdraw), live, rejected, reminder.
+- Who withdraws: a confirmation.
 - One email per payment, with the names of the gestures.
-- Admin: new sponsorship to check, refund needed, chargeback, and a paid renewal that wants an invoice. Other renewals need nothing, so no email.
+- Admin: new sponsorship to check, refund needed, chargeback, a withdrawal, and a paid renewal that wants an invoice. Other renewals need nothing, so no email.
 - An email that fails goes in the log. Only a reminder is tried again, the next day.

@@ -22,6 +22,7 @@ export type RefusedCode =
   | "bad_vat"
   | "bad_logo"
   | "too_many_checkouts"
+  | "too_many_withdrawals"
   | "gesture_taken"
   | "payment_failed"
   | "not_ready"

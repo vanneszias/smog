@@ -134,6 +134,8 @@ export const texts: Record<Locale, Texts> = {
         "Kies een PNG, JPEG of WebP tot 2 MB en 2000 pixels breed of hoog.",
       too_many_checkouts:
         "Er zijn vandaag te veel sponsoringen gestart. Probeer het morgen opnieuw.",
+      too_many_withdrawals:
+        "Dit formulier werd vandaag te vaak verstuurd. Mail je herroeping naar info@smog.vlaanderen, dat telt ook.",
       gesture_taken:
         "Iemand was net iets sneller bij een van je gebaren. Laad de pagina opnieuw en kies een ander.",
       not_ready: "Dit is nog niet klaar. Probeer het later opnieuw.",
@@ -265,6 +267,8 @@ export const texts: Record<Locale, Texts> = {
         "Pick a PNG, JPEG or WebP up to 2 MB and 2000 pixels wide or high.",
       too_many_checkouts:
         "Too many sponsorships were started today. Try again tomorrow.",
+      too_many_withdrawals:
+        "This form was sent too often today. Email your withdrawal to info@smog.vlaanderen, that counts too.",
       gesture_taken:
         "Someone was just ahead of you for one of your gestures. Load the page again and pick another.",
       not_ready: "This is not ready yet. Try again later.",
@@ -405,6 +409,8 @@ export const texts: Record<Locale, Texts> = {
         "Choisissez un PNG, JPEG ou WebP de 2 Mo et 2000 pixels de large ou de haut au maximum.",
       too_many_checkouts:
         "Trop de parrainages ont été commencés aujourd'hui. Réessayez demain.",
+      too_many_withdrawals:
+        "Ce formulaire a été envoyé trop souvent aujourd'hui. Envoyez votre rétractation à info@smog.vlaanderen, cela compte aussi.",
       gesture_taken:
         "Quelqu'un vous a devancé pour un de vos gestes. Rechargez la page et choisissez-en un autre.",
       not_ready: "Ce n'est pas encore prêt. Réessayez plus tard.",

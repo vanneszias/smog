@@ -62,6 +62,8 @@ Tout le monde peut voir le nom et le logo qui accompagnent la vidéo. Seuls nos 
 
 Vous payez chez Mollie. Votre numéro de carte ou de compte n'arrive pas dans notre base de données. Dans Mollie, nos administrateurs peuvent voir certaines données de votre paiement.
 
+Vous renoncez à votre contrat ? Nous gardons alors votre nom, l'adresse e-mail pour la confirmation, ce que vous avez écrit, et quand vous l'avez envoyé et quand nous l'avons traité. Seuls nos administrateurs le voient.
+
 Sans ces données, vous ne pouvez pas devenir sponsor. L'entreprise, le logo et la facture sont facultatifs.
 
 ## Technique et sécurité
@@ -83,7 +85,7 @@ Votre navigateur garde aussi vos favoris sans compte, et l'endroit où vous éti
 ## Pourquoi pouvons-nous faire cela ?
 
 - Pour votre compte, vos listes et votre parrainage : parce que c'est nécessaire pour faire ce que vous nous demandez. Cela s'appelle un contrat.
-- Pour notre comptabilité : parce que la loi le demande.
+- Pour notre comptabilité et une rétractation : parce que la loi le demande.
 - Pour la sécurité, le journal technique, la liste de ce que font les administrateurs et le passage de l'ancienne application : parce que nous voulons que SMOG soit sûr et fonctionne bien. Cela s'appelle un intérêt légitime. Vous pouvez vous y opposer.
 
 Aucun ordinateur ne décide seul de quelque chose d'important pour vous. Nous ne faisons pas de profil de vous.
@@ -112,10 +114,12 @@ Google, Apple, Mollie et Mux peuvent aussi utiliser des données en dehors de l'
 - Un dessin et le nom de son auteur : jusqu'à ce qu'un enseignant ou un administrateur les retire, même si vous supprimez votre compte. Écrivez-nous si votre nom doit disparaître.
 - Rester connecté : 90 jours après votre dernière visite.
 - Un code de connexion, avec votre adresse e-mail : le code fonctionne 5 minutes. La nuit suivante, tout a disparu.
-- Le comptage des essais : 10 minutes, ou 1 jour pour un parrainage. La nuit suivante, il a disparu.
+- Le comptage des essais : 10 minutes, ou 1 jour pour un parrainage ou une rétractation. La nuit suivante, il a disparu.
 - Le journal technique : au maximum 7 jours.
 - Ce que les administrateurs ont fait : 3 ans.
-- Parrainage, paiement et facture : 7 ans après la fin de l'exercice comptable, comme la loi sur la comptabilité le demande. Nous supprimons une demande que vous n'avez pas payée quand vous nous le demandez.
+- Parrainage, paiement et facture : 7 ans après la fin de l'exercice comptable, comme la loi sur la comptabilité le demande. Une rétractation reste aussi longtemps que le paiement auquel elle appartient.
+- Une demande que vous n'avez jamais payée : 30 jours. Le paiement peut encore arriver à ce moment-là ? Nous attendons alors que ce soit terminé.
+- Une rétractation pour laquelle nous ne trouvons pas de paiement : jusqu'à 30 jours après l'avoir traitée.
 
 Vous supprimez votre compte ? Votre compte, vos favoris et vos listes disparaissent alors tout de suite. Les liens vers vos listes ne fonctionnent plus, sauf pour une liste partagée sans compte dans l'ancienne application. Vos données restent encore au maximum 30 jours dans une copie de sauvegarde de la base de données. Les données d'un parrainage restent, car la loi nous oblige à les garder.
 

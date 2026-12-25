@@ -210,6 +210,7 @@ const refusals: Record<
     400,
     "Pick a PNG, JPEG or WebP up to 2 MB and 2000 pixels wide or high.",
   ],
+  too_many_withdrawals: [429, "Too many withdrawals today. Send an email."],
   too_many_checkouts: [429, "Too many payments today. Try again tomorrow."],
   gesture_taken: [409, "A gesture has a sponsor already."],
   not_ready: [503, "Not ready yet. Try again later."],

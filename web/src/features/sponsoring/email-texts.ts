@@ -31,6 +31,21 @@ type EmailTexts = {
   chargebackSubject: (name: string) => string;
   chargeback: (name: string, gestures: string, money: string) => string;
   mollieId: (id: string) => string;
+  withdrawRight: string;
+  withdrawHere: string;
+  withdrawByMessage: string;
+  withdrawMoney: string;
+  withdrawnSubject: string;
+  withdrawn: (time: string) => string;
+  withdrawnContract: (about: string) => string;
+  withdrawnPayment: (gestures: string, date: string, money: string) => string;
+  withdrawnBy: (name: string, email: string) => string;
+  withdrawnNext: string;
+  withdrawnNotYou: string;
+  withdrawalSubject: (name: string) => string;
+  withdrawal: (name: string, email: string, time: string) => string;
+  withdrawalContract: (about: string) => string;
+  withdrawalHow: string;
 };
 
 export const emailTexts: Record<Locale, EmailTexts> = {
@@ -77,6 +92,30 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     chargeback: (name, gestures, money) =>
       `De bank van ${name} haalde ${money} terug van de betaling voor: ${gestures}. De sponsoring is niet veranderd. Beslis zelf wat je doet:`,
     mollieId: (id) => `Betaling in Mollie: ${id}`,
+    withdrawRight:
+      "Je bedenken: sponsor je als consument, dus niet voor je werk of je bedrijf? Dan mag je je overeenkomst herroepen tot 14 dagen na de dag van je betaling. Je hoeft niet te zeggen waarom.",
+    withdrawHere: "Hier de overeenkomst herroepen:",
+    withdrawByMessage:
+      "Of stuur ons voor die tijd voorbij is een duidelijk bericht: SMOG & CO vzw, Arthur Goemaerelei 66, 2018 Antwerpen, België, info@smog.vlaanderen. Een voorbeeld staat in onze voorwaarden. Je mag het overnemen, maar het hoeft niet:",
+    withdrawMoney:
+      "Je krijgt alles terug, ook als je naam al online staat. Dat doen we binnen 14 dagen na je bericht, op dezelfde manier als je betaalde. Het kost je niets. Gebruik je de link, dan mailen we je meteen een bewijs.",
+    withdrawnSubject: "We kregen je herroeping",
+    withdrawn: (time) =>
+      `We kregen je herroeping op ${time}. Deze e-mail is je bewijs.`,
+    withdrawnContract: (about) => `Je herroept je overeenkomst voor: ${about}`,
+    withdrawnPayment: (gestures, date, money) =>
+      `sponsoring van ${gestures}, betaald op ${date}, ${money}`,
+    withdrawnBy: (name, email) => `Naam: ${name}. E-mailadres: ${email}.`,
+    withdrawnNext:
+      "We kijken dit nu na. Sponsor je als consument en ben je op tijd? Dan stoppen we je sponsoring en krijg je alles terug, binnen 14 dagen na je herroeping. Klopt er iets niet, dan mailen we je.",
+    withdrawnNotYou:
+      "Heb jij dit niet gestuurd? Mail dan naar info@smog.vlaanderen.",
+    withdrawalSubject: (name) => `Herroeping van ${name}`,
+    withdrawal: (name, email, time) =>
+      `${name}, ${email}, stuurde een herroeping op ${time}.`,
+    withdrawalContract: (about) => `Het gaat over: ${about}`,
+    withdrawalHow:
+      "Is het een consument en is het op tijd? Dan moet al het geld binnen 14 dagen terug zijn. Kijk het na:",
   },
   en: {
     hello: (name) => `Hello ${name},`,
@@ -122,6 +161,30 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     chargeback: (name, gestures, money) =>
       `The bank of ${name} took back ${money} of the payment for: ${gestures}. The sponsorship has not changed. You decide what to do:`,
     mollieId: (id) => `Payment in Mollie: ${id}`,
+    withdrawRight:
+      "Changing your mind: do you sponsor as a consumer, so not for your work or your company? Then you can withdraw from your contract until 14 days after the day you paid. You do not have to say why.",
+    withdrawHere: "Withdraw from the contract here:",
+    withdrawByMessage:
+      "Or send us a clear message before that time is over: SMOG & CO vzw, Arthur Goemaerelei 66, 2018 Antwerp, Belgium, info@smog.vlaanderen. There is an example in our terms. You may copy it, but you do not have to:",
+    withdrawMoney:
+      "You get everything back, also when your name is online already. We do that within 14 days after your message, in the same way as you paid. It costs you nothing. If you use the link, we email you a proof at once.",
+    withdrawnSubject: "We received your withdrawal",
+    withdrawn: (time) =>
+      `We received your withdrawal on ${time}. This email is your proof.`,
+    withdrawnContract: (about) =>
+      `You withdraw from your contract for: ${about}`,
+    withdrawnPayment: (gestures, date, money) =>
+      `sponsorship of ${gestures}, paid on ${date}, ${money}`,
+    withdrawnBy: (name, email) => `Name: ${name}. Email address: ${email}.`,
+    withdrawnNext:
+      "We check this now. Do you sponsor as a consumer and are you in time? Then we stop your sponsorship and you get everything back, within 14 days after your withdrawal. Is something not right? Then we email you.",
+    withdrawnNotYou: "Did you not send this? Then email info@smog.vlaanderen.",
+    withdrawalSubject: (name) => `Withdrawal from ${name}`,
+    withdrawal: (name, email, time) =>
+      `${name}, ${email}, sent a withdrawal on ${time}.`,
+    withdrawalContract: (about) => `It is about: ${about}`,
+    withdrawalHow:
+      "Is it a consumer, and is it in time? Then all the money must be back within 14 days. Check it:",
   },
   fr: {
     hello: (name) => `Bonjour ${name},`,
@@ -167,5 +230,30 @@ export const emailTexts: Record<Locale, EmailTexts> = {
     chargeback: (name, gestures, money) =>
       `La banque de ${name} a repris ${money} du paiement pour : ${gestures}. Le parrainage n'a pas changé. À vous de décider :`,
     mollieId: (id) => `Paiement dans Mollie : ${id}`,
+    withdrawRight:
+      "Changer d'avis : vous parrainez comme consommateur, donc pas pour votre travail ou votre entreprise ? Vous pouvez alors renoncer à votre contrat jusqu'à 14 jours après le jour de votre paiement. Vous n'avez pas à dire pourquoi.",
+    withdrawHere: "Renoncer au contrat ici :",
+    withdrawByMessage:
+      "Ou envoyez-nous un message clair avant la fin de ce délai : SMOG & CO vzw, Arthur Goemaerelei 66, 2018 Anvers, Belgique, info@smog.vlaanderen. Il y a un exemple dans nos conditions. Vous pouvez le copier, mais ce n'est pas obligatoire :",
+    withdrawMoney:
+      "Nous vous remboursons tout, même si votre nom est déjà en ligne. Nous le faisons dans les 14 jours après votre message, de la même façon que vous avez payé. Cela ne vous coûte rien. Si vous utilisez le lien, nous vous envoyons tout de suite une preuve par e-mail.",
+    withdrawnSubject: "Nous avons reçu votre rétractation",
+    withdrawn: (time) =>
+      `Nous avons reçu votre rétractation le ${time}. Cet e-mail est votre preuve.`,
+    withdrawnContract: (about) =>
+      `Vous renoncez à votre contrat pour : ${about}`,
+    withdrawnPayment: (gestures, date, money) =>
+      `parrainage de ${gestures}, payé le ${date}, ${money}`,
+    withdrawnBy: (name, email) => `Nom : ${name}. Adresse e-mail : ${email}.`,
+    withdrawnNext:
+      "Nous vérifions maintenant. Vous parrainez comme consommateur et vous êtes dans les temps ? Nous arrêtons alors votre parrainage et nous vous remboursons tout, dans les 14 jours après votre rétractation. Si quelque chose ne va pas, nous vous écrivons.",
+    withdrawnNotYou:
+      "Ce n'est pas vous qui avez envoyé ceci ? Écrivez alors à info@smog.vlaanderen.",
+    withdrawalSubject: (name) => `Rétractation de ${name}`,
+    withdrawal: (name, email, time) =>
+      `${name}, ${email}, a envoyé une rétractation le ${time}.`,
+    withdrawalContract: (about) => `Il s'agit de : ${about}`,
+    withdrawalHow:
+      "C'est un consommateur, et dans les temps ? Tout l'argent doit alors être remboursé dans les 14 jours. Vérifiez :",
   },
 };

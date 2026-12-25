@@ -179,6 +179,10 @@ async function followMoney(db: D1Database, id: string, mollie: MolliePayment) {
   throw new Error("This payment keeps changing"); // Mollie tells us again
 }
 
+/** No money comes any more. */
+export const isOver = ({ status }: MolliePayment) =>
+  ["failed", "canceled", "expired"].includes(status);
+
 /** Does what the money docs say for a payment that we just read from Mollie. */
 export async function settle(db: D1Database, mollie: MolliePayment) {
   const ours = await findOurs(db, mollie);
@@ -195,7 +199,7 @@ export async function settle(db: D1Database, mollie: MolliePayment) {
       money.refunded + money.chargedBack === 0;
     const isTaken = await takePayment(db, id, isRight ? {} : { wrong: money });
     if (!isTaken) await refundDouble(db, id, money);
-  } else if (["failed", "canceled", "expired"].includes(mollie.status)) {
+  } else if (isOver(mollie)) {
     await dropPayment(db, id);
   }
   await followMoney(db, id, mollie);
