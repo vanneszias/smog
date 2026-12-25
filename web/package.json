@@ -13,7 +13,9 @@
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply smog-web --local --config wrangler.jsonc && wrangler d1 execute smog-web --local --config wrangler.jsonc --file src/db/seed.sql",
     "db:staging": "wrangler d1 migrations apply smog-web-staging --remote --config wrangler.jsonc --env staging",
-    "deploy:staging": "CLOUDFLARE_ENV=staging vite build && wrangler deploy"
+    "deploy:staging": "CLOUDFLARE_ENV=staging vite build && wrangler deploy",
+    "db:production": "wrangler d1 migrations apply smog-web --remote --config wrangler.jsonc --env production",
+    "deploy:production": "CLOUDFLARE_ENV=production vite build && wrangler deploy"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.7.0",

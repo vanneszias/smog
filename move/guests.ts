@@ -25,7 +25,7 @@ type Kv = {
 
 export function toEntries(
   jsonl: string,
-  mustBeMasked: boolean,
+  env?: string,
   now = Date.now(),
 ): Entry[] {
   const guests = jsonl
@@ -38,7 +38,12 @@ export function toEntries(
   }
   const lists = guests.flatMap((guest) => guest.lists);
   const isMasked = lists.every((l) => /^Lijst \d+$/.test(l.name) && !l.notes);
-  if (mustBeMasked && !isMasked) {
+  if (env === "production" && isMasked) {
+    throw new Stop(
+      "guests.jsonl is masked. Run the import for production first.",
+    );
+  }
+  if (env === "staging" && !isMasked) {
     throw new Stop(
       "guests.jsonl holds real names of lists. Run the import for staging first.",
     );
@@ -105,7 +110,7 @@ async function main() {
   const { where } = readPlace(values);
   const out = resolve(values.out ?? join(import.meta.dirname, "out"));
   const jsonl = readFileSync(join(out, "guests.jsonl"), "utf8");
-  const guests = toEntries(jsonl, Boolean(values.env));
+  const guests = toEntries(jsonl, values.env);
 
   const folder = mkdtempSync(join(tmpdir(), "smog-guests-")); // only for you
   try {

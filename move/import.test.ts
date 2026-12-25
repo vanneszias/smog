@@ -773,7 +773,7 @@ test("our server takes a masked id of Mollie", async () => {
   expect(payment?.mollie_id).toMatch(/^tr_\w{1,64}$/); // MollieId in web/
 });
 
-test("staging is masked unless you say --real", () => {
+test("staging is masked unless you say --real, and production never is", () => {
   const files = { backup: "b", users: "u" };
   const maskOf = (typed: object) => {
     try {
@@ -788,7 +788,16 @@ test("staging is masked unless you say --real", () => {
   expect(maskOf({ local: true, mask: true })).toBe(true);
   expect(maskOf({ env: "staging", mask: true, real: true })).toBe("refused");
   expect(maskOf({ env: "production" })).toBe("refused");
-  expect(maskOf({ env: "production", again: true })).toBe("refused");
+  expect(maskOf({ env: "production", real: true })).toBe(false);
+  for (const wrong of [
+    { mask: true },
+    { real: true, mask: true },
+    { real: true, again: true },
+    { real: true, keep: ["me@example.com"] },
+  ]) {
+    expect(maskOf({ env: "production", ...wrong })).toBe("refused");
+  }
+  expect(maskOf({ env: "other", real: true })).toBe("refused");
   expect(maskOf({})).toBe("refused");
 });
 
@@ -1041,18 +1050,18 @@ test("guests go to KV under their hash, for a year, and masked on staging", () =
   const id = "a".repeat(64);
   const line = (name: string) =>
     `${JSON.stringify({ id, favorites: ["aap"], lists: [{ name, items: ["eten"] }] })}\n`;
-  const [entry] = toEntries(line("Lijst 1"), true, 5000);
+  const [entry] = toEntries(line("Lijst 1"), "staging", 5000);
   expect(entry).toMatchObject({ key: id, expiration: 31_536_005 });
   expect(JSON.parse(entry?.value ?? "")).toEqual({
     favorites: ["aap"],
     lists: [{ name: "Lijst 1", items: ["eten"] }],
   });
-  expect(toEntries(line("Secret"), false)).toHaveLength(1);
-  expect(() => toEntries(line("Secret"), true)).toThrow("real names");
-  expect(() => toEntries('{"id":"guest_1","lists":[]}', false)).toThrow(
-    "SHA-256",
-  );
-  expect(() => toEntries("", false)).toThrow("empty");
+  expect(toEntries(line("Secret"))).toHaveLength(1);
+  expect(toEntries(line("Secret"), "production")).toHaveLength(1);
+  expect(() => toEntries(line("Lijst 1"), "production")).toThrow("masked");
+  expect(() => toEntries(line("Secret"), "staging")).toThrow("real names");
+  expect(() => toEntries('{"id":"guest_1","lists":[]}')).toThrow("SHA-256");
+  expect(() => toEntries("")).toThrow("empty");
 });
 
 /** A made-up KV that loses some keys, like Wrangler does without a word. */
