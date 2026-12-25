@@ -28,13 +28,12 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 2. Put the new server on its own production address with a few demo gestures. Send the apps to both stores, set to "release by hand".
 3. Both apps approved? Pick a quiet day.
 4. Stop writes on the old system. Its Mollie webhook answers 503, so Mollie tries again later.
-5. Remove the demo gestures. Export, import, check the counts.
+5. Remove the demo gestures. Make a fresh export of Convex and of the WorkOS users. Run the import, copy the videos and load the guests, as in the README of `move/`.
 6. Point the domain to the new site, with the new terms and privacy texts. Test one old QR code, one shared list and one payment.
 7. Release the apps the same day. The Mac app comes along, or later if it is not good enough yet.
-8. Keep the Convex export until guest claims stop. Then delete it.
-9. Switch off the old system.
+8. Switch off the old system.
 
 ## After
 
-- [ ] Delete the Convex backup, the WorkOS export and `move/out/`. They hold personal data.
+- [ ] Delete the Convex backup, the WorkOS export and `move/out/`. They hold personal data. The guests are on the server by then.
 - [ ] Delete the folder `move/`.
