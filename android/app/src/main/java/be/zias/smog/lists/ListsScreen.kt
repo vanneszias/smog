@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
@@ -31,6 +32,7 @@ import be.zias.smog.R
 import be.zias.smog.account.AccountViewModel
 import be.zias.smog.account.PullForNews
 import be.zias.smog.data.MyList
+import be.zias.smog.data.SharedList
 import be.zias.smog.gestures.Centered
 import be.zias.smog.gestures.ErrorMessage
 import be.zias.smog.gestures.Loading
@@ -41,22 +43,40 @@ fun ListsScreen(
   viewModel: AccountViewModel,
   onOpen: (id: String) -> Unit,
   onOpenLesson: (id: String) -> Unit,
+  onOpenOld: (SharedList) -> Unit,
   onSignIn: () -> Unit,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val lists = state.account?.lists?.lists
+  val old = state.oldLists.orEmpty()
 
   Scaffold(topBar = { TopBar(stringResource(R.string.my_lists)) }) { padding ->
     Box(Modifier.padding(padding)) {
       when {
         lists != null ->
           PullForNews(viewModel) {
-            Lists(viewModel, lists, state.account?.lessons, onOpen, onOpenLesson)
+            Lists(viewModel, lists, old, state.account?.lessons, onOpen, onOpenOld, onOpenLesson)
           }
         !state.ready -> Loading()
-        state.account == null -> SignInFirst(onSignIn)
+        state.account == null ->
+          if (old.isEmpty()) SignInFirst(onSignIn)
+          else
+            LazyColumn(Modifier.fillMaxSize()) {
+              oldLists(old, onOpenOld) {
+                Text(stringResource(R.string.old_lists))
+                Button(onSignIn) { Text(stringResource(R.string.sign_in)) }
+              }
+            }
         state.failed ->
-          Centered { ErrorMessage(stringResource(R.string.lists_error), viewModel::refresh) }
+          if (old.isEmpty())
+            Centered { ErrorMessage(stringResource(R.string.lists_error), viewModel::refresh) }
+          else
+            LazyColumn(Modifier.fillMaxSize()) {
+              oldLists(old, onOpenOld) {
+                ErrorMessage(stringResource(R.string.lists_error), viewModel::refresh)
+                Text(stringResource(R.string.old_lists_wait))
+              }
+            }
         else -> Loading()
       }
     }
@@ -76,13 +96,27 @@ private fun SignInFirst(onSignIn: () -> Unit) {
   }
 }
 
+/** From the old app, and not in an account yet. You can only read them. */
+private fun LazyListScope.oldLists(
+  lists: List<SharedList>,
+  onOpen: (SharedList) -> Unit,
+  header: @Composable () -> Unit,
+) {
+  item {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { header() }
+  }
+  items(lists) { ListRow(it.name, it.gestures.size) { onOpen(it) } }
+}
+
 /** Only teachers have [lessons]. */
 @Composable
 private fun Lists(
   viewModel: AccountViewModel,
   lists: List<MyList>,
+  old: List<SharedList>,
   lessons: List<MyList>?,
   onOpen: (id: String) -> Unit,
+  onOpenOld: (SharedList) -> Unit,
   onOpenLesson: (id: String) -> Unit,
 ) {
   var making by rememberSaveable { mutableStateOf(false) }
@@ -91,10 +125,13 @@ private fun Lists(
     item {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Button({ making = true }) { Text(stringResource(R.string.new_list)) }
-        if (lists.isEmpty()) Text(stringResource(R.string.no_lists))
+        if (lists.isEmpty() && old.isEmpty()) Text(stringResource(R.string.no_lists))
       }
     }
-    items(lists) { ListRow(it, onOpen) }
+    items(lists) { ListRow(it.name, it.gestures.size) { onOpen(it.id) } }
+    if (old.isNotEmpty()) {
+      oldLists(old, onOpenOld) { Text(stringResource(R.string.old_lists_wait)) }
+    }
     if (lessons != null) {
       item {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -106,7 +143,7 @@ private fun Lists(
           if (lessons.isEmpty()) Text(stringResource(R.string.no_lessons))
         }
       }
-      items(lessons) { ListRow(it, onOpenLesson) }
+      items(lessons) { ListRow(it.name, it.gestures.size) { onOpenLesson(it.id) } }
     }
   }
 
@@ -118,11 +155,10 @@ private fun Lists(
 }
 
 @Composable
-private fun ListRow(list: MyList, onOpen: (id: String) -> Unit) {
-  val count = list.gestures.size
+private fun ListRow(name: String, count: Int, onOpen: () -> Unit) {
   ListItem(
-    headlineContent = { Text(list.name) },
-    Modifier.clickable { onOpen(list.id) },
+    headlineContent = { Text(name) },
+    Modifier.clickable(onClick = onOpen),
     supportingContent = { Text(pluralStringResource(R.plurals.count, count, count)) },
   )
 }

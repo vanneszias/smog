@@ -40,12 +40,30 @@ class AccountRepositoryTest {
       }
     }
 
+  private val oldApp =
+    object : OldApp {
+      var id: String? = null
+
+      override fun guestId() = id
+
+      override fun forgetGuest() {
+        id = null
+      }
+    }
+
   private val dispatcher = UnconfinedTestDispatcher()
   private val repository by lazy { start() }
 
   /** A new one is like starting the app again. */
   private fun start() =
-    AccountRepository(api, vault, folder.root.resolve("favorites.json"), dispatcher)
+    AccountRepository(
+      api,
+      vault,
+      folder.root.resolve("favorites.json"),
+      folder.root.resolve("old-lists.json"),
+      oldApp,
+      dispatcher,
+    )
 
   private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
@@ -276,6 +294,163 @@ class AccountRepositoryTest {
     api.user = User("other@example.com", locale = "nl")
     signIn()
     assertNull(repository.state.value.account?.lessons)
+  }
+
+  private val atTable = SharedList("Aan tafel", "Thuis", listOf("eten", "aap"))
+  private val fromOldApp = OldFavorites(listOf("eten", "aap"), listOf(atTable))
+
+  private fun comeFromOldApp() {
+    oldApp.id = "guest_1"
+    api.onOldGuest = { fromOldApp }
+  }
+
+  @Test
+  fun freshInstallAsksNothing() = test {
+    repository.refresh()
+    assertNull(repository.state.value.oldLists)
+    assertEquals(emptyList<String>(), api.calls)
+    assertEquals(0, folder.root.list()?.size)
+  }
+
+  @Test
+  fun oldFavoritesComeAfterTheNewOnes() = test {
+    repository.refresh()
+    repository.setFavorite("aap", true)
+    repository.setFavorite("mama", true)
+    comeFromOldApp()
+    repository.refresh()
+    assertEquals(listOf("mama", "aap", "eten"), repository.state.value.favorites)
+    assertEquals(listOf(atTable), repository.state.value.oldLists)
+    assertEquals("guest_1", oldApp.id) // The lists still need it.
+  }
+
+  @Test
+  fun oldAppComesOverOnlyOnce() = test {
+    comeFromOldApp()
+    repository.refresh()
+    repository.setFavorite("eten", false)
+    val again = start()
+    again.refresh()
+    assertEquals(listOf("aap"), again.state.value.favorites)
+    assertEquals(listOf(atTable), again.state.value.oldLists)
+    assertEquals(listOf("oldGuest"), api.calls)
+  }
+
+  @Test
+  fun withoutOldListsTheGuestIsForgotten() = test {
+    comeFromOldApp()
+    api.onOldGuest = { OldFavorites(listOf("aap"), emptyList()) }
+    repository.refresh()
+    assertNull(oldApp.id)
+    assertEquals(listOf("aap"), start().apply { refresh() }.state.value.favorites)
+    assertEquals(listOf("oldGuest"), api.calls)
+  }
+
+  @Test
+  fun oldAppTriesAgainLater() = test {
+    comeFromOldApp()
+    val problems =
+      listOf<() -> Nothing>(
+        { throw IOException("offline") },
+        { refuse(429, "too_many") },
+        { refuse(500, FAILED) },
+        { refuse(503, FAILED) },
+      )
+    for (problem in problems) {
+      api.calls.clear()
+      api.onOldGuest = { problem() }
+      repository.refresh()
+      assertEquals(listOf("oldGuest"), api.calls)
+      assertNull(repository.state.value.oldLists)
+      assertEquals("guest_1", oldApp.id)
+    }
+    api.onOldGuest = { fromOldApp }
+    repository.refresh()
+    assertEquals(fromOldApp.favorites, repository.state.value.favorites)
+  }
+
+  @Test
+  fun notDoneWhenTheDiskIsFull() = test {
+    comeFromOldApp()
+    val inTheWay = folder.root.resolve("favorites.json.tmp").apply { mkdir() }
+    repository.refresh()
+    assertNull(repository.state.value.oldLists)
+    assertEquals("guest_1", oldApp.id)
+    inTheWay.delete()
+    val again = start()
+    again.refresh()
+    assertEquals(fromOldApp.favorites, again.state.value.favorites)
+    assertEquals(listOf(atTable), again.state.value.oldLists)
+  }
+
+  @Test
+  fun showsTheAppWhileTheServerThinks() = test {
+    comeFromOldApp()
+    val answer = CompletableDeferred<OldFavorites>()
+    api.onOldGuest = { answer.await() }
+    val refresh = launch { repository.refresh() }
+    assertTrue(repository.state.value.ready)
+    repository.setFavorite("mama", true)
+    answer.complete(fromOldApp)
+    refresh.join()
+    assertEquals(listOf("mama", "eten", "aap"), repository.state.value.favorites)
+  }
+
+  @Test
+  fun oldListsJoinTheAccount() = test {
+    comeFromOldApp()
+    signIn()
+    val state = repository.state.value
+    assertEquals(fromOldApp.favorites, state.account?.lists?.favorites)
+    assertEquals(listOf("Aan tafel"), state.account?.lists?.lists?.map { it.name })
+    assertEquals(emptyList<SharedList>(), state.oldLists)
+    assertNull(oldApp.id)
+
+    repository.signOut()
+    val again = start()
+    again.refresh()
+    assertEquals(emptyList<String>(), again.state.value.favorites)
+    assertEquals(emptyList<SharedList>(), again.state.value.oldLists)
+    assertEquals(1, api.calls.count { it == "oldGuest" })
+  }
+
+  @Test
+  fun someoneSignedInGetsTheOldOnesToo() = test {
+    signIn()
+    comeFromOldApp()
+    repository.refresh()
+    assertEquals(fromOldApp.favorites, api.lists.favorites)
+    assertEquals(listOf("Aan tafel"), api.lists.lists.map { it.name })
+    assertEquals(api.lists, repository.state.value.account?.lists)
+  }
+
+  @Test
+  fun oldListsStayWhenJoiningFails() = test {
+    comeFromOldApp()
+    repository.refresh()
+    val problems =
+      listOf<() -> Nothing>(
+        { throw IOException("offline") },
+        { refuse(429, "too_many") },
+        { refuse(404, "not_found") }, // The server does not know the guest any more.
+      )
+    api.onAccount = online
+    repository.signIn("someone@example.com", "123456", "nl")
+    for (problem in problems) {
+      api.onAccount = { if (it.startsWith("joinOldLists")) problem() }
+      val again = start()
+      again.refresh()
+      assertNotNull(again.state.value.account?.lists)
+      assertEquals(listOf(atTable), again.state.value.oldLists)
+      assertEquals("guest_1", oldApp.id)
+    }
+
+    api.onAccount = online
+    val again = start()
+    again.refresh()
+    assertEquals(emptyList<SharedList>(), again.state.value.oldLists)
+    assertEquals(listOf("Aan tafel"), again.state.value.account?.lists?.lists?.map { it.name })
+    assertNull(oldApp.id)
   }
 
   @Test

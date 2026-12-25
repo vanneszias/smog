@@ -42,6 +42,7 @@ import be.zias.smog.account.AccountScreen
 import be.zias.smog.account.AccountViewModel
 import be.zias.smog.account.SignInScreen
 import be.zias.smog.data.Gesture
+import be.zias.smog.data.SharedList
 import be.zias.smog.favorites.FavoritesScreen
 import be.zias.smog.gestures.CatalogueViewModel
 import be.zias.smog.gestures.Centered
@@ -52,6 +53,7 @@ import be.zias.smog.gestures.SearchViewModel
 import be.zias.smog.lists.LessonScreen
 import be.zias.smog.lists.ListScreen
 import be.zias.smog.lists.ListsScreen
+import be.zias.smog.lists.OldListScreen
 import be.zias.smog.lists.SharedListScreen
 import be.zias.smog.lists.SharedListViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -74,6 +76,9 @@ enum class Place(@StringRes val label: Int, @DrawableRes val icon: Int) {
 @Serializable private data class LessonKey(val id: String) : NavKey
 
 @Serializable private data class SharedListKey(val token: String) : NavKey
+
+/** Holds the whole list, because it has no id. */
+@Serializable private data class OldListKey(val list: SharedList) : NavKey
 
 @Serializable private data object SignInKey : NavKey
 
@@ -149,6 +154,7 @@ fun SmogNavigation(
     if (!mine.ready) return@LaunchedEffect
     if (signedIn) {
       stacks.values.forEach { stack -> stack.removeAll { it is SignInKey } }
+      lists.filterIsInstance<OldListKey>().forEach(::closeList) // They go to the account.
     } else if (lists.any { it is MyListKey || it is LessonKey }) {
       lists.removeAll { it !is PlaceKey }
     }
@@ -181,6 +187,7 @@ fun SmogNavigation(
               account,
               onOpen = { openList(MyListKey(it)) },
               onOpenLesson = { openList(LessonKey(it)) },
+              onOpenOld = { openList(OldListKey(it)) },
               ::signIn,
             )
           Place.Account -> AccountScreen(account)
@@ -193,6 +200,10 @@ fun SmogNavigation(
       entry<LessonKey>(metadata = { (id) -> listPane(id) }) { key ->
         val onOpen = { gesture: Gesture -> open(key.id, gesture) }
         LessonScreen(key.id, catalogue, account, onOpen, onBack = { closeList(key) })
+      }
+      entry<OldListKey>(metadata = { (list) -> listPane(list.name) }) { key ->
+        val onOpen = { gesture: Gesture -> open(key.list.name, gesture) }
+        OldListScreen(key.list, catalogue, onOpen, onBack = { closeList(key) })
       }
       entry<SharedListKey>(metadata = { (token) -> listPane(token) }) { key ->
         val viewModel = viewModel(key = key.token) { newSharedList(key.token) }

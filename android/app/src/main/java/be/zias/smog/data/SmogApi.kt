@@ -34,6 +34,9 @@ interface SmogApi {
 
   @POST("api/sign-in") suspend fun signIn(@Body request: SignInRequest): SignedIn
 
+  /** What someone without an account saved in the old app. */
+  @POST("api/guest") suspend fun oldGuest(@Body guest: OldGuest): OldFavorites
+
   // The calls below need an account. Each one gets the token by hand, so it goes nowhere else.
 
   @POST("api/sign-out") suspend fun signOut(@Header("Authorization") bearer: String)
@@ -58,6 +61,10 @@ interface SmogApi {
   @GET("api/lessons") suspend fun lessons(@Header("Authorization") bearer: String): Lessons
 
   @GET("api/lists") suspend fun lists(@Header("Authorization") bearer: String): Lists
+
+  /** Copies the lists from the old app into the account. Doing it twice is fine. */
+  @POST("api/guest/lists")
+  suspend fun joinOldLists(@Header("Authorization") bearer: String, @Body guest: OldGuest)
 
   @POST("api/lists")
   suspend fun createList(@Header("Authorization") bearer: String, @Body list: ListChanges): MyList
@@ -169,6 +176,11 @@ data class MyList(
 
 @Serializable
 data class SharedList(val name: String, val notes: String? = null, val gestures: List<String>)
+
+@Serializable data class OldGuest(val guestId: String)
+
+/** Favorites are slugs, newest first. Both are empty when the server does not know the guest. */
+@Serializable data class OldFavorites(val favorites: List<String>, val lists: List<SharedList>)
 
 @Serializable data class NewFavorites(val gestures: List<String>)
 

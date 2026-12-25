@@ -36,6 +36,8 @@ data class Mine(
   val account: Account? = null,
   /** Favorites that are not in an account yet. Newest first. */
   val guest: List<String> = emptyList(),
+  /** Lists from the old app that are not in an account yet. Null until we got them. */
+  val oldLists: List<SharedList>? = null,
   /** Favorites we show already, while the server still has to answer. */
   val wishes: Map<String, Boolean> = emptyMap(),
   /** The last refresh did not work. */
@@ -61,6 +63,9 @@ class AccountRepository(
   private val api: SmogApi,
   private val vault: Vault,
   private val guestFile: File,
+  /** This file also says that we have everything from the old app. */
+  private val oldListsFile: File,
+  private val oldApp: OldApp,
   // One at a time, so files change in the same order as the state.
   private val disk: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
 ) {
@@ -73,8 +78,10 @@ class AccountRepository(
   /** Shows the copy on disk, then asks the server. Only throws when we got signed out. */
   suspend fun refresh() {
     turn.withLock { if (!state.value.ready) readDisk() }
+    quietly(::bringOver)
     if (state.value.account == null) return
     _state.update { it.copy(failed = false) }
+    quietly(::joinOldLists) // Before we load the lists, so they are in there.
     // The user goes before the lessons, because the role can change.
     val worked =
       listOf(
@@ -122,7 +129,8 @@ class AccountRepository(
   suspend fun setFavorite(slug: String, on: Boolean) {
     if (state.value.account == null) {
       val others = state.value.guest - slug
-      return keepGuest(if (on) listOf(slug) + others else others)
+      keepGuest(if (on) listOf(slug) + others else others)
+      return
     }
     _state.update { it.copy(wishes = it.wishes - slug + (slug to on)) }
     try {
@@ -192,6 +200,30 @@ class AccountRepository(
   suspend fun shareList(id: String): MyList = changeList { bearer -> api.shareList(bearer, id) }
 
   suspend fun stopSharing(id: String): MyList = changeList { bearer -> api.stopSharing(bearer, id) }
+
+  /** Asks the server what someone saved in the old app, until it works once. */
+  private suspend fun bringOver() = turn.withLock {
+    if (state.value.oldLists != null) return@withLock
+    val id = onDisk { oldApp.guestId() } ?: return@withLock
+    val old = ask { api.oldGuest(OldGuest(id)) }
+    val saved = keepGuest((state.value.guest + old.favorites).distinct())
+    if (saved) keepOldLists(old.lists)
+  }
+
+  /** The lists leave this device only after the server said yes. */
+  private suspend fun joinOldLists() = signedIn { token ->
+    if (state.value.oldLists.isNullOrEmpty()) return@signedIn
+    val id = onDisk { oldApp.guestId() } ?: return@signedIn
+    api.joinOldLists(bearer(token), OldGuest(id))
+    keepOldLists(emptyList())
+  }
+
+  /** We need the guest id until the last list is in an account. */
+  private suspend fun keepOldLists(lists: List<SharedList>) {
+    if (!onDisk { save(oldListsFile, lists) }) return
+    _state.update { it.copy(oldLists = lists) }
+    if (lists.isEmpty()) onDisk { oldApp.forgetGuest() }
+  }
 
   /** Guest favorites leave this device only after the server said yes. */
   private suspend fun joinGuest() {
@@ -282,30 +314,45 @@ class AccountRepository(
     onDisk { vault.clear() }
   }
 
-  private suspend fun keepGuest(slugs: List<String>) {
+  /** Is it on disk too? */
+  private suspend fun keepGuest(slugs: List<String>): Boolean {
     _state.update { it.copy(guest = slugs) }
-    onDisk {
-      try {
-        guestFile.replaceWith(apiJson.encodeToString(slugs).toByteArray())
-      } catch (e: IOException) {
-        Log.w("AccountRepository", "Could not save the favorites", e)
-      }
-    }
+    return onDisk { save(guestFile, slugs) }
   }
 
+  private inline fun <reified T> save(file: File, value: T): Boolean =
+    try {
+      file.replaceWith(apiJson.encodeToString(value).toByteArray())
+      true
+    } catch (e: IOException) {
+      Log.w("AccountRepository", "Could not save ${file.name}", e)
+      false
+    }
+
+  private inline fun <reified T> load(file: File): T? =
+    try {
+      decodeOrNull<T>(file.readText())
+    } catch (_: IOException) {
+      null
+    }
+
   private suspend fun readDisk() {
-    val (account, guest) =
-      onDisk {
-        val account = vault.read()?.let { decodeOrNull<Account>(it) }
-        val guest =
-          try {
-            decodeOrNull<List<String>>(guestFile.readText())
-          } catch (_: IOException) {
-            null
-          }
-        account to guest
-      }
-    _state.update { it.copy(ready = true, account = account, guest = guest.orEmpty()) }
+    val mine = onDisk {
+      Mine(
+        ready = true,
+        account = vault.read()?.let { decodeOrNull<Account>(it) },
+        guest = load<List<String>>(guestFile).orEmpty(),
+        oldLists = load<List<SharedList>>(oldListsFile),
+      )
+    }
+    _state.update {
+      it.copy(
+        ready = true,
+        account = mine.account,
+        guest = mine.guest,
+        oldLists = mine.oldLists,
+      )
+    }
   }
 
   private inline fun <reified T> decodeOrNull(text: String): T? =

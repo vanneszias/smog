@@ -38,6 +38,7 @@ android/
       gestures/  favorites/  lists/  account/
     res/            values (nl), values-en, values-fr
   app/src/test/     decodes ../api/samples/*.json
+  app/src/androidTest/   reads a real database, needs an emulator
 ```
 
 ## Screens
@@ -70,6 +71,19 @@ A sponsor is part of the saved gestures, so one that ended stays until the next 
 - A favorite changes at once, and changes back when the call fails. A list changes when the server answers.
 - You can read lists and lessons offline, not change them.
 
+## From the old app
+
+Version 2.1.0 kept favorites and lists on the server, also without an account. The phone only has a guest id, `@smog_guest_id`.
+It is in the database `RKStorage`, table `catalystLocalStorage`, made by AsyncStorage 2.2.0. `OldApp.kt` reads it.
+
+- At a start, or when the app comes back, we send the id to `/api/guest`. It fails? Then we try again next time, without a message.
+- The favorites go behind the ones in `favorites.json`. The lists go in `old-lists.json`. That file also says that we are done.
+- The lists are read only until someone signs in. Then `/api/guest/lists` copies them, and the file becomes empty.
+- Does that fail, or does the server not know the guest any more (404)? Then the lists stay on the phone, also in "Mijn lijsten", and we try again next time.
+- Then we remove the guest id. We never change anything else in the old database, and never log the id.
+- An empty answer counts as an answer. A 503 does not: then the guests are not on the server yet.
+- The old app did not put this database in a backup. This app does, together with `old-lists.json`, and that is fine.
+
 ## Setup
 
 You need JDK 21 and the Android SDK, with `ANDROID_HOME` pointing to it.
@@ -89,6 +103,13 @@ Run these in `android/`.
 ./gradlew installDebug                     # put the app on a phone or emulator
 ./gradlew spotlessApply                    # format
 ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug   # what CI runs
+```
+
+The tests of the old database need an emulator. They use what is in Android itself, so name the class or it takes too long:
+
+```sh
+./gradlew installDebug installDebugAndroidTest
+adb shell am instrument -w -e class be.zias.smog.data.OldDatabaseTest be.zias.smog.test/android.test.InstrumentationTestRunner
 ```
 
 The server address is `smogApi` in `gradle.properties`. `smogSite` is the site, for links that people share or that open in the browser.
@@ -117,4 +138,4 @@ Kotlin, the Android plugin and Gradle must fit together. Check the
 - App links only work with Play's signing key in `assetlinks.json`, not the upload key.
 - No Apple sign-in at first. Someone who used Apple with a hidden email cannot get in with their own address. Solve this before launch.
 - Test with a real ChromeBook. An emulator is not enough.
-- Favorites from the old app need care. See [moving](../docs/moving.md).
+- Test the update from a real 2.1.0. See [moving](../docs/moving.md).

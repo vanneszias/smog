@@ -4,6 +4,7 @@ import android.content.Context
 import be.zias.smog.data.AccountRepository
 import be.zias.smog.data.CatalogueRepository
 import be.zias.smog.data.KeystoreVault
+import be.zias.smog.data.OldDatabase
 import be.zias.smog.data.SmogApi
 import be.zias.smog.data.apiJson
 import okhttp3.MediaType.Companion.toMediaType
@@ -24,6 +25,12 @@ class AppContainer(context: Context) {
   val account by lazy {
     // Android never puts noBackupFilesDir in a backup or on a new phone.
     val vault = KeystoreVault(context.noBackupFilesDir.resolve("account"))
-    AccountRepository(api, vault, context.filesDir.resolve("favorites.json"))
+    AccountRepository(
+      api,
+      vault,
+      guestFile = context.filesDir.resolve("favorites.json"),
+      oldListsFile = context.filesDir.resolve("old-lists.json"),
+      oldApp = OldDatabase(context.getDatabasePath("RKStorage")),
+    )
   }
 }
