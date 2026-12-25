@@ -24,7 +24,10 @@ class ApiSamplesTest {
     assertEquals("aap", gesture.slug)
     assertEquals("Aap", gesture.name)
     assertEquals(listOf("dieren"), gesture.categories)
-    assertTrue(gesture.playbackId.isNotEmpty())
+    assertEquals(
+      "http://localhost/videos/Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4.mp4",
+      gesture.videoUrl,
+    )
   }
 
   @Test
@@ -94,9 +97,10 @@ class ApiSamplesTest {
 
   @Test
   fun missingAndUnknownFields() {
-    val json = """{"slug":"aap","name":"Aap","playbackId":"video","addedLater":1}"""
+    val json =
+      """{"slug":"aap","name":"Aap","videoUrl":"https://example.com/a.mp4","addedLater":1}"""
     assertEquals(
-      Gesture(slug = "aap", name = "Aap", playbackId = "video"),
+      Gesture(slug = "aap", name = "Aap", videoUrl = "https://example.com/a.mp4"),
       apiJson.decodeFromString<Gesture>(json),
     )
   }

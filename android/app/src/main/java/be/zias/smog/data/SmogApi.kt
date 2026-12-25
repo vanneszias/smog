@@ -118,7 +118,8 @@ data class Gesture(
   val keywords: List<String> = emptyList(),
   /** Slugs. The names are in the catalogue. */
   val categories: List<String> = emptyList(),
-  val playbackId: String,
+  /** The whole address of one MP4. Another video gets another address. */
+  val videoUrl: String,
   val sponsor: Sponsor? = null,
 )
 

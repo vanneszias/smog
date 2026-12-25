@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.zias.smog.data.Catalogue
 import be.zias.smog.data.CatalogueRepository
+import be.zias.smog.data.Gesture
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,13 @@ class CatalogueViewModel(
   fun refresh() {
     _state.update { it.copy(failed = false, refreshing = true) }
     locale?.let(::load)
+  }
+
+  /** Asks the server again, and waits for the answer. Then the newest we have of [gesture]. */
+  suspend fun newest(gesture: Gesture): Gesture? {
+    refresh()
+    job?.join()
+    return _state.value.catalogue?.gestures?.find { it.slug == gesture.slug }
   }
 
   suspend fun logo(url: String): Bitmap? = repository.logo(url)

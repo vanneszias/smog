@@ -21,7 +21,7 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | Network | Retrofit, OkHttp, kotlinx.serialization | About 20 calls in one interface |
 | Storage | JSON files | No database or extra library needed |
 | Token | A file locked with an Android Keystore key, in `Vault.kt` | About 80 lines. DataStore cannot encrypt by itself |
-| Video | Media3, looping | Plays Mux streams |
+| Video | Media3, looping | Plays the plain MP4 from the API |
 | Sign-in | Emailed code. Google with Credential Manager comes later | No Apple button at first |
 | Format and lint | Spotless with ktfmt, Android Lint | Automatic |
 
@@ -55,6 +55,8 @@ Resizing must not lose your place or restart the video.
 The app keeps one file per language with all gestures. It shows that file first, then asks the server for a new one.
 It asks again when you pull down, and when you come back after an hour. A broken or old file is ignored.
 Search and videos need internet. So does a list that someone shared with you.
+Android keeps the last videos for a while, up to 50 MB. That is only so a loop does not download again.
+A video that does not load may be replaced. Then the app asks for the gestures again, once, and plays the new one.
 A sponsor is part of the saved gestures, so one that ended stays until the next new copy. The logo needs internet. Without it you see the name.
 
 ## Account

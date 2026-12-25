@@ -40,7 +40,6 @@ dependencies {
   implementation(libs.lifecycle.runtime.compose)
   implementation(libs.lifecycle.viewmodel.compose)
   implementation(libs.media3.exoplayer)
-  implementation(libs.media3.exoplayer.hls)
   implementation(libs.media3.ui.compose)
   implementation(libs.navigation3.runtime)
   implementation(libs.navigation3.ui)

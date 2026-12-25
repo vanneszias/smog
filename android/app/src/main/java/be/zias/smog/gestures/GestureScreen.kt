@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ fun GestureScreen(
   val categories = state.catalogue?.categories.orEmpty().filter { it.slug in gesture.categories }
   val context = LocalContext.current
   val sponsor = gesture.sponsor
+  val newVideo = remember(viewModel, opened.slug) { NewVideo(viewModel) }
   val logo by
     produceState<Bitmap?>(null, sponsor?.logoUrl) {
       value = null
@@ -87,8 +89,10 @@ fun GestureScreen(
           style = MaterialTheme.typography.headlineMedium,
         )
         GestureVideo(
-          gesture.playbackId,
+          gesture.videoUrl,
           gesture.name,
+          findNewUrl = { newVideo.find(gesture) },
+          onRetry = newVideo::allowAgain,
           atEnd = sponsor?.let { { SponsorCredit(it.name, logo) } },
         )
         if (sponsor != null) {
