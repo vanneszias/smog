@@ -1,9 +1,16 @@
 import { env } from "cloudflare:workers";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import app, { openApiDocument } from "./app";
 import { matchesFile } from "./test-client";
 
 const get = (path: string, headers = {}) => app.request(path, { headers }, env);
+
+// One gesture with a sponsor, for the samples.
+beforeAll(() =>
+  env.DB.exec(
+    "INSERT INTO sponsorship (id, gesture_id, display_name, logo, status, starts_at, ends_at) SELECT 'sample', id, 'Bakkerij Jan', 'logos/not-a-real-logo', 'approved', 0, 9999999999999 FROM gesture WHERE slug = 'aap'",
+  ),
+);
 
 test("openapi.json", () => matchesFile(openApiDocument(), "openapi.json"));
 

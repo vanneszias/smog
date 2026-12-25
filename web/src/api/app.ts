@@ -2,13 +2,16 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { etag } from "hono/etag";
 import { HTTPException } from "hono/http-exception";
 import {
+  type Gesture as FoundGesture,
   getGesture,
   listGestures,
   searchGestures,
 } from "../features/gestures/gestures";
 import { Refused, type RefusedCode } from "../features/refused";
+import { answerWebhook } from "../features/sponsoring/webhook";
 import { locales } from "../locales";
 import { logError } from "../log";
+import { siteUrl } from "../site-url";
 import accountApi from "./account";
 import lessonsApi from "./lessons";
 import listsApi from "./lists";
@@ -24,6 +27,17 @@ const Gesture = z
     keywords: z.array(z.string()),
     categories: z.array(z.string()).openapi({ description: "Category slugs" }),
     playbackId: z.string(),
+    sponsor: z
+      .object({
+        name: z.string(),
+        logoUrl: z.string().optional().openapi({
+          description: "A PNG, JPEG or WebP",
+        }),
+      })
+      .optional()
+      .openapi({
+        description: "Show it at the end of the video, and as text",
+      }),
   })
   .openapi("Gesture");
 
@@ -38,6 +52,17 @@ const GestureList = z
 const SearchResults = z
   .object({ gestures: z.array(Gesture) })
   .openapi("SearchResults");
+
+/** An app needs the whole address of a logo. */
+const forApp = ({ sponsor, ...gesture }: FoundGesture, here: string) => ({
+  ...gesture,
+  ...(sponsor && {
+    sponsor: {
+      ...sponsor,
+      ...(sponsor.logoUrl && { logoUrl: siteUrl(sponsor.logoUrl, here) }),
+    },
+  }),
+});
 
 const locale = z.enum(locales).default("nl");
 
@@ -81,9 +106,15 @@ app.openapi(
     },
   }),
   async (c) => {
-    const list = await listGestures(c.env.DB, c.req.valid("query").locale);
+    const { gestures, categories } = await listGestures(
+      c.env.DB,
+      c.req.valid("query").locale,
+    );
     c.header("Cache-Control", "public, max-age=300");
-    return c.json(list, 200);
+    return c.json(
+      { gestures: gestures.map((g) => forApp(g, c.req.url)), categories },
+      200,
+    );
   },
 );
 
@@ -100,7 +131,8 @@ app.openapi(
   }),
   async (c) => {
     const { q, locale } = c.req.valid("query");
-    return c.json({ gestures: await searchGestures(c.env.DB, q, locale) }, 200);
+    const found = await searchGestures(c.env.DB, q, locale);
+    return c.json({ gestures: found.map((g) => forApp(g, c.req.url)) }, 200);
   },
 );
 
@@ -128,13 +160,16 @@ app.openapi(
     if (!found) {
       return c.json({ code: "not_found", message: "Gesture not found." }, 404);
     }
-    return c.json(found.gesture, 200);
+    return c.json(forApp(found.gesture, c.req.url), 200);
   },
 );
 
 app.route("/", accountApi);
 app.route("/", listsApi);
 app.route("/", lessonsApi);
+
+// Only for Mollie, so not in openapi.json.
+app.post("/webhooks/mollie", (c) => answerWebhook(c.req.raw));
 
 app.notFound((c) =>
   c.json({ code: "not_found", message: "Page not found." }, 404),
@@ -159,6 +194,16 @@ const refusals: Record<
   video_failed: [400, "The video does not work."],
   bad_drawing: [400, "Pick a PNG or JPEG up to 512 KB and 1200 pixels."],
   pdf_too_big: [409, "A PDF can hold 150 gestures and 15 MB of drawings."],
+  was_sponsored: [409, "A gesture that had a sponsor cannot be deleted."],
+  not_published: [409, "This gesture is not published."],
+  no_payments: [409, "Sponsoring is not possible right now."],
+  bad_form: [400, "The form is not valid."],
+  bad_vat: [400, "The VAT number is not valid."],
+  bad_logo: [400, "Pick a PNG, JPEG or WebP up to 2 MB."],
+  too_many_checkouts: [429, "Too many payments today. Try again tomorrow."],
+  gesture_taken: [409, "A gesture has a sponsor already."],
+  payment_failed: [409, "Mollie does not work right now."],
+  renewal_waits: [409, "A payment for this renewal is still open."],
 };
 
 app.onError((error, c) => {

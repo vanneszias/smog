@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
@@ -6,6 +5,7 @@ import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import type { z } from "zod";
 import { gesture, list } from "../../db/schema";
 import type { Locale } from "../../locales";
+import { siteUrl } from "../../site-url";
 import { listGestures } from "../gestures/gestures";
 import { Refused } from "../refused";
 import { type ListChanges, maxGestures, maxLists, type NewList } from "./rules";
@@ -81,7 +81,7 @@ export async function getList(
 
 /** The apps call another address than the site, so we use the address of the site. */
 export const shareUrl = (token: string, requestUrl: string | URL) =>
-  new URL(`/lists/${token}`, env.SITE_URL || requestUrl).href;
+  siteUrl(`/lists/${token}`, requestUrl);
 
 /** For anyone who has the link. */
 export async function getSharedList(

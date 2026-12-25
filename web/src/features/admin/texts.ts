@@ -9,6 +9,7 @@ type AdminTexts = {
   gestures: string;
   categories: string;
   users: string;
+  sponsorships: string;
   log: string;
   filter: string;
   onlyUnpublished: string;
@@ -49,6 +50,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     gestures: "Gebaren",
     categories: "Categorieën",
     users: "Gebruikers",
+    sponsorships: "Sponsoringen",
     log: "Logboek",
     filter: "Filter op naam",
     onlyUnpublished: "Alleen niet gepubliceerd",
@@ -99,6 +101,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "category.delete": "Categorie verwijderd",
       "user.role": "Rol veranderd",
       "user.delete": "Gebruiker verwijderd",
+      "sponsorship.approve": "Sponsoring goedgekeurd",
+      "sponsorship.reject": "Sponsoring geweigerd",
+      "sponsorship.stop": "Sponsoring stopgezet",
+      "sponsorship.update": "Naam of logo van sponsor veranderd",
+      "payment.paid": "Betaling op betaald gezet",
+      "payment.refunded": "Betaling op terugbetaald gezet",
     },
   },
   en: {
@@ -106,6 +114,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     gestures: "Gestures",
     categories: "Categories",
     users: "Users",
+    sponsorships: "Sponsorships",
     log: "Log",
     filter: "Filter by name",
     onlyUnpublished: "Only not published",
@@ -155,6 +164,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "category.delete": "Category deleted",
       "user.role": "Role changed",
       "user.delete": "User deleted",
+      "sponsorship.approve": "Sponsorship approved",
+      "sponsorship.reject": "Sponsorship rejected",
+      "sponsorship.stop": "Sponsorship stopped",
+      "sponsorship.update": "Name or logo of sponsor changed",
+      "payment.paid": "Payment marked as paid",
+      "payment.refunded": "Payment marked as refunded",
     },
   },
   fr: {
@@ -162,6 +177,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     gestures: "Gestes",
     categories: "Catégories",
     users: "Utilisateurs",
+    sponsorships: "Parrainages",
     log: "Journal",
     filter: "Filtrer par nom",
     onlyUnpublished: "Seulement les non publiés",
@@ -216,6 +232,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "category.delete": "Catégorie supprimée",
       "user.role": "Rôle modifié",
       "user.delete": "Utilisateur supprimé",
+      "sponsorship.approve": "Parrainage approuvé",
+      "sponsorship.reject": "Parrainage refusé",
+      "sponsorship.stop": "Parrainage arrêté",
+      "sponsorship.update": "Nom ou logo du parrain modifié",
+      "payment.paid": "Paiement marqué comme payé",
+      "payment.refunded": "Paiement marqué comme remboursé",
     },
   },
 };

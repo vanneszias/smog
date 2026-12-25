@@ -13,15 +13,21 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 
 ## One year
 - One sponsor per gesture at a time. Unpaid and waiting ones count too.
+- An unpaid checkout holds its gestures for a day at most. So at most 10 checkouts per network per day.
+- An unpublished gesture cannot be sponsored or approved.
+- An admin decides once per payment: approve or reject all its gestures in review. They share one name, one logo and one start. Is one of them unpublished? Then nothing is approved.
 - Approval starts the year: now plus 365 days.
-- One reminder, 30 days before the end. Skip it if a renewal already waits.
+- One reminder per payment, 30 days before the end. Leave out a gesture with a renewal that waits.
+- An admin can stop a payment that is live. That also ends its waiting renewal. The running year is not paid back.
+- Old imported sponsorships can miss their payment. Fix or stop them one at a time. They get no reminder.
 - Copy from: `server/lifecycle.ts`, `server/sweeps.ts`
 
 ## Renewal (new)
 - The old code made the same row longer. We do not. Here `settle.ts` is only a guide.
-- A renewal is a new payment and a new row that waits (`slot = 'next'`). It starts when the current year ends.
-- Name and logo stay the same, so it needs no new check. Want a change? The sponsor emails us and an admin changes it.
-- The server signs the renew link. It works until the end date. No extra table.
+- A renewal is a new payment, with a new row that waits (`slot = 'next'`) for each gesture of the old one that still runs and is published. It starts when the current year ends.
+- That happens at 00:00, and its 365 days count from then. An unpaid renewal ends at that moment too.
+- Name and logo stay the same, so it needs no new check. Want a change? The sponsor emails us and an admin changes it, also in a renewal that waits.
+- The server signs the renew link, one per payment. It works until the end date. No extra table.
 
 ## Mollie
 - The webhook only gives us an id. Always fetch the payment from Mollie. Never trust the body.
@@ -36,15 +42,21 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 | Wrong amount, not euro, or already paid back | Never go live. Mark `refund_needed`. |
 | Paid late, all gestures still free | Bring them back |
 | Paid late, some gestures taken | Bring back the free ones. Mark `refund_needed` for the price of the others. |
-| Late renewal of an ended sponsorship | Mark `refund_needed` |
+| Late renewal of an ended or stopped sponsorship | Mark `refund_needed` for the gestures that cannot go on |
 | Admin marked it paid, then Mollie is paid too | Mark `refund_needed` |
 | Chargeback | Tell the admins once. They decide. |
-| Admin rejects it | Gesture is free again. Mark `refund_needed` for its price. Email the sponsor why. |
+| Admin rejects it | Gestures are free again. Mark `refund_needed` for their price, on top of what must go back already. Email the sponsor why. |
+| Admin rejects it after a chargeback | The same, but no refund. The bank gave the money back already. |
+| Admin stops it | Gestures are free again. Mark `refund_needed` for a paid renewal that waits. |
 
-- `refund_cents` says how much to give back. An admin does the refund in Mollie.
+- `refund_cents` says how much to give back now, and never more than the price. An admin does the refund in Mollie, and looks there how much was really paid.
+- An admin marks it as paid? Then we ask Mollie first, and stop the payment there.
+- A sponsor also gets the email "payment received" when we give some or all of it back.
 - Copy from: `server/settle.ts`, `apps/site/src/server/mollie-webhook.ts`. The tests in `packages/testing/workers/sponsorships/service/settle.test.ts` show every case.
 
 ## Emails
 - Everyone: sign-in code.
 - Sponsor: payment received, live, rejected, reminder.
-- Admin: new sponsorship to check, refund needed, chargeback.
+- One email per payment, with the names of the gestures.
+- Admin: new sponsorship to check, refund needed, chargeback, and a paid renewal that wants an invoice. Other renewals need nothing, so no email.
+- An email that fails goes in the log. Only a reminder is tried again, the next day.

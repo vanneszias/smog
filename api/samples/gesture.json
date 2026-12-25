@@ -9,5 +9,9 @@
   "categories": [
     "dieren"
   ],
-  "playbackId": "Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4"
+  "playbackId": "Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4",
+  "sponsor": {
+    "name": "Bakkerij Jan",
+    "logoUrl": "http://localhost/logos/not-a-real-logo"
+  }
 }

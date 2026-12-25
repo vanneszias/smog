@@ -197,10 +197,20 @@ export async function deleteGesture(
         "SELECT drawing_1, drawing_2 FROM teacher_note WHERE gesture_id = ?1",
       )
       .bind(id),
-    db.prepare("DELETE FROM gesture WHERE id = ?1 RETURNING id").bind(id),
+    // Its sponsor paid for it, so that must stay in the books.
+    db
+      .prepare(
+        `DELETE FROM gesture WHERE id = ?1
+          AND NOT EXISTS (SELECT 1 FROM sponsorship WHERE gesture_id = ?1)
+        RETURNING id`,
+      )
+      .bind(id),
     logChange(db, adminId, "gesture.delete", id),
   ]);
-  if (!deleted?.results.length) throw new Refused("not_found");
+  if (!deleted?.results.length) {
+    await getEditedGesture(db, id); // refuses when it is gone
+    throw new Refused("was_sponsored");
+  }
 
   const drawings = Object.values(notes?.results[0] ?? {}).filter(
     (key) => key !== null,

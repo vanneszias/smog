@@ -1,10 +1,21 @@
 import type Hls from "hls.js";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SponsorCredit } from "../sponsoring/credit";
+import type { Sponsor } from "../sponsoring/shown";
 
 const HLS_TYPE = "application/vnd.apple.mpegurl";
 
-/** The gesture, looping and without sound. */
-export function GestureVideo(props: { label: string; playbackId: string }) {
+/** The last 4 seconds, or the last half of a short video. */
+const isAtEnd = ({ currentTime, duration }: HTMLVideoElement) =>
+  currentTime >= duration - Math.min(4, duration / 2);
+
+/** The gesture, looping and without sound. At the end it shows the sponsor. */
+export function GestureVideo(props: {
+  label: string;
+  playbackId: string;
+  sponsor?: Sponsor;
+}) {
+  const [showsSponsor, setShowsSponsor] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const src = `https://stream.mux.com/${props.playbackId}.m3u8`;
 
@@ -42,15 +53,34 @@ export function GestureVideo(props: { label: string; playbackId: string }) {
   }, [src]);
 
   return (
-    <video
-      ref={ref}
-      aria-label={props.label}
-      width={270}
-      height={360}
-      controls
-      loop
-      muted
-      playsInline
-    />
+    <div style={{ position: "relative", width: 270 }}>
+      <video
+        ref={ref}
+        aria-label={props.label}
+        width={270}
+        height={360}
+        controls
+        loop
+        muted
+        playsInline
+        onTimeUpdate={(event) => setShowsSponsor(isAtEnd(event.currentTarget))}
+      />
+      {props.sponsor && showsSponsor && (
+        // Only to look at: the page also says it in text. Clicks go to the video.
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            insetInline: 0,
+            top: 0,
+            background: "Canvas",
+            overflowWrap: "anywhere",
+            pointerEvents: "none",
+          }}
+        >
+          <SponsorCredit sponsor={props.sponsor} />
+        </div>
+      )}
+    </div>
   );
 }

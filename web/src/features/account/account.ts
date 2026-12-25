@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import { createHmac } from "node:crypto";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
@@ -13,6 +12,7 @@ import { sendEmail } from "../../email";
 import { type Locale, locales } from "../../locales";
 import { logError } from "../../log";
 import { texts } from "../../texts";
+import { checkLimits, networkOf, scramble } from "../limits";
 import { Refused } from "../refused";
 import type { AccountChanges } from "./rules";
 
@@ -22,10 +22,6 @@ export type User = Pick<
 >;
 
 const day = 24 * 60 * 60;
-
-/** A plain hash of 6 digits is easy to guess. This one needs our secret. */
-const scramble = (text: string) =>
-  createHmac("sha256", env.AUTH_SECRET).update(text).digest("hex");
 
 // We call Better Auth ourselves. Its own addresses are not on the internet.
 const createAuth = () =>
@@ -54,63 +50,18 @@ const createAuth = () =>
     ],
   });
 
-const tenMinutes = 10 * 60_000;
-const limits = {
-  ask: { email: 5, network: 60 }, // a whole school can share one network
-  try: { email: 10, network: 60 },
-};
-
-/**
- * Counts per email address and per network, in the table of the codes. Better Auth
- * clears old rows there. The name of a row is scrambled, so we keep no IP address.
- */
-async function checkLimits(
-  action: keyof typeof limits,
-  email: string,
-  ip: string,
-) {
-  // With IPv6 one home has many addresses. The first four parts are the same.
-  const network = ip.split("::")[0]?.split(":").slice(0, 4).join(":");
-  const now = Date.now();
-  const db = drizzle(env.DB);
-  const count = (who: string) => {
-    const id = scramble(`${action}:${who}`);
-    const { expiresAt, value } = verification;
-    return db
-      .insert(verification)
-      .values({
-        id,
-        identifier: id,
-        value: "1",
-        expiresAt: new Date(now + tenMinutes),
-        createdAt: new Date(now),
-        updatedAt: new Date(now),
-      })
-      .onConflictDoUpdate({
-        target: verification.id,
-        set: {
-          value: sql`CASE WHEN ${expiresAt} < ${now} THEN 1 ELSE ${value} + 1 END`,
-          expiresAt: sql`CASE WHEN ${expiresAt} < ${now} THEN ${now + tenMinutes} ELSE ${expiresAt} END`,
-        },
-      })
-      .returning({ value });
-  };
-  const [[byEmail], [byNetwork]] = await db.batch([
-    count(email),
-    count(`network ${network}`),
-  ]);
-  const max = limits[action];
-  if (
-    Number(byEmail?.value) > max.email ||
-    Number(byNetwork?.value) > max.network
-  ) {
-    throw new Refused("too_many");
-  }
-}
+const limitTries = (action: string, max: number, email: string, ip: string) =>
+  checkLimits(
+    {
+      [`${action}:${email}`]: max,
+      [`${action}:${networkOf(ip)}`]: 60, // a whole school can share one network
+    },
+    10,
+  );
 
 /** Emails a code. Does the same for someone new and for someone we know. */
 export async function sendCode(email: string, locale: Locale, ip: string) {
-  await checkLimits("ask", email, ip);
+  await limitTries("ask", 5, email, ip);
   const code = await createAuth().api.createVerificationOTP({
     body: { email, type: "sign-in" },
   });
@@ -130,7 +81,7 @@ export async function signIn(
   locale: Locale, // only for a new account
   ip: string,
 ): Promise<{ user: User; token: string; headers: Headers }> {
-  await checkLimits("try", email, ip);
+  await limitTries("try", 10, email, ip);
   try {
     const { response, headers } = await createAuth().api.signInEmailOTP({
       body: { email, otp: code, locale },

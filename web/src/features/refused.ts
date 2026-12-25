@@ -13,7 +13,17 @@ export type RefusedCode =
   | "no_name"
   | "video_failed"
   | "bad_drawing"
-  | "pdf_too_big";
+  | "pdf_too_big"
+  | "was_sponsored"
+  | "not_published"
+  | "no_payments"
+  | "bad_form"
+  | "bad_vat"
+  | "bad_logo"
+  | "too_many_checkouts"
+  | "gesture_taken"
+  | "payment_failed"
+  | "renewal_waits";
 
 /** The rules say no. The code tells the page or the app why. */
 export class Refused extends Error {

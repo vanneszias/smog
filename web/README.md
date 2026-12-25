@@ -11,7 +11,7 @@ The site and the server, in one Cloudflare Worker.
 | API for the apps | Hono, with OpenAPI from the code |
 | Database | D1 with Drizzle. Search is plain TypeScript. |
 | Sign-in | Better Auth: emailed code, Google, Apple |
-| Files | R2, for drawings and, later, logos |
+| Files | R2, for drawings and logos |
 | Guest favorites from the old app | KV, until claims stop |
 | Video | Mux |
 | Payments | Mollie, with plain `fetch` |
@@ -77,6 +77,14 @@ bunx wrangler secret put MUX_TOKEN_SECRET --config wrangler.jsonc --env staging
 
 Without it everything works, except adding a video.
 
+To take payments, the Worker needs a key from Mollie. Staging only takes one that starts with `test_`:
+
+```bash
+bunx wrangler secret put MOLLIE_API_KEY --config wrangler.jsonc --env staging
+```
+
+Without it everything works, except sponsoring. Mollie cannot reach your own computer, so there a payment stays open until the job of every hour asks for it.
+
 ## Folders
 
 ```
@@ -89,6 +97,7 @@ web/src/
   texts.ts    every text, in Dutch, English and French
   locale.ts   picks the language: account, then cookie, then browser, then Dutch
   session.ts  who looks at this page, from the cookie
+  jobs.ts     what runs when
   email.ts    sends every email
 ```
 
@@ -105,12 +114,14 @@ web/src/
 - The rules are in [rules](../docs/rules.md) and [money](../docs/money.md). Tables are in [schema](../docs/schema.sql).
 
 - Notes, drawings and lessons are private. Check for a teacher in every function that reads or writes them.
+- Money changes in one batch that checks the state itself, see `features/sponsoring/settle.ts`. Emails go out after it.
 - We never delete a video at Mux. The old app and staging use the same ones.
 
 ## Timers
 
 - Every hour: check unpaid checkouts.
 - Every day: end sponsorships, send reminders, clean up.
+- Try one while `bun run dev` runs: `curl "http://localhost:5173/cdn-cgi/handler/scheduled?cron=0+0+*+*+*"`
 
 ## Watch out
 

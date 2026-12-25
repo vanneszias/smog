@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   // SITE_URL is the site in shared links. Empty means the address you use now.
+  // Fill it in before launch: a job that sends an email has no address of its own.
   "vars": {
     "NOINDEX": "false",
     "EMAIL_FROM": "info@smog.zias.be",
@@ -14,7 +15,11 @@
   // See the README. `bun run deploy:staging` stops when it is missing.
   "secrets": { "required": ["AUTH_SECRET"] },
   "send_email": [{ "name": "EMAIL" }],
-  // Drawings of teachers. Private: only our own pages read it.
+  // Four jobs, in UTC. What they do is in src/jobs.ts.
+  "triggers": {
+    "crons": ["0 * * * *", "0 0 * * *", "15 3 * * *", "0 8 * * *"]
+  },
+  // Drawings of teachers and logos of sponsors. Private: only our own pages read it.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web" }],
   // Prints the PDF of a lesson.
   "browser": { "binding": "BROWSER" },
@@ -41,6 +46,9 @@
           "allowed_sender_addresses": ["info@smog.zias.be"]
         }
       ],
+      "triggers": {
+        "crons": ["0 * * * *", "0 0 * * *", "15 3 * * *", "0 8 * * *"]
+      },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web-staging" }],
       "browser": { "binding": "BROWSER" },
       "d1_databases": [
