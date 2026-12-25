@@ -20,7 +20,7 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | State | Plain `@Observable` stores | No view model per screen |
 | Network | `URLSession` and `Codable`, by hand | About 20 calls, easy to read |
 | Storage | JSON files, Keychain for the token | Little data, no database needed |
-| Video | `AVPlayer`, looping | Plays Mux streams without the Mux SDK |
+| Video | `AVPlayer` with `AVPlayerLooper` | Plays a plain MP4 again and again, without a wait |
 | Sign-in | Emailed code. Later also the Apple button, and Google in the system web sheet | No Google SDK |
 | Texts | One String Catalog: nl, en, fr | Dutch is the source |
 | Tests and format | Swift Testing, `swift-format` | Both come with Xcode |
@@ -50,6 +50,9 @@ ios/
 It shows that file at once and then asks the server for a new one.
 It asks again when you pull down, or when the app comes back after an hour.
 A broken or old file is ignored. Search and videos need internet.
+
+A replaced video has a new address, and the old one stops working. Does a video not load?
+Then the app asks for the gestures again, once, and plays the new address if there is one.
 
 ## Sponsors
 

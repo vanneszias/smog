@@ -14,6 +14,8 @@ struct SampleTests {
     #expect(gesture.slug == "aap")
     #expect(!gesture.keywords.isEmpty)
     #expect(!gesture.categories.isEmpty)
+    #expect(gesture.videoUrl.host() != nil)
+    #expect(gesture.videoUrl.pathExtension == "mp4")
     #expect(gesture.sponsor?.name == "Bakkerij Jan")
     #expect(gesture.sponsor?.logoUrl != nil)
   }
@@ -57,7 +59,7 @@ struct SampleTests {
 
   @Test func emptyFieldsAreLeftOutAndNewFieldsAreIgnored() throws {
     let json = """
-      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","new":1}
+      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"videoUrl":"https://a.be/a.mp4","new":1}
       """
     let gesture = try JSONDecoder().decode(Gesture.self, from: Data(json.utf8))
     #expect(gesture.description == nil)
@@ -67,7 +69,7 @@ struct SampleTests {
   @Test(arguments: [#"{"name":"Jan"}"#, #"{"name":"Jan","logoUrl":""}"#])
   func aSponsorWithoutAGoodLogoKeepsItsName(sponsor: String) throws {
     let json = """
-      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","sponsor":\(sponsor)}
+      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"videoUrl":"https://a.be/a.mp4","sponsor":\(sponsor)}
       """
     let gesture = try JSONDecoder().decode(Gesture.self, from: Data(json.utf8))
     #expect(gesture.sponsor?.name == "Jan")

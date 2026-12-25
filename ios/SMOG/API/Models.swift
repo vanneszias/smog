@@ -12,7 +12,8 @@ nonisolated struct Gesture: Codable, Hashable, Identifiable {
   let keywords: [String]
   /// Category slugs.
   let categories: [String]
-  let playbackId: String
+  /// One MP4. A new video gets a new address.
+  let videoUrl: URL
   let sponsor: Sponsor?
 
   var id: String { slug }

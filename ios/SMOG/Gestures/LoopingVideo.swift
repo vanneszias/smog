@@ -5,6 +5,7 @@ import SwiftUI
 struct LoopingVideo: View {
   let gesture: Gesture
 
+  @Environment(Catalogue.self) private var catalogue
   @State private var player: AVPlayer?
   @State private var showsSponsor = false
   @State private var failed = false
@@ -50,33 +51,41 @@ struct LoopingVideo: View {
   }
 
   private func play() async {
-    let url = URL(string: "https://stream.mux.com")!.appending(path: "\(gesture.playbackId).m3u8")
-    let asset = AVURLAsset(url: url)
-    let duration: Double
-    do {
-      // The length comes from the server, so this fails when there is no internet.
-      duration = try await asset.load(.duration).seconds
-    } catch {
+    guard let (asset, duration) = await load() else {
       failed = !Task.isCancelled
       return
     }
-    let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+    let player = AVQueuePlayer()
     player.isMuted = true
-    player.actionAtItemEnd = .none
     player.preventsDisplaySleepDuringVideoPlayback = false
+    // Has the next round ready before this one ends, so there is no wait in between.
+    let looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(asset: asset))
     self.player = player
     let observer = gesture.sponsor.map { _ in watchForEnd(of: player, duration: duration) }
-    defer {
-      if let observer { player.removeTimeObserver(observer) }
-      showsSponsor = false
-    }
     player.play()
-    let ends = NotificationCenter.default.notifications(
-      named: AVPlayerItem.didPlayToEndTimeNotification, object: player.currentItem)
-    for await _ in ends {
-      await player.seek(to: .zero)
-    }
+    // The looper does the work, until the screen closes.
+    while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
+    if let observer { player.removeTimeObserver(observer) }
+    showsSponsor = false
     player.pause()
+    looper.disableLooping()
+  }
+
+  /// A replaced video has a new address, and the old one stops working. So when it does not load,
+  /// this asks for the gestures again and tries the new address. Once, so it never keeps asking.
+  private func load() async -> (AVURLAsset, duration: Double)? {
+    if let video = await load(gesture.videoUrl) { return video }
+    if Task.isCancelled { return nil }
+    await catalogue.refresh()
+    guard let url = catalogue.newVideo(for: gesture) else { return nil }
+    return await load(url)
+  }
+
+  /// The length comes from the server, so this fails when there is no internet or no video.
+  private func load(_ url: URL) async -> (AVURLAsset, duration: Double)? {
+    let asset = AVURLAsset(url: url)
+    guard let duration = try? await asset.load(.duration) else { return nil }
+    return (asset, duration.seconds)
   }
 
   /// Only runs when the time changes, so not while the video is paused.
