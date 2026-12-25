@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
+import { LegalLinks } from "../features/legal/page";
 import { useJoinGuestFavorites } from "../features/lists/guest-favorites";
 import { teachingTexts } from "../features/teaching/texts";
 import { getLocale } from "../locale";
@@ -116,6 +117,7 @@ function Footer() {
           </button>
         ))}
       </form>
+      <LegalLinks />
     </footer>
   );
 }

@@ -10,7 +10,11 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 - [ ] Videos for `bellen`, `verdriet` and `warm-voorwerpen`. Without one they stay hidden.
 - [ ] Update the old 2.1.0 app to the new one on a real iPhone and a real Android phone, and see that the favorites are still there.
 - [ ] Let someone read the English and French gestures and texts.
-- [ ] New terms and privacy texts. See [features](features.md#before-launch).
+- [ ] A lawyer, or someone who knows privacy law, reads the [privacy text](../web/src/features/legal/privacy.nl.md) and the [terms](../web/src/features/legal/terms.nl.md).
+- [ ] Check the promises in both texts: all money back within 14 days, nothing back after that, a parent helps under 13, and our address, email and phone number.
+- [ ] Ask the bookkeeper: is 50 or 60 euro the full price, what goes on an invoice, and do we keep payments 7 or 10 years?
+- [ ] Pick the ages for Google Play. The other store answers are in [store privacy](store-privacy.md).
+- [ ] The keys of Google and Apple, and the check in WorkOS. See [keys](keys.md).
 - [ ] App icons.
 - [ ] Turn on Associated Domains for `be.zias.smog` at developer.apple.com (team `96XKP6MU2A`), and build with new profiles.
 - [ ] The Android upload key from EAS.
@@ -18,8 +22,11 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 
 ## Still to build or set up
 
-- [ ] Sign in with Google and Apple, and a way in for people who used Apple on Android.
-- [ ] Production: its own database, storage and `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
+- [ ] Try signing in with Google and Apple on staging, on the site and in both apps.
+- [ ] A button to withdraw from a sponsorship within 14 days, and that right in the email after paying. Belgian law asks for both when a consumer pays online.
+- [ ] Delete requests that were never paid, and old sponsor data when we no longer have to keep it.
+- [ ] Check if Apple wants a `PrivacyInfo.xcprivacy` file in the iPhone app.
+- [ ] Production: its own database and storage (both in the EU, you can only choose that when you make them), and `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
 - [ ] The KV for guests. In `web/`: `bunx wrangler kv namespace create smog-web-guests`, and put the id in `wrangler.jsonc`. Let `move/options.ts` know production. The guests must be in KV before the apps are released.
 - [ ] `/.well-known/assetlinks.json`, so links open in the Android app. It needs the fingerprint of Play's signing key, from the Play Console. Compare it with the old file: `git show old-app:apps/site/public/.well-known/assetlinks.json`.
 - [ ] The address that sends our email, and a higher daily limit at Cloudflare. Sign-in codes depend on it.
@@ -32,7 +39,7 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 3. Both apps approved? Pick a quiet day.
 4. Stop writes on the old system. Its Mollie webhook answers 503, so Mollie tries again later.
 5. Remove the demo gestures. Make a fresh export of Convex and of the WorkOS users. Run the import, copy the videos and load the guests in KV (`move/guests.ts`), as in the README of `move/`.
-6. Point the domain to the new site, with the new terms and privacy texts. Test one old QR code, one shared list and one payment.
+6. Point the domain to the new site, with the new terms and privacy texts. Put that day in `web/src/features/legal/legal.ts`. Test one old QR code, one shared list and one payment.
 7. Release the apps the same day. The Mac app comes along, or later if it is not good enough yet.
 8. Switch off the old system.
 

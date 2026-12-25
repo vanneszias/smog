@@ -5,6 +5,7 @@ import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
 import { useState } from "react";
 import { z } from "zod";
 import { getGesture } from "../features/gestures/gestures";
+import { LegalLine } from "../features/legal/page";
 import {
   listFreeGestures,
   startCheckout,
@@ -178,6 +179,7 @@ function SponsorForm() {
       <p role="status">
         {s.total(formatMoney(picked.length * pricePerGesture(hasLogo), locale))}
       </p>
+      <LegalLine at="pay" />
       <button type="submit">{s.pay}</button>
       <p role="alert">{message}</p>
     </form>
