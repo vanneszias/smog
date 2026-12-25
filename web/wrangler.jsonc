@@ -4,13 +4,18 @@
   "main": "src/server.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  // Addresses can hold a code of Google or a view link. Keep those out of the logs.
+  "observability": { "enabled": true, "redact_query_string": true },
   // SITE_URL is the site in shared links. Empty means the address you use now.
   // Fill it in before launch: a job that sends an email has no address of its own, so without it sponsoring stays closed.
   "vars": {
     "NOINDEX": "false",
     "EMAIL_FROM": "info@smog.zias.be",
-    "SITE_URL": ""
+    "SITE_URL": "",
+    // Sign in with Google and Apple. Empty means no button. See docs/keys.md.
+    "GOOGLE_CLIENT_ID": "",
+    "APPLE_SERVICES_ID": "",
+    "APPLE_KEY_ID": ""
   },
   // See the README. `bun run deploy:staging` stops when it is missing.
   "secrets": { "required": ["AUTH_SECRET"] },
@@ -41,7 +46,10 @@
       "vars": {
         "NOINDEX": "true",
         "EMAIL_FROM": "info@smog.zias.be",
-        "SITE_URL": "https://smog-web-staging.zias.workers.dev"
+        "SITE_URL": "https://smog-web-staging.zias.workers.dev",
+        "GOOGLE_CLIENT_ID": "",
+        "APPLE_SERVICES_ID": "",
+        "APPLE_KEY_ID": ""
       },
       "secrets": { "required": ["AUTH_SECRET"] },
       "send_email": [

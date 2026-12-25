@@ -8,6 +8,7 @@ import {
   signOut,
   updateUser,
 } from "../features/account/account";
+import { signInApp } from "../features/account/provider-sign-in";
 import { AccountChanges, Code, Email } from "../features/account/rules";
 import { locales } from "../locales";
 import { ApiError, body, createApi, json, signedIn, signedOut } from "./shared";
@@ -77,6 +78,35 @@ api.openapi(
     const { email, code, locale } = c.req.valid("json");
     const ip = c.req.header("CF-Connecting-IP") ?? "";
     const { token, user } = await signIn(email, code, locale, ip);
+    return c.json({ token, user: toUser(user) }, 200);
+  },
+);
+
+api.openapi(
+  createRoute({
+    method: "post",
+    path: "/sign-in/app",
+    operationId: "signInApp",
+    description:
+      "The last step of Google and Apple. Before this, open /sign-in/app/google or /sign-in/app/apple on the site in the browser, with ?challenge= (the SHA-256 of the verifier, in base64url) and &locale=. It ends on smog://sign-in?code= or smog://sign-in?error= (cancelled or failed).",
+    request: body(
+      z.object({
+        code: z.string().max(100),
+        verifier: z.string().max(200).openapi({
+          description: "The random text the app made at the start",
+        }),
+      }),
+    ),
+    responses: {
+      200: json("Signed in. Keep the token safe.", SignedIn),
+      400: json("wrong_code: wrong, too old or already used", ApiError),
+      429: json("Too many tries", ApiError),
+    },
+  }),
+  async (c) => {
+    const { code, verifier } = c.req.valid("json");
+    const ip = c.req.header("CF-Connecting-IP") ?? "";
+    const { token, user } = await signInApp(code, verifier, ip);
     return c.json({ token, user: toUser(user) }, 200);
   },
 );

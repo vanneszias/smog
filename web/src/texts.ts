@@ -1,4 +1,5 @@
 import { useLoaderData } from "@tanstack/react-router";
+import type { Provider, SignInError } from "./features/account/rules";
 import type { RefusedCode } from "./features/refused";
 import type { Locale } from "./locales";
 
@@ -35,6 +36,16 @@ export const texts: Record<Locale, Texts> = {
     menu: "Menu",
     gestures: "Gebaren",
     signIn: "Inloggen",
+    continueWith: {
+      google: "Doorgaan met Google",
+      apple: "Doorgaan met Apple",
+    },
+    signInErrors: {
+      cancelled: "Je bent niet ingelogd, want je stopte halverwege.",
+      failed: "Inloggen lukte niet. Probeer het opnieuw, of vraag een code.",
+      no_email:
+        "We kregen geen bevestigd e-mailadres van Google of Apple. Vraag hier een code.",
+    },
     signOut: "Uitloggen",
     email: "E-mailadres",
     signInIntro:
@@ -162,6 +173,16 @@ export const texts: Record<Locale, Texts> = {
     menu: "Menu",
     gestures: "Gestures",
     signIn: "Sign in",
+    continueWith: {
+      google: "Continue with Google",
+      apple: "Continue with Apple",
+    },
+    signInErrors: {
+      cancelled: "You are not signed in, because you stopped halfway.",
+      failed: "Signing in did not work. Try again, or ask for a code.",
+      no_email:
+        "Google or Apple gave us no verified email address. Ask for a code here.",
+    },
     signOut: "Sign out",
     email: "Email address",
     signInIntro: "We email you a code. No account yet? Then we make one.",
@@ -282,6 +303,17 @@ export const texts: Record<Locale, Texts> = {
     menu: "Menu",
     gestures: "Gestes",
     signIn: "Se connecter",
+    continueWith: {
+      google: "Continuer avec Google",
+      apple: "Continuer avec Apple",
+    },
+    signInErrors: {
+      cancelled:
+        "Vous n'êtes pas connecté, car vous vous êtes arrêté en chemin.",
+      failed: "La connexion a échoué. Réessayez ou demandez un code.",
+      no_email:
+        "Google ou Apple ne nous a pas donné d'adresse e-mail vérifiée. Demandez un code ici.",
+    },
     signOut: "Se déconnecter",
     email: "Adresse e-mail",
     signInIntro:
@@ -413,6 +445,8 @@ type Texts = {
   menu: string;
   gestures: string;
   signIn: string;
+  continueWith: Record<Provider, string>; // the words Google and Apple allow
+  signInErrors: Record<Exclude<SignInError, "too_many">, string>;
   signOut: string;
   email: string;
   signInIntro: string;

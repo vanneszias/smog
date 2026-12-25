@@ -668,6 +668,69 @@
         }
       }
     },
+    "/api/sign-in/app": {
+      "post": {
+        "operationId": "signInApp",
+        "description": "The last step of Google and Apple. Before this, open /sign-in/app/google or /sign-in/app/apple on the site in the browser, with ?challenge= (the SHA-256 of the verifier, in base64url) and &locale=. It ends on smog://sign-in?code= or smog://sign-in?error= (cancelled or failed).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "verifier": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The random text the app made at the start"
+                  }
+                },
+                "required": [
+                  "code",
+                  "verifier"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in. Keep the token safe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "wrong_code: wrong, too old or already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sign-out": {
       "post": {
         "security": [

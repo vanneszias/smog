@@ -11,7 +11,16 @@ export default defineConfig(({ command }) => {
   return {
     define: { __LOCAL__: JSON.stringify(isLocal) },
     plugins: [
-      cloudflare({ viteEnvironment: { name: "ssr" } }),
+      cloudflare({
+        viteEnvironment: { name: "ssr" },
+        // To try Google on your own computer, see docs/keys.md. Never in a build.
+        config: ({ vars = {} }) => {
+          if (!isLocal) return;
+          for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]) {
+            if (process.env[name]) vars[name] = process.env[name];
+          }
+        },
+      }),
       tanstackStart(),
       react(),
     ],

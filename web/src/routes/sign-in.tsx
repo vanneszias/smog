@@ -5,11 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { safeBack } from "../back";
 import { sendCode, signIn } from "../features/account/account";
-import { Code, Email } from "../features/account/rules";
+import { readyProviders } from "../features/account/provider";
+import {
+  Code,
+  Email,
+  type SignInError,
+  signInErrors,
+} from "../features/account/rules";
+import { LegalLine } from "../features/legal/page";
 import { getLocale } from "../locale";
 import { sendCookies } from "../session";
 import { pageTitle, useTexts } from "../texts";
 import { goTo, useAction } from "../use-action";
+
+const loadProviders = createServerFn().handler(() => readyProviders());
 
 const askCode = createServerFn({ method: "POST" })
   .validator(Email)
@@ -27,15 +36,21 @@ const enterCode = createServerFn({ method: "POST" })
   });
 
 export const Route = createFileRoute("/sign-in")({
-  validateSearch: ({ back }: { back?: string }): { back?: string } => ({
-    back,
+  validateSearch: (search: {
+    back?: string;
+    error?: string;
+  }): { back?: string; error?: SignInError } => ({
+    back: search.back,
+    error: signInErrors.find((error) => error === search.error),
   }),
+  loader: () => loadProviders(),
   head: ({ matches }) => ({ meta: [pageTitle(matches, (t) => t.signIn)] }),
   component: SignIn,
 });
 
 function SignIn() {
-  const { back = "/favorites" } = Route.useSearch();
+  const { back = "/favorites", error } = Route.useSearch();
+  const providers = Route.useLoaderData();
   const t = useTexts();
   const { run, message } = useAction();
   const [email, setEmail] = useState("");
@@ -115,7 +130,18 @@ function SignIn() {
           </p>
         </form>
       )}
-      <p role="alert">{message}</p>
+      {!isSent &&
+        providers.map((provider) => (
+          <form key={provider} action={`/sign-in/${provider}`}>
+            <input type="hidden" name="back" value={back} />
+            <button type="submit">{t.continueWith[provider]}</button>
+          </form>
+        ))}
+      <LegalLine at="signIn" />
+      <p role="alert">
+        {message ||
+          (!isSent && error && { ...t.refused, ...t.signInErrors }[error])}
+      </p>
     </main>
   );
 }
