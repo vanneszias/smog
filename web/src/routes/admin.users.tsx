@@ -80,7 +80,7 @@ function Users() {
           <button type="submit">{t.search}</button>
         </form>
       </search>
-      <p role="status">{message || (users?.length === 0 && a.noUsers)}</p>
+      <p role="status">{message || (users && a.found(users.length))}</p>
       <ul ref={items} tabIndex={-1}>
         {users?.map((user) => (
           <li key={user.id}>
@@ -89,11 +89,19 @@ function Users() {
               {user.name && <p>{user.name}</p>}
               <form
                 method="post"
-                onSubmit={(event) => {
+                onSubmit={async (event) => {
                   event.preventDefault();
-                  const form = new FormData(event.currentTarget);
-                  const role = String(form.get("role")) as User["role"];
-                  run(() => saveRole({ data: { id: user.id, role } }), t.saved);
+                  const form = event.currentTarget;
+                  const role = new FormData(form).get("role") as User["role"];
+                  const isSaved = await run(async () => {
+                    await saveRole({ data: { id: user.id, role } });
+                    setUsers((shown) =>
+                      shown?.map((other) =>
+                        other.id === user.id ? { ...other, role } : other,
+                      ),
+                    );
+                  }, t.saved);
+                  if (!isSaved) form.reset(); // back to the role they have
                 }}
               >
                 <label>

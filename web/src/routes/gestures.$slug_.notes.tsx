@@ -92,10 +92,11 @@ function Notes() {
 
   // A second click would look like a change by someone else.
   const save: typeof run = async (change, done) => {
-    if (isSaving.current) return;
+    if (isSaving.current) return false;
     isSaving.current = true;
-    await run(change, done);
+    const isSaved = await run(change, done);
     isSaving.current = false;
+    return isSaved;
   };
 
   return (
@@ -184,8 +185,8 @@ function Drawing({
   place: Place;
   name: string;
   src: string | false;
-  upload: (form: FormData) => Promise<void>;
-  remove: () => Promise<void>;
+  upload: (form: FormData) => Promise<unknown>;
+  remove: () => Promise<unknown>;
 }) {
   const teaching = useTeachingTexts();
   const picker = useRef<HTMLInputElement>(null);

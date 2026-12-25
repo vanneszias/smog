@@ -136,7 +136,7 @@ function Categories() {
       </ol>
       <h2>{a.newCategory}</h2>
       <CategoryForm
-        key={categories.length}
+        clears
         button={t.add}
         save={(names) => run(() => addCategory({ data: names }), t.saved)}
       />

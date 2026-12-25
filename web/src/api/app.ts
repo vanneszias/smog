@@ -155,9 +155,10 @@ const refusals: Record<
   not_allowed: [403, "Only a teacher or an admin can do this."],
   changed: [409, "Someone else changed this in the meantime."],
   no_video: [409, "This gesture has no video."],
+  no_name: [400, "A translation needs a name."],
   video_failed: [400, "The video does not work."],
   bad_drawing: [400, "Pick a PNG or JPEG up to 512 KB and 1200 pixels."],
-  pdf_too_big: [409, "A PDF can hold 150 gestures."],
+  pdf_too_big: [409, "A PDF can hold 150 gestures and 15 MB of drawings."],
 };
 
 app.onError((error, c) => {
