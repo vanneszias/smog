@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,8 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.zias.smog.R
 import be.zias.smog.account.AccountViewModel
 import be.zias.smog.account.PullForNews
+import be.zias.smog.data.Catalogue
 import be.zias.smog.data.MyList
 import be.zias.smog.data.SharedList
+import be.zias.smog.gestures.CatalogueViewModel
 import be.zias.smog.gestures.Centered
 import be.zias.smog.gestures.ErrorMessage
 import be.zias.smog.gestures.Loading
@@ -41,6 +44,7 @@ import be.zias.smog.gestures.TopBar
 @Composable
 fun ListsScreen(
   viewModel: AccountViewModel,
+  catalogue: CatalogueViewModel,
   onOpen: (id: String) -> Unit,
   onOpenLesson: (id: String) -> Unit,
   onOpenOld: (SharedList) -> Unit,
@@ -49,20 +53,30 @@ fun ListsScreen(
   val state by viewModel.state.collectAsStateWithLifecycle()
   val lists = state.account?.lists?.lists
   val old = state.oldLists.orEmpty()
+  val all = catalogue.state.collectAsStateWithLifecycle().value.catalogue
 
   Scaffold(topBar = { TopBar(stringResource(R.string.my_lists)) }) { padding ->
     Box(Modifier.padding(padding)) {
       when {
         lists != null ->
           PullForNews(viewModel) {
-            Lists(viewModel, lists, old, state.account?.lessons, onOpen, onOpenOld, onOpenLesson)
+            Lists(
+              viewModel,
+              all,
+              lists,
+              old,
+              state.account?.lessons,
+              onOpen,
+              onOpenOld,
+              onOpenLesson,
+            )
           }
         !state.ready -> Loading()
         state.account == null ->
           if (old.isEmpty()) SignInFirst(onSignIn)
           else
             LazyColumn(Modifier.fillMaxSize()) {
-              oldLists(old, onOpenOld) {
+              oldLists(all, old, onOpenOld) {
                 Text(stringResource(R.string.old_lists))
                 Button(onSignIn) { Text(stringResource(R.string.sign_in)) }
               }
@@ -72,7 +86,7 @@ fun ListsScreen(
             Centered { ErrorMessage(stringResource(R.string.lists_error), viewModel::refresh) }
           else
             LazyColumn(Modifier.fillMaxSize()) {
-              oldLists(old, onOpenOld) {
+              oldLists(all, old, onOpenOld) {
                 ErrorMessage(stringResource(R.string.lists_error), viewModel::refresh)
                 Text(stringResource(R.string.old_lists_wait))
               }
@@ -98,6 +112,7 @@ private fun SignInFirst(onSignIn: () -> Unit) {
 
 /** From the old app, and not in an account yet. You can only read them. */
 private fun LazyListScope.oldLists(
+  all: Catalogue?,
   lists: List<SharedList>,
   onOpen: (SharedList) -> Unit,
   header: @Composable () -> Unit,
@@ -105,13 +120,14 @@ private fun LazyListScope.oldLists(
   item {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { header() }
   }
-  items(lists) { ListRow(it.name, it.gestures.size) { onOpen(it) } }
+  items(lists) { ListRow(it.name, it.gestures, all) { onOpen(it) } }
 }
 
 /** Only teachers have [lessons]. */
 @Composable
 private fun Lists(
   viewModel: AccountViewModel,
+  all: Catalogue?,
   lists: List<MyList>,
   old: List<SharedList>,
   lessons: List<MyList>?,
@@ -128,9 +144,9 @@ private fun Lists(
         if (lists.isEmpty() && old.isEmpty()) Text(stringResource(R.string.no_lists))
       }
     }
-    items(lists) { ListRow(it.name, it.gestures.size) { onOpen(it.id) } }
+    items(lists) { ListRow(it.name, it.gestures, all) { onOpen(it.id) } }
     if (old.isNotEmpty()) {
-      oldLists(old, onOpenOld) { Text(stringResource(R.string.old_lists_wait)) }
+      oldLists(all, old, onOpenOld) { Text(stringResource(R.string.old_lists_wait)) }
     }
     if (lessons != null) {
       item {
@@ -143,7 +159,7 @@ private fun Lists(
           if (lessons.isEmpty()) Text(stringResource(R.string.no_lessons))
         }
       }
-      items(lessons) { ListRow(it.name, it.gestures.size) { onOpenLesson(it.id) } }
+      items(lessons) { ListRow(it.name, it.gestures, all) { onOpenLesson(it.id) } }
     }
   }
 
@@ -154,11 +170,13 @@ private fun Lists(
   }
 }
 
+/** Counts only what the list page shows. A gesture can be hidden for a while. */
 @Composable
-private fun ListRow(name: String, count: Int, onOpen: () -> Unit) {
+private fun ListRow(name: String, slugs: List<String>, all: Catalogue?, onOpen: () -> Unit) {
+  val count = remember(slugs, all) { all?.pick(slugs)?.size }
   ListItem(
     headlineContent = { Text(name) },
     Modifier.clickable(onClick = onOpen),
-    supportingContent = { Text(pluralStringResource(R.plurals.count, count, count)) },
+    supportingContent = count?.let { { Text(pluralStringResource(R.plurals.count, it, it)) } },
   )
 }

@@ -207,7 +207,9 @@ class AccountRepository(
     val id = onDisk { oldApp.guestId() } ?: return@withLock
     val old = ask { api.oldGuest(OldGuest(id)) }
     val saved = keepGuest((state.value.guest + old.favorites).distinct())
-    if (saved) keepOldLists(old.lists)
+    if (!saved || !keepOldLists(old.lists)) return@withLock
+    // After an empty answer the id stays, just in case. With lists we still need it to sign in.
+    if (old.lists.isEmpty() && old.favorites.isNotEmpty()) onDisk { oldApp.forgetGuest() }
   }
 
   /** The lists leave this device only after the server said yes. */
@@ -215,14 +217,14 @@ class AccountRepository(
     if (state.value.oldLists.isNullOrEmpty()) return@signedIn
     val id = onDisk { oldApp.guestId() } ?: return@signedIn
     api.joinOldLists(bearer(token), OldGuest(id))
-    keepOldLists(emptyList())
+    if (keepOldLists(emptyList())) onDisk { oldApp.forgetGuest() }
   }
 
-  /** We need the guest id until the last list is in an account. */
-  private suspend fun keepOldLists(lists: List<SharedList>) {
-    if (!onDisk { save(oldListsFile, lists) }) return
-    _state.update { it.copy(oldLists = lists) }
-    if (lists.isEmpty()) onDisk { oldApp.forgetGuest() }
+  /** Is it on disk too? If not, we do this again later. */
+  private suspend fun keepOldLists(lists: List<SharedList>): Boolean {
+    val saved = onDisk { save(oldListsFile, lists) }
+    if (saved) _state.update { it.copy(oldLists = lists) }
+    return saved
   }
 
   /** Guest favorites leave this device only after the server said yes. */

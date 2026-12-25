@@ -80,7 +80,8 @@ It is in the database `RKStorage`, table `catalystLocalStorage`, made by AsyncSt
 - The favorites go behind the ones in `favorites.json`. The lists go in `old-lists.json`. That file also says that we are done.
 - The lists are read only until someone signs in. Then `/api/guest/lists` copies them, and the file becomes empty.
 - Does that fail, or does the server not know the guest any more (404)? Then the lists stay on the phone, also in "Mijn lijsten", and we try again next time.
-- Then we remove the guest id. We never change anything else in the old database, and never log the id.
+- Then we remove the guest id. After an empty answer it stays, just in case. We never change anything else in the old database, and never log the id.
+- A gesture that is hidden now stays in the favorites and lists. It shows when it is back.
 - An empty answer counts as an answer. A 503 does not: then the guests are not on the server yet.
 - The old app did not put this database in a backup. This app does, together with `old-lists.json`, and that is fine.
 
@@ -126,7 +127,8 @@ Plain `http` only works in debug builds. To open a shared list:
 adb shell am start -a android.intent.action.VIEW -d smog://lists/TOKEN
 ```
 
-The `https` links come with the domain.
+`https://app.smog.vlaanderen/lists/TOKEN` and `/gestures/SLUG` open too, and `smog://gestures/SLUG`. The slug can be an old id.
+Until `assetlinks.json` is on the site, Android opens the `https` links in the browser. To try one anyway, add `be.zias.smog` at the end of the command.
 
 Kotlin, the Android plugin and Gradle must fit together. Check the
 [Kotlin table](https://kotlinlang.org/docs/gradle-configure-project.html) before you update one.

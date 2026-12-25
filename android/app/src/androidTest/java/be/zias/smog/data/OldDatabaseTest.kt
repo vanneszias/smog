@@ -1,6 +1,7 @@
 package be.zias.smog.data
 
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.test.InstrumentationTestCase
 import java.io.File
 
@@ -75,6 +76,37 @@ class OldDatabaseTest : InstrumentationTestCase() {
         assertEquals("@smog_guest_mode", it.getString(0))
       }
     }
+  }
+
+  /** As if Android stopped the old app in the middle of a write. */
+  fun testUnfinishedWriteIsUndone() {
+    val journal = File("${file.path}-journal")
+    sql(table, row("@smog_guest_id", "guest_1"))
+    lateinit var halfway: Pair<ByteArray, ByteArray>
+    SQLiteDatabase.openOrCreateDatabase(file, null).use { database ->
+      database.rawQuery("PRAGMA journal_mode = DELETE", null).use { it.moveToFirst() }
+      database.rawQuery("PRAGMA cache_size = 5", null).use { it.moveToFirst() }
+      database.beginTransaction()
+      database.execSQL("UPDATE catalystLocalStorage SET value = 'half'")
+      // More than fits in memory, so SQLite already writes to the file.
+      repeat(200) { database.execSQL(row("big $it", "x".repeat(4000))) }
+      halfway = file.readBytes() to journal.readBytes()
+      database.endTransaction()
+    }
+    SQLiteDatabase.deleteDatabase(file)
+    file.writeBytes(halfway.first)
+    journal.writeBytes(halfway.second)
+
+    try {
+      SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use {
+        it.rawQuery("SELECT * FROM catalystLocalStorage", null).use { rows -> rows.count }
+      }
+      fail("There was nothing to undo")
+    } catch (_: SQLiteException) {
+      // Right, reading alone does not work here.
+    }
+    assertEquals("guest_1", old.guestId())
+    assertFalse(journal.exists() && journal.length() > 0)
   }
 
   fun testBrokenStays() {

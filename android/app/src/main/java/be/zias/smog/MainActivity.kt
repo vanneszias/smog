@@ -15,18 +15,21 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.zias.smog.account.AccountViewModel
 import be.zias.smog.gestures.CatalogueViewModel
+import be.zias.smog.gestures.LinkedGestureViewModel
 import be.zias.smog.gestures.SearchViewModel
 import be.zias.smog.lists.SharedListViewModel
+import be.zias.smog.navigation.Link
 import be.zias.smog.navigation.SmogNavigation
+import be.zias.smog.navigation.linkFrom
 
 class MainActivity : ComponentActivity() {
-  private var link by mutableStateOf<String?>(null)
+  private var link by mutableStateOf<Link?>(null)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    // When Android brings the app back, the list is already open.
-    if (savedInstanceState == null) link = intent.sharedListToken()
+    // When Android brings the app back, the page is already open.
+    if (savedInstanceState == null) link = intent.link()
     val container = (application as SmogApp).container
     setContent {
       MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
@@ -34,6 +37,7 @@ class MainActivity : ComponentActivity() {
           catalogue = viewModel { CatalogueViewModel(container.catalogue) },
           search = viewModel { SearchViewModel(container.api) },
           account = viewModel { AccountViewModel(container.account) },
+          newLinkedGesture = { LinkedGestureViewModel(container.api, it) },
           newSharedList = { SharedListViewModel(container.api, it) },
           link = link,
           onLinkOpened = { link = null },
@@ -44,10 +48,8 @@ class MainActivity : ComponentActivity() {
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    intent.sharedListToken()?.let { link = it }
+    intent.link()?.let { link = it }
   }
 }
 
-/** From smog://lists/<token>. */
-private fun Intent.sharedListToken(): String? =
-  data?.takeIf { it.scheme == "smog" && it.host == "lists" }?.lastPathSegment
+private fun Intent.link(): Link? = dataString?.let(::linkFrom)
