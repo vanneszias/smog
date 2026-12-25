@@ -2,6 +2,7 @@ name: Web
 
 on:
   push:
+    branches: [rewrite]
     paths: ["web/**", "api/**", ".github/workflows/web.yml"]
   pull_request:
     paths: ["web/**", "api/**", ".github/workflows/web.yml"]
