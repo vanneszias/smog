@@ -1,0 +1,23 @@
+{
+  "favorites": [
+    "eten",
+    "slapen",
+    "aap"
+  ],
+  "lists": [
+    {
+      "name": "Aan tafel",
+      "notes": "Voor thuis",
+      "gestures": [
+        "eten",
+        "aap",
+        "mama"
+      ]
+    },
+    {
+      "name": "Leeg",
+      "notes": "",
+      "gestures": []
+    }
+  ]
+}

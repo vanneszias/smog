@@ -1,5 +1,4 @@
 // Moves the old data to the new database. See the README.
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -8,6 +7,7 @@ import { readOptions } from "./options";
 import { makePlan, once, tables } from "./plan";
 import { readBackup, readPeople, Stop, Tally } from "./read";
 import type { Row } from "./sql";
+import { wrangler } from "./wrangler";
 
 async function main() {
   const { values } = parseArgs({
@@ -35,30 +35,13 @@ async function main() {
     return file;
   };
 
-  /** Runs in `web/`, for its config. What it says can hold personal data, so that goes in a file. */
   function d1(...action: string[]) {
-    const web = join(import.meta.dirname, "../web");
-    const { status, stdout, stderr } = spawnSync(
-      join(web, "node_modules/.bin/wrangler"),
-      [
-        ...["d1", "execute", options.database, "--config", "wrangler.jsonc"],
-        ...options.where,
-        ...["--yes", "--json", ...action],
-      ],
-      {
-        cwd: web,
-        encoding: "utf8",
-        maxBuffer: 1024 ** 3,
-        env: {
-          ...process.env,
-          WRANGLER_WRITE_LOGS: "false", // they would hold everyone's email
-          WRANGLER_SEND_METRICS: "false",
-          FORCE_COLOR: "0",
-        },
-      },
-    );
-    if (status === 0) return stdout;
-    const said = `${stdout}\n${stderr}`;
+    const { ok, stdout, said } = wrangler([
+      ...["d1", "execute", options.database],
+      ...options.where,
+      ...["--yes", "--json", ...action],
+    ]);
+    if (ok) return stdout;
     const file = save("error.txt", said);
     const why = /no such (table|column)/.test(said)
       ? " Did you run the migrations?"

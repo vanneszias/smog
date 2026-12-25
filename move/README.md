@@ -34,6 +34,7 @@ bun move/import.ts --backup <folder> --users <file.csv> --env staging --keep <em
 - Does a gesture have a sponsorship in the new database that did not end? Then it stops and names the gesture. End that one in the admin first.
 - Lists shared by guests, or by accounts that are not in the CSV, go in the database too, so their links keep working. Their owner is "Oude gedeelde lijsten", an account nobody can sign in to. `guests.jsonl` has the same lists.
 - Shared favorites become a normal list, "Favorieten (gedeeld)", so people can stop sharing it.
+- Then put the guests in KV, see below.
 - `--persist-to <folder>` uses another local database, `--out <folder>` another place for the files.
 - A masked admin becomes a normal user, so no email goes to an address that does not exist.
 - A masked sponsor keeps its name only when it was on the site.
@@ -51,5 +52,22 @@ Files in `out/`, not in git. The first two hold personal data without a mask:
 | `error.txt` | Only when Wrangler failed. Can hold personal data too. |
 | `check-payments.txt` | Mollie ids of payments that were paid and then rejected. Look there if money must go back. Real ids, also with a mask. |
 | `logos.txt` | Gesture and sponsor for each logo to upload by hand |
+
+## The guests
+
+What people without an account saved goes in KV, from `out/guests.jsonl`. Do this right after the import for the same place:
+
+```sh
+bun move/guests.ts --local
+bun move/guests.ts --env staging
+```
+
+- It only prints a count. Running it again is fine: a guest gets the newest data, and the year starts again.
+- KV deletes every guest by itself, one year after this.
+- Staging must be masked. With real names of lists in the file it stops before it writes.
+- `--persist-to` and `--out` work here too.
+- Staging needs its own KV once. In `web/`, run `bunx wrangler kv namespace create smog-web-staging-guests` and put the id in `wrangler.jsonc`, under `staging`.
+
+## Production
 
 Production is not in here yet, because it has no database. Add it to `options.ts`, and refuse `--again` there.

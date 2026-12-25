@@ -271,6 +271,49 @@
           "gestures"
         ]
       },
+      "Guest": {
+        "type": "object",
+        "properties": {
+          "favorites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs, newest first"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string",
+                  "description": "Can be empty"
+                },
+                "gestures": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Slugs, in order"
+                }
+              },
+              "required": [
+                "name",
+                "notes",
+                "gestures"
+              ]
+            }
+          }
+        },
+        "required": [
+          "favorites",
+          "lists"
+        ]
+      },
       "Lessons": {
         "type": "object",
         "properties": {
@@ -1380,6 +1423,130 @@
           },
           "404": {
             "description": "No such list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest": {
+      "post": {
+        "operationId": "getGuest",
+        "description": "What someone without an account saved in the old app. The same answer every time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guestId": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,100}$",
+                    "description": "`@smog_guest_id` of app 2.1.0"
+                  }
+                },
+                "required": [
+                  "guestId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Favorites and lists. Empty for an unknown id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Guest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/lists": {
+      "post": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "copyGuestLists",
+        "description": "Copies the lists of a guest to your account. Asking again makes no doubles. Send the favorites to `/favorites`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guestId": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,100}$",
+                    "description": "`@smog_guest_id` of app 2.1.0"
+                  }
+                },
+                "required": [
+                  "guestId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The lists are yours. Nothing for an unknown id."
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tries",
             "content": {
               "application/json": {
                 "schema": {

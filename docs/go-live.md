@@ -19,6 +19,8 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 
 - [ ] Sign in with Google and Apple, and a way in for people who used Apple on Android.
 - [ ] Production: its own database, storage and `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
+- [ ] The KV for guests. In `web/`: `bunx wrangler kv namespace create smog-web-guests`, and put the id in `wrangler.jsonc`. Let `move/options.ts` know production. The guests must be in KV before the apps are released.
+- [ ] `/.well-known/assetlinks.json`, so links open in the Android app. It needs the fingerprint of Play's signing key, from the Play Console. Compare it with the old file: `git show old-app:apps/site/public/.well-known/assetlinks.json`.
 - [ ] The address that sends our email, and a higher daily limit at Cloudflare. Sign-in codes depend on it.
 - [ ] Look at everything once on an iPad, a Mac, a tablet and a ChromeBook, and with a screen reader.
 
@@ -28,7 +30,7 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 2. Put the new server on its own production address with a few demo gestures. Send the apps to both stores, set to "release by hand".
 3. Both apps approved? Pick a quiet day.
 4. Stop writes on the old system. Its Mollie webhook answers 503, so Mollie tries again later.
-5. Remove the demo gestures. Make a fresh export of Convex and of the WorkOS users. Run the import, copy the videos and load the guests, as in the README of `move/`.
+5. Remove the demo gestures. Make a fresh export of Convex and of the WorkOS users. Run the import, copy the videos and load the guests in KV (`move/guests.ts`), as in the README of `move/`.
 6. Point the domain to the new site, with the new terms and privacy texts. Test one old QR code, one shared list and one payment.
 7. Release the apps the same day. The Mac app comes along, or later if it is not good enough yet.
 8. Switch off the old system.

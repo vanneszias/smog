@@ -12,7 +12,7 @@ The site and the server, in one Cloudflare Worker.
 | Database | D1 with Drizzle. Search is plain TypeScript. |
 | Sign-in | Better Auth: emailed code, Google, Apple |
 | Files | R2, for videos, drawings and logos |
-| Guest favorites from the old app | KV, until claims stop |
+| Guest favorites from the old app | KV, for one year. Loaded by `move/guests.ts` |
 | Video | Plain MP4 from R2. Cloudflare Media Transformations converts new ones. |
 | Payments | Mollie, with plain `fetch` |
 | Email | Cloudflare Email Service |

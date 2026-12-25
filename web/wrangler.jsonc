@@ -21,6 +21,8 @@
   },
   // Videos, drawings of teachers and logos of sponsors. Private: only our own code reads it.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web" }],
+  // What people without an account saved in the old app. See move/README.md. Production gets its id before launch.
+  "kv_namespaces": [{ "binding": "GUESTS" }],
   // Production also needs "media", as staging has. It only works online and wants a Cloudflare
   // account, so it is not here: without it a video on your own computer stays as it is.
   // Prints the PDF of a lesson.
@@ -52,6 +54,10 @@
         "crons": ["0 * * * *", "0 0 * * *", "15 3 * * *", "0 8 * * *"]
       },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web-staging" }],
+      "kv_namespaces": [
+        // Make it once, and put its id here: `bunx wrangler kv namespace create smog-web-staging-guests`
+        { "binding": "GUESTS", "id": "77ba5209f88d48c5909a8cfe71fe0a01" }
+      ],
       "browser": { "binding": "BROWSER" },
       // Makes an MP4 of every new video.
       "media": { "binding": "MEDIA" },
