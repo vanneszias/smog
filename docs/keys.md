@@ -18,7 +18,7 @@ The site and both apps use the same keys, because the apps sign in through the s
    https://app.smog.vlaanderen/sign-in/google/callback
    ```
 
-   Does production start on a temporary address? Add that one too: `https://<address>/sign-in/google/callback`. Leave "JavaScript origins" empty.
+   Production starts on a temporary address, so add that one too: `https://smog-web.zias.workers.dev/sign-in/google/callback`. Leave "JavaScript origins" empty.
 6. Leave the window with the client secret open. Google [shows it only once](https://support.google.com/cloud/answer/15549257).
 7. Put the client ID in `web/wrangler.jsonc`, in `GOOGLE_CLIENT_ID`. It is not a secret.
 8. Store the secret. In `web/`, this asks for it and does not show it:
@@ -27,7 +27,7 @@ The site and both apps use the same keys, because the apps sign in through the s
    bunx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.jsonc --env staging
    ```
 
-   For production, once that Worker exists, the same without `--env staging`.
+   For production the same, with `--env production`.
 
 A new address can take from 5 minutes to a few hours.
 
@@ -47,7 +47,7 @@ At [Certificates, Identifiers & Profiles](https://developer.apple.com/account/re
      https://smog-web-staging.zias.workers.dev/sign-in/apple/callback
      ```
 
-   - A temporary production address? Add its domain and its `https://<address>/sign-in/apple/callback` too.
+   - Production starts on a temporary address: add `smog-web.zias.workers.dev` and `https://smog-web.zias.workers.dev/sign-in/apple/callback` too.
    - Done, Continue, **Save**.
 4. **Keys, +:** turn on Sign in with Apple, choose `be.zias.smog`, Register, and download the `.p8` file. You can download it only once ([Apple's steps](https://developer.apple.com/help/account/capabilities/create-a-sign-in-with-apple-private-key)).
 5. Put the Services ID in `APPLE_SERVICES_ID` and the Key ID (10 characters) in `APPLE_KEY_ID`, both in `web/wrangler.jsonc`. They are not secret.
