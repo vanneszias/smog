@@ -22,6 +22,7 @@ struct SignInView: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
           emailStep
+          Section { LegalLinks() }
         }
         if let failure {
           Text(failure).foregroundStyle(.red)
