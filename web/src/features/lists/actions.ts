@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "../../session";
-import { addFavorites, addToList, removeFavorite } from "./lists";
+import { addFavorites, addToList, isMine, removeFavorite } from "./lists";
 import { Slugs } from "./rules";
 
 // What more than one page can do.
@@ -22,5 +22,5 @@ export const dropFavorite = createServerFn({ method: "POST" })
 export const saveToList = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string(), slug: z.string() }))
   .handler(async ({ data: { id, slug } }) => {
-    await addToList(env.DB, (await requireUser()).id, id, slug);
+    await addToList(env.DB, isMine((await requireUser()).id), id, slug);
   });

@@ -24,6 +24,12 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - Favorites and lessons do not count for the 100 lists. Favorites have no 500 limit.
 - Copy from: `packages/features/lists/src/schema.ts`
 
+## Teaching
+- Only for teachers and admins, on the server too. The drawings can be someone else's work, so print their name.
+- Every teacher can read every lesson. Only the maker or an admin can change it. A lesson has no view link.
+- A drawing is a PNG or JPEG, at most 512 KB and 1200 pixels. We look at the file itself.
+- A PDF has at most 150 gestures and 15 MB of drawings.
+
 ## Sign-in
 - Code: 6 digits, valid 5 minutes, stored hashed with our secret. It works once, and stops after 3 wrong tries.
 - Per 10 minutes: 5 codes and 10 tries per email address, 60 codes and 60 tries per network.

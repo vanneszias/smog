@@ -16,6 +16,7 @@ import {
   type Mine,
 } from "../features/lists/buttons";
 import { getLists } from "../features/lists/lists";
+import { teachingTexts } from "../features/teaching/texts";
 import { getLocale } from "../locale";
 import { getUser } from "../session";
 import { texts, useTexts } from "../texts";
@@ -26,13 +27,19 @@ const loadGesture = createServerFn()
     const locale = await getLocale();
     const found = await getGesture(env.DB, slug, locale);
     if (!found) throw notFound();
-    return { ...found, locale, mine: await loadMine(found.gesture.slug) };
+    const user = await getUser();
+    return {
+      ...found,
+      locale,
+      mine: user && (await loadMine(user.id, found.gesture.slug)),
+      // Only teachers see the link. The page checks again.
+      notes:
+        user && user.role !== "user" ? teachingTexts[locale].notes : undefined,
+    };
   });
 
-async function loadMine(slug: string): Promise<Mine | undefined> {
-  const user = await getUser();
-  if (!user) return;
-  const { favorites, lists } = await getLists(env.DB, user.id);
+async function loadMine(userId: string, slug: string): Promise<Mine> {
+  const { favorites, lists } = await getLists(env.DB, userId);
   return {
     isFavorite: favorites.includes(slug),
     lists: lists
@@ -65,7 +72,7 @@ export const Route = createFileRoute("/gestures/$slug")({
 });
 
 function GesturePage() {
-  const { gesture, categories, mine } = Route.useLoaderData();
+  const { gesture, categories, mine, notes } = Route.useLoaderData();
   const { slug, name, description, keywords, playbackId } = gesture;
   const t = useTexts();
   return (
@@ -101,6 +108,13 @@ function GesturePage() {
       )}
       <FavoriteButton slug={slug} mine={mine} />
       {mine && <AddToList slug={slug} mine={mine} />}
+      {notes && (
+        <p>
+          <Link to="/gestures/$slug/notes" params={{ slug }}>
+            {notes}
+          </Link>
+        </p>
+      )}
       <Share name={name} />
       <details>
         <summary>{t.qr}</summary>

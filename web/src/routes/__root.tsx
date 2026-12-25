@@ -8,13 +8,17 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 import { useJoinGuestFavorites } from "../features/lists/guest-favorites";
+import { teachingTexts } from "../features/teaching/texts";
 import { getLocale } from "../locale";
 import { getUser } from "../session";
 import { texts, useTexts } from "../texts";
 
 const loadVisitor = createServerFn().handler(async () => {
   const [locale, user] = await Promise.all([getLocale(), getUser()]);
-  return { locale, role: user?.role };
+  const role = user?.role;
+  const isTeacher = role === "teacher" || role === "admin";
+  // The text comes along, so other visitors do not load the texts for teachers.
+  return { locale, role, lessons: isTeacher && teachingTexts[locale].lessons };
 });
 
 export const Route = createRootRoute({
@@ -48,7 +52,7 @@ function Document({ children }: { children: ReactNode }) {
 }
 
 function Header() {
-  const { role } = Route.useLoaderData();
+  const { role, lessons } = Route.useLoaderData();
   const isSignedIn = Boolean(role);
   const t = useTexts();
   useJoinGuestFavorites(isSignedIn);
@@ -65,6 +69,16 @@ function Header() {
           <li>
             <Link to="/my-lists">{t.myLists}</Link>
           </li>
+          {lessons && (
+            <li>
+              <Link to="/lessons">{lessons}</Link>
+            </li>
+          )}
+          {role === "admin" && (
+            <li>
+              <Link to="/admin">Admin</Link>
+            </li>
+          )}
           <li>
             {isSignedIn ? (
               <Link to="/account">{t.account}</Link>

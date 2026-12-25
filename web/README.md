@@ -11,7 +11,7 @@ The site and the server, in one Cloudflare Worker.
 | API for the apps | Hono, with OpenAPI from the code |
 | Database | D1 with Drizzle. Search is plain TypeScript. |
 | Sign-in | Better Auth: emailed code, Google, Apple |
-| Files | R2, for logos and drawings |
+| Files | R2, for drawings and, later, logos |
 | Guest favorites from the old app | KV, until claims stop |
 | Video | Mux |
 | Payments | Mollie, with plain `fetch` |
@@ -34,6 +34,14 @@ bun run dev             # the site on http://localhost:5173
 ```
 
 Sign in with any address, like `me@example.com`. No email goes out: the code is in the terminal of `bun run dev`.
+
+Make yourself an admin, after you signed in once:
+
+```bash
+bunx wrangler d1 execute smog-web --local --config wrangler.jsonc --command "UPDATE user SET role = 'admin' WHERE email = 'me@example.com'"
+```
+
+On staging, use `smog-web-staging --env staging --remote`. After that, admins give others a role on `/admin/users`.
 
 Before you push:
 
@@ -59,6 +67,15 @@ A new Worker needs its own secret, once. Changing it signs everyone out. This ne
 ```bash
 openssl rand -base64 32 | bunx wrangler secret put AUTH_SECRET --config wrangler.jsonc --env staging
 ```
+
+To add videos, an admin needs a Mux token with read and write for Mux Video. Same command, twice:
+
+```bash
+bunx wrangler secret put MUX_TOKEN_ID --config wrangler.jsonc --env staging
+bunx wrangler secret put MUX_TOKEN_SECRET --config wrangler.jsonc --env staging
+```
+
+Without it everything works, except adding a video.
 
 ## Folders
 
@@ -86,6 +103,9 @@ web/src/
 - When a rule says no, throw `Refused`. The API and the pages turn its code into an answer.
 - All email goes through one `sendEmail()`.
 - The rules are in [rules](../docs/rules.md) and [money](../docs/money.md). Tables are in [schema](../docs/schema.sql).
+
+- Notes, drawings and lessons are private. Check for a teacher in every function that reads or writes them.
+- We never delete a video at Mux. The old app and staging use the same ones.
 
 ## Timers
 

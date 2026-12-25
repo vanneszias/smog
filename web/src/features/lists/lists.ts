@@ -12,6 +12,7 @@ import { type ListChanges, maxGestures, maxLists, type NewList } from "./rules";
 
 export type List = {
   id: string;
+  ownerId: string;
   name: string;
   notes: string;
   gestures: string[]; // slugs of published gestures, in order
@@ -26,13 +27,14 @@ function prepare(db: D1Database, statement: SQL) {
 }
 
 /** A list this person made. Never the favorites, a lesson or someone else's list. */
-const isMine = (userId: string) =>
+export const isMine = (userId: string) =>
   sql`(list.owner_id = ${userId} AND list.is_favorites = 0 AND list.for_teachers = 0)`;
 
-const readLists = (db: D1Database, where: SQL | undefined) =>
+export const readLists = (db: D1Database, where: SQL | undefined) =>
   drizzle(db)
     .select({
       id: list.id,
+      ownerId: list.ownerId,
       name: list.name,
       notes: list.notes,
       isFavorites: list.isFavorites,
@@ -66,12 +68,13 @@ export async function getLists(
   };
 }
 
+/** `access` says which lists this person may use, like `isMine`. */
 export async function getList(
   db: D1Database,
-  userId: string,
+  access: SQL,
   id: string,
 ): Promise<List> {
-  const [found] = await readLists(db, and(isMine(userId), eq(list.id, id)));
+  const [found] = await readLists(db, and(access, eq(list.id, id)));
   if (!found) throw new Refused("not_found");
   return found;
 }
@@ -85,7 +88,10 @@ export async function getSharedList(
   db: D1Database,
   token: string,
 ): Promise<Pick<List, "name" | "notes" | "gestures">> {
-  const [found] = await readLists(db, eq(list.shareToken, token));
+  const [found] = await readLists(
+    db,
+    and(eq(list.shareToken, token), eq(list.forTeachers, 0)),
+  );
   if (!found) throw new Refused("not_found");
   const { name, notes, gestures } = found; // never who made it
   return { name, notes, gestures };
@@ -163,13 +169,13 @@ export async function createList(
     SELECT ${id}, ${userId}, ${name}, ${notes}, ${Date.now()}
     WHERE (SELECT count(*) FROM list WHERE ${isMine(userId)}) < ${maxLists}`);
   if (!meta.changes) throw new Refused("too_many_lists");
-  return getList(db, userId, id);
+  return getList(db, isMine(userId), id);
 }
 
 /** `gestures` is the new order. It must hold the gestures the person sees now. */
 export async function updateList(
   db: D1Database,
-  userId: string,
+  access: SQL,
   id: string,
   { name, notes, gestures }: z.infer<typeof ListChanges>,
 ): Promise<List> {
@@ -177,7 +183,7 @@ export async function updateList(
   const shown = sql`
     FROM list_item JOIN gesture ON gesture.id = list_item.gesture_id
     WHERE list_item.list_id = ${id} AND gesture.published = 1`;
-  const canChange = sql`EXISTS (SELECT 1 FROM list WHERE list.id = ${id} AND ${isMine(userId)})
+  const canChange = sql`EXISTS (SELECT 1 FROM list WHERE list.id = ${id} AND ${access})
     AND (${order} IS NULL OR (
       SELECT count(*) = json_array_length(${order})
         AND total(slug IN (SELECT value FROM json_each(${order}))) = json_array_length(${order})
@@ -208,15 +214,15 @@ export async function updateList(
         AND list_item.gesture_id = shown.gesture_id AND ${canChange}`,
     ),
   ]);
-  const updated = await getList(db, userId, id);
+  const updated = await getList(db, access, id);
   if (!changed?.meta.changes) throw new Refused("list_changed");
   return updated;
 }
 
-export async function deleteList(db: D1Database, userId: string, id: string) {
+export async function deleteList(db: D1Database, access: SQL, id: string) {
   const { meta } = await drizzle(db)
     .delete(list)
-    .where(and(eq(list.id, id), isMine(userId)));
+    .where(and(eq(list.id, id), access));
   if (!meta.changes) throw new Refused("not_found");
 }
 
@@ -227,7 +233,7 @@ const touch = (id: string) =>
 /** Adds a gesture at the end. */
 export async function addToList(
   db: D1Database,
-  userId: string,
+  access: SQL,
   id: string,
   slug: string,
 ): Promise<List> {
@@ -239,13 +245,13 @@ export async function addToList(
       SELECT list.id, gesture.id,
         (SELECT coalesce(max(position), 0) + 1 FROM list_item WHERE list_id = list.id)
       FROM list JOIN gesture ON gesture.slug = ${slug} AND gesture.published = 1
-      WHERE list.id = ${id} AND ${isMine(userId)}
+      WHERE list.id = ${id} AND ${access}
         AND (SELECT count(*) FROM list_item WHERE list_id = list.id) < ${maxGestures}
       ON CONFLICT DO NOTHING`,
     ),
     prepare(db, touch(id)),
   ]);
-  const updated = await getList(db, userId, id);
+  const updated = await getList(db, access, id);
   if (!updated.gestures.includes(slug)) {
     const known = await drizzle(db)
       .select({ id: gesture.id })
@@ -258,7 +264,7 @@ export async function addToList(
 
 export async function removeFromList(
   db: D1Database,
-  userId: string,
+  access: SQL,
   id: string,
   slug: string,
 ): Promise<List> {
@@ -267,12 +273,12 @@ export async function removeFromList(
       db,
       sql`
       DELETE FROM list_item
-      WHERE list_id = (SELECT id FROM list WHERE list.id = ${id} AND ${isMine(userId)})
+      WHERE list_id = (SELECT id FROM list WHERE list.id = ${id} AND ${access})
         AND gesture_id = (SELECT id FROM gesture WHERE slug = ${slug})`,
     ),
     prepare(db, touch(id)),
   ]);
-  return getList(db, userId, id);
+  return getList(db, access, id);
 }
 
 /** Makes a view link, or keeps the one there is. */
@@ -286,7 +292,7 @@ export async function shareList(
     .update(list)
     .set({ shareToken: sql`coalesce(share_token, ${token})` })
     .where(and(eq(list.id, id), isMine(userId)));
-  return getList(db, userId, id);
+  return getList(db, isMine(userId), id);
 }
 
 /** The old link stops working at once. */
@@ -299,5 +305,5 @@ export async function stopSharing(
     .update(list)
     .set({ shareToken: null })
     .where(and(eq(list.id, id), isMine(userId)));
-  return getList(db, userId, id);
+  return getList(db, isMine(userId), id);
 }

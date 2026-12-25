@@ -14,11 +14,23 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as LanguageRouteImport } from './routes/language'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminLogRouteImport } from './routes/admin.log'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as GesturesSlugRouteImport } from './routes/gestures.$slug'
+import { Route as LessonsIndexRouteImport } from './routes/lessons.index'
+import { Route as LessonsIdRouteImport } from './routes/lessons.$id'
 import { Route as ListsTokenRouteImport } from './routes/lists.$token'
 import { Route as MyListsIndexRouteImport } from './routes/my-lists.index'
 import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
+import { Route as AdminGesturesIndexRouteImport } from './routes/admin.gestures.index'
+import { Route as AdminGesturesIdRouteImport } from './routes/admin.gestures.$id'
+import { Route as AdminGesturesNewRouteImport } from './routes/admin.gestures.new'
+import { Route as GesturesSlugNotesRouteImport } from './routes/gestures.$slug_.notes'
 import { Route as GesturesSlugQrDotsvgRouteImport } from './routes/gestures.$slug_.qr[.]svg'
+import { Route as LessonsIdPdfRouteImport } from './routes/lessons.$id_.pdf'
+import { Route as GesturesSlugDrawingsPlaceRouteImport } from './routes/gestures.$slug_.drawings.$place'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,9 +57,39 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
+  id: '/admin/categories',
+  path: '/admin/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLogRoute = AdminLogRouteImport.update({
+  id: '/admin/log',
+  path: '/admin/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GesturesSlugRoute = GesturesSlugRouteImport.update({
   id: '/gestures/$slug',
   path: '/gestures/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LessonsIndexRoute = LessonsIndexRouteImport.update({
+  id: '/lessons/',
+  path: '/lessons/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LessonsIdRoute = LessonsIdRouteImport.update({
+  id: '/lessons/$id',
+  path: '/lessons/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsTokenRoute = ListsTokenRouteImport.update({
@@ -65,11 +107,42 @@ const MyListsIdRoute = MyListsIdRouteImport.update({
   path: '/my-lists/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminGesturesIndexRoute = AdminGesturesIndexRouteImport.update({
+  id: '/admin/gestures/',
+  path: '/admin/gestures/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGesturesIdRoute = AdminGesturesIdRouteImport.update({
+  id: '/admin/gestures/$id',
+  path: '/admin/gestures/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGesturesNewRoute = AdminGesturesNewRouteImport.update({
+  id: '/admin/gestures/new',
+  path: '/admin/gestures/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GesturesSlugNotesRoute = GesturesSlugNotesRouteImport.update({
+  id: '/gestures/$slug_/notes',
+  path: '/gestures/$slug/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GesturesSlugQrDotsvgRoute = GesturesSlugQrDotsvgRouteImport.update({
   id: '/gestures/$slug_/qr.svg',
   path: '/gestures/$slug/qr.svg',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LessonsIdPdfRoute = LessonsIdPdfRouteImport.update({
+  id: '/lessons/$id_/pdf',
+  path: '/lessons/$id/pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GesturesSlugDrawingsPlaceRoute =
+  GesturesSlugDrawingsPlaceRouteImport.update({
+    id: '/gestures/$slug_/drawings/$place',
+    path: '/gestures/$slug/drawings/$place',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -77,11 +150,23 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/lessons/': typeof LessonsIndexRoute
   '/my-lists/': typeof MyListsIndexRoute
+  '/admin/gestures/$id': typeof AdminGesturesIdRoute
+  '/admin/gestures/new': typeof AdminGesturesNewRoute
+  '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
+  '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/admin/gestures/': typeof AdminGesturesIndexRoute
+  '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -89,11 +174,23 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/admin': typeof AdminIndexRoute
+  '/lessons': typeof LessonsIndexRoute
   '/my-lists': typeof MyListsIndexRoute
+  '/admin/gestures/$id': typeof AdminGesturesIdRoute
+  '/admin/gestures/new': typeof AdminGesturesNewRoute
+  '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
+  '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/admin/gestures': typeof AdminGesturesIndexRoute
+  '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -102,11 +199,23 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
+  '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/lessons/': typeof LessonsIndexRoute
   '/my-lists/': typeof MyListsIndexRoute
+  '/admin/gestures/$id': typeof AdminGesturesIdRoute
+  '/admin/gestures/new': typeof AdminGesturesNewRoute
+  '/gestures/$slug_/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug_/qr.svg': typeof GesturesSlugQrDotsvgRoute
+  '/lessons/$id_/pdf': typeof LessonsIdPdfRoute
+  '/admin/gestures/': typeof AdminGesturesIndexRoute
+  '/gestures/$slug_/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,11 +225,23 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/admin/categories'
+    | '/admin/log'
+    | '/admin/users'
     | '/gestures/$slug'
+    | '/lessons/$id'
     | '/lists/$token'
     | '/my-lists/$id'
+    | '/admin/'
+    | '/lessons/'
     | '/my-lists/'
+    | '/admin/gestures/$id'
+    | '/admin/gestures/new'
+    | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
+    | '/lessons/$id/pdf'
+    | '/admin/gestures/'
+    | '/gestures/$slug/drawings/$place'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,11 +249,23 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/admin/categories'
+    | '/admin/log'
+    | '/admin/users'
     | '/gestures/$slug'
+    | '/lessons/$id'
     | '/lists/$token'
     | '/my-lists/$id'
+    | '/admin'
+    | '/lessons'
     | '/my-lists'
+    | '/admin/gestures/$id'
+    | '/admin/gestures/new'
+    | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
+    | '/lessons/$id/pdf'
+    | '/admin/gestures'
+    | '/gestures/$slug/drawings/$place'
   id:
     | '__root__'
     | '/'
@@ -140,11 +273,23 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/admin/categories'
+    | '/admin/log'
+    | '/admin/users'
     | '/gestures/$slug'
+    | '/lessons/$id'
     | '/lists/$token'
     | '/my-lists/$id'
+    | '/admin/'
+    | '/lessons/'
     | '/my-lists/'
+    | '/admin/gestures/$id'
+    | '/admin/gestures/new'
+    | '/gestures/$slug_/notes'
     | '/gestures/$slug_/qr.svg'
+    | '/lessons/$id_/pdf'
+    | '/admin/gestures/'
+    | '/gestures/$slug_/drawings/$place'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -153,11 +298,23 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   LanguageRoute: typeof LanguageRoute
   SignInRoute: typeof SignInRoute
+  AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminLogRoute: typeof AdminLogRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   GesturesSlugRoute: typeof GesturesSlugRoute
+  LessonsIdRoute: typeof LessonsIdRoute
   ListsTokenRoute: typeof ListsTokenRoute
   MyListsIdRoute: typeof MyListsIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  LessonsIndexRoute: typeof LessonsIndexRoute
   MyListsIndexRoute: typeof MyListsIndexRoute
+  AdminGesturesIdRoute: typeof AdminGesturesIdRoute
+  AdminGesturesNewRoute: typeof AdminGesturesNewRoute
+  GesturesSlugNotesRoute: typeof GesturesSlugNotesRoute
   GesturesSlugQrDotsvgRoute: typeof GesturesSlugQrDotsvgRoute
+  LessonsIdPdfRoute: typeof LessonsIdPdfRoute
+  AdminGesturesIndexRoute: typeof AdminGesturesIndexRoute
+  GesturesSlugDrawingsPlaceRoute: typeof GesturesSlugDrawingsPlaceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -197,11 +354,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/categories': {
+      id: '/admin/categories'
+      path: '/admin/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/log': {
+      id: '/admin/log'
+      path: '/admin/log'
+      fullPath: '/admin/log'
+      preLoaderRoute: typeof AdminLogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug': {
       id: '/gestures/$slug'
       path: '/gestures/$slug'
       fullPath: '/gestures/$slug'
       preLoaderRoute: typeof GesturesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lessons/': {
+      id: '/lessons/'
+      path: '/lessons'
+      fullPath: '/lessons/'
+      preLoaderRoute: typeof LessonsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lessons/$id': {
+      id: '/lessons/$id'
+      path: '/lessons/$id'
+      fullPath: '/lessons/$id'
+      preLoaderRoute: typeof LessonsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists/$token': {
@@ -225,11 +424,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyListsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/gestures/': {
+      id: '/admin/gestures/'
+      path: '/admin/gestures'
+      fullPath: '/admin/gestures/'
+      preLoaderRoute: typeof AdminGesturesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/gestures/$id': {
+      id: '/admin/gestures/$id'
+      path: '/admin/gestures/$id'
+      fullPath: '/admin/gestures/$id'
+      preLoaderRoute: typeof AdminGesturesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/gestures/new': {
+      id: '/admin/gestures/new'
+      path: '/admin/gestures/new'
+      fullPath: '/admin/gestures/new'
+      preLoaderRoute: typeof AdminGesturesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestures/$slug_/notes': {
+      id: '/gestures/$slug_/notes'
+      path: '/gestures/$slug/notes'
+      fullPath: '/gestures/$slug/notes'
+      preLoaderRoute: typeof GesturesSlugNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug_/qr.svg': {
       id: '/gestures/$slug_/qr.svg'
       path: '/gestures/$slug/qr.svg'
       fullPath: '/gestures/$slug/qr.svg'
       preLoaderRoute: typeof GesturesSlugQrDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lessons/$id_/pdf': {
+      id: '/lessons/$id_/pdf'
+      path: '/lessons/$id/pdf'
+      fullPath: '/lessons/$id/pdf'
+      preLoaderRoute: typeof LessonsIdPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestures/$slug_/drawings/$place': {
+      id: '/gestures/$slug_/drawings/$place'
+      path: '/gestures/$slug/drawings/$place'
+      fullPath: '/gestures/$slug/drawings/$place'
+      preLoaderRoute: typeof GesturesSlugDrawingsPlaceRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -241,11 +482,23 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   LanguageRoute: LanguageRoute,
   SignInRoute: SignInRoute,
+  AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminLogRoute: AdminLogRoute,
+  AdminUsersRoute: AdminUsersRoute,
   GesturesSlugRoute: GesturesSlugRoute,
+  LessonsIdRoute: LessonsIdRoute,
   ListsTokenRoute: ListsTokenRoute,
   MyListsIdRoute: MyListsIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  LessonsIndexRoute: LessonsIndexRoute,
   MyListsIndexRoute: MyListsIndexRoute,
+  AdminGesturesIdRoute: AdminGesturesIdRoute,
+  AdminGesturesNewRoute: AdminGesturesNewRoute,
+  GesturesSlugNotesRoute: GesturesSlugNotesRoute,
   GesturesSlugQrDotsvgRoute: GesturesSlugQrDotsvgRoute,
+  LessonsIdPdfRoute: LessonsIdPdfRoute,
+  AdminGesturesIndexRoute: AdminGesturesIndexRoute,
+  GesturesSlugDrawingsPlaceRoute: GesturesSlugDrawingsPlaceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

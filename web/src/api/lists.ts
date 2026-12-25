@@ -7,6 +7,7 @@ import {
   deleteList,
   getLists,
   getSharedList,
+  isMine,
   type List as MyList,
   removeFavorite,
   removeFromList,
@@ -163,7 +164,7 @@ api.openapi(
   async (c) => {
     const list = await updateList(
       c.env.DB,
-      c.var.user.id,
+      isMine(c.var.user.id),
       c.req.valid("param").id,
       c.req.valid("json"),
     );
@@ -185,7 +186,7 @@ api.openapi(
     },
   }),
   async (c) => {
-    await deleteList(c.env.DB, c.var.user.id, c.req.valid("param").id);
+    await deleteList(c.env.DB, isMine(c.var.user.id), c.req.valid("param").id);
     return c.body(null, 204);
   },
 );
@@ -206,7 +207,7 @@ api.openapi(
   }),
   async (c) => {
     const { id, slug } = c.req.valid("param");
-    const list = await addToList(c.env.DB, c.var.user.id, id, slug);
+    const list = await addToList(c.env.DB, isMine(c.var.user.id), id, slug);
     return c.json(toList(c, list), 200);
   },
 );
@@ -226,7 +227,12 @@ api.openapi(
   }),
   async (c) => {
     const { id, slug } = c.req.valid("param");
-    const list = await removeFromList(c.env.DB, c.var.user.id, id, slug);
+    const list = await removeFromList(
+      c.env.DB,
+      isMine(c.var.user.id),
+      id,
+      slug,
+    );
     return c.json(toList(c, list), 200);
   },
 );

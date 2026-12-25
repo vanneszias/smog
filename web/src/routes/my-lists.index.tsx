@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { createList, getLists } from "../features/lists/lists";
-import { maxName, maxNotes, NewList } from "../features/lists/rules";
+import { NameAndNotes } from "../features/lists/name-and-notes";
+import { NewList } from "../features/lists/rules";
 import { getUser, requireUser } from "../session";
 import { pageTitle, useTexts } from "../texts";
 import { useAction } from "../use-action";
@@ -62,14 +63,7 @@ function MyLists() {
           });
         }}
       >
-        <p>
-          <label htmlFor="name">{t.name}</label>{" "}
-          <input id="name" name="name" maxLength={maxName} required />
-        </p>
-        <p>
-          <label htmlFor="notes">{t.notes}</label>{" "}
-          <textarea id="notes" name="notes" maxLength={maxNotes} />
-        </p>
+        <NameAndNotes />
         <button type="submit">{t.createList}</button>
       </form>
       <p role="alert">{message}</p>

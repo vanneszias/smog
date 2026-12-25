@@ -253,6 +253,49 @@
           "name",
           "gestures"
         ]
+      },
+      "Lessons": {
+        "type": "object",
+        "properties": {
+          "lessons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "gestures": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Slugs, in order"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "gestures",
+                "updatedAt"
+              ]
+            },
+            "description": "Newest change first"
+          }
+        },
+        "required": [
+          "lessons"
+        ]
       }
     },
     "parameters": {}
@@ -1320,6 +1363,49 @@
           },
           "404": {
             "description": "No such list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getLessons",
+        "description": "Only for teachers and admins. Look at `role`.",
+        "responses": {
+          "200": {
+            "description": "The lessons of every teacher",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lessons"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not_allowed: not a teacher",
             "content": {
               "application/json": {
                 "schema": {
