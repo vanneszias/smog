@@ -12,7 +12,7 @@ It ships with the default system look. The rebrand comes last.
 | [api/](api/README.md) | What the apps and the server agree on. |
 | [ios/](ios/README.md) | One SwiftUI app for iPhone, iPad and Mac. |
 | [android/](android/README.md) | One Compose app for phone, tablet and ChromeBook. |
-| [docs/](docs/) | [Features](docs/features.md), [rules](docs/rules.md), [money](docs/money.md), [moving data](docs/moving.md), [decisions](docs/decisions.md), [schema](docs/schema.sql) |
+| [docs/](docs/) | [Features](docs/features.md), [rules](docs/rules.md), [money](docs/money.md), [moving data](docs/moving.md), [go live](docs/go-live.md), [decisions](docs/decisions.md), [schema](docs/schema.sql) |
 
 Each folder builds alone. The old code is in git under the tag `old-app`. This branch starts empty.
 
@@ -68,7 +68,7 @@ Done when: a test payment goes from checkout to live to ended, and late, double 
 
 ### 6. Move and launch
 
-Import the old data, run a beta, switch over. See [moving](docs/moving.md).
+Import the old data, run a beta, switch over. See [moving](docs/moving.md) and [go live](docs/go-live.md).
 
 Done when: the new apps are in both stores, and old links and QR codes work.
 
