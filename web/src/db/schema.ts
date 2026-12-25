@@ -244,12 +244,17 @@ export const payment = sqliteTable(
     invoiceEmail: text("invoice_email"),
     vatNumber: text("vat_number"),
     locale: text({ enum: locales }).notNull(),
-    refundCents: integer("refund_cents").notNull().default(0), // how much to give back
+    owedCents: integer("owed_cents").notNull().default(0), // must go back, not done yet
+    chargedBackCents: integer("charged_back_cents").notNull().default(0), // the bank did it
+    // What is left for an admin to give back. Can be more than the price, when someone paid twice.
+    refundCents: integer("refund_cents")
+      .notNull()
+      .generatedAlwaysAs(sql`max(0, owed_cents - charged_back_cents)`),
     createdAt: integer("created_at").notNull(), // epoch ms
     paidAt: integer("paid_at"),
     // An admin did it by hand; who is in the log. Is it the same as paid_at? Then Mollie got nothing yet.
     markedPaidAt: integer("marked_paid_at"),
-    chargedBackAt: integer("charged_back_at"), // admins were told
+    chargedBackAt: integer("charged_back_at"), // admins were told. Empty again when the bank reversed it
   },
   (t) => [
     index("payment_status").on(t.status, t.createdAt),
@@ -259,7 +264,7 @@ export const payment = sqliteTable(
     ),
     check("payment_amount", sql`amount_cents > 0`),
     check("payment_locale", sql`locale IN ('nl','en','fr')`),
-    check("payment_refund", sql`refund_cents BETWEEN 0 AND amount_cents`),
+    check("payment_refund", sql`owed_cents >= 0 AND charged_back_cents >= 0`),
     check(
       "payment_refund_needed",
       sql`status <> 'refund_needed' OR refund_cents > 0`,

@@ -7,7 +7,7 @@ import { listGestures } from "../gestures/gestures";
 import { checkLimits, networkOf } from "../limits";
 import { Refused } from "../refused";
 import { getPayment } from "./find";
-import { saveLogo } from "./logo";
+import { pickedLogo, saveLogo } from "./logo";
 import { canPay, createMolliePayment } from "./mollie";
 import { pricePerGesture, readVatNumber, SponsorInput } from "./rules";
 import { dropPayment } from "./settle";
@@ -51,10 +51,7 @@ export function readSponsorForm(form: FormData) {
       : undefined,
   });
   if (!input.success) throw new Refused("bad_form");
-  const file = form.get("logo");
-  // An empty file field still sends a file, without a name and without bytes.
-  const logo = file instanceof File && file.size > 0 ? file : undefined;
-  return { input: input.data, logo };
+  return { input: input.data, logo: pickedLogo(form) };
 }
 
 export const isTaken = (error: unknown) =>

@@ -97,6 +97,7 @@ export const mailPaymentTaken = (db: D1Database, id: string) =>
     // Old imported gestures of one payment can end on other days.
     const byDate = Map.groupBy(renewed, (row) => row.sponsorship.startsAt);
     const needsRefund = payment.status === "refund_needed";
+    if (!going.length && !needsRefund) return; // the money is back already
     await send(payment.email, locale, t.receivedSubject, [
       t.hello(payment.name),
       toCheck.length > 0 && t.received(names(toCheck)),
@@ -188,10 +189,11 @@ export const mailChargeback = (db: D1Database, id: string) =>
     sendAdmins(db, async (locale) => {
       const t = emailTexts[locale];
       const { payment, rows } = await paymentRows(db, id, locale);
+      const money = formatMoney(payment.chargedBackCents, locale);
       return [
         t.chargebackSubject(payment.name),
         [
-          t.chargeback(payment.name, names(rows)),
+          t.chargeback(payment.name, names(rows), money),
           adminUrl(),
           ...contactLines(payment, locale),
         ],

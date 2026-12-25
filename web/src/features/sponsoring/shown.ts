@@ -4,11 +4,13 @@ import { sponsorship } from "../../db/schema";
 
 export type Sponsor = { name: string; logoUrl?: string };
 
-/** What everyone may see: checked by an admin, and in its own year. */
+/**
+ * What everyone may see: checked by an admin, and in its own year. A paid renewal is
+ * dated right after the year before it, so it shows before the job of 00:00 starts it.
+ */
 export const isShown = (now = Date.now()) =>
   and(
     eq(sponsorship.status, "approved"),
-    eq(sponsorship.slot, "current"),
     lte(sponsorship.startsAt, now),
     gt(sponsorship.endsAt, now),
   );

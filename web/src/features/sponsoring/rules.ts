@@ -4,6 +4,7 @@ import { Email } from "../account/rules";
 export const maxGestures = 10; // per payment
 export const maxSponsorName = 35;
 export const maxLogoBytes = 2 * 1024 * 1024;
+export const maxLogoSide = 2000; // pixels
 export const maxLine = 120;
 export const maxReason = 1000;
 

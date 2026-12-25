@@ -7,23 +7,38 @@ import { pricePerGesture, year } from "./rules";
 import { settle } from "./settle";
 import { sponsorTexts } from "./texts";
 
-/** What still runs of a payment and can go on. The link is for all of it. */
+/** What still runs of a payment. The link is for all of it. */
 const tables = `sponsorship AS mine
-  JOIN gesture ON gesture.id = mine.gesture_id AND gesture.published = 1
+  JOIN gesture ON gesture.id = mine.gesture_id
   JOIN payment AS paid ON paid.id = mine.payment_id
   LEFT JOIN sponsorship AS waiting ON waiting.gesture_id = gesture.id
-    AND waiting.slot = 'next' AND waiting.status = 'approved'`;
+    AND waiting.slot = 'next' AND waiting.status <> 'ended'
+  LEFT JOIN payment AS renewal ON renewal.id = waiting.payment_id`;
 const runs = `paid.id = ?1 AND mine.status = 'approved' AND mine.slot = 'current'
   AND mine.ends_at > ?2`;
-const canRenew = `${runs} AND waiting.id IS NULL`;
+// With an unpaid one that waits, the table refuses a second one.
+const canRenew = `${runs} AND gesture.published = 1
+  AND waiting.status IS NOT 'approved'`;
 
 type Running = {
   sponsorName: string;
   hasLogo: number;
   endsAt: number;
   gesture: string;
-  isRenewed: number;
+  published: number;
+  waitsFor: string | null; // the payment of its renewal
 };
+
+/** Someone started to renew and did not pay yet. Then they go on with that payment. */
+const findUnpaid = (db: D1Database, id: string) =>
+  db
+    .prepare(
+      `SELECT renewal.id, renewal.mollie_id AS mollieId, renewal.amount_cents AS amountCents
+      FROM ${tables} WHERE ${runs} AND waiting.status = 'unpaid'
+      ORDER BY renewal.created_at, renewal.id LIMIT 1`,
+    )
+    .bind(id, Date.now())
+    .first<{ id: string; mollieId: string | null; amountCents: number }>();
 
 /** What the page of a renew link shows. Too late? Then nothing. */
 export async function getRenewal(
@@ -33,38 +48,34 @@ export async function getRenewal(
   locale: Locale,
 ) {
   if (!isRenewKey(paymentId, key)) throw new Refused("not_found");
+  const unpaid = await findUnpaid(db, paymentId);
   const { results } = await db
     .prepare(
       `SELECT mine.display_name AS sponsorName, mine.logo IS NOT NULL AS hasLogo,
-        mine.ends_at AS endsAt, waiting.id IS NOT NULL AS isRenewed,
+        mine.ends_at AS endsAt, waiting.payment_id AS waitsFor, gesture.published,
         (SELECT name FROM gesture_text WHERE gesture_id = gesture.id
           AND locale IN (?3, 'nl') ORDER BY locale = 'nl' LIMIT 1) AS gesture
-      FROM ${tables} WHERE ${runs} ORDER BY gesture.slug`,
+      FROM ${tables} WHERE ${runs} AND (gesture.published = 1 OR waiting.id IS NOT NULL)
+      ORDER BY gesture.slug`,
     )
     .bind(paymentId, Date.now(), locale)
     .all<Running>();
   const [first] = results;
   if (!first) return null;
-  const gestures = results.filter((row) => !row.isRenewed);
-  const amountCents = gestures
+  const gestures = results.filter((row) =>
+    unpaid ? row.waitsFor === unpaid.id : !row.waitsFor,
+  );
+  const price = gestures
     .map((row) => pricePerGesture(Boolean(row.hasLogo)))
     .reduce((sum, cents) => sum + cents, 0);
+  const amountCents = unpaid?.amountCents ?? price;
   return { sponsorName: first.sponsorName, gestures, amountCents };
 }
 
-/** Someone went back from Mollie and tries again. Then they can go on with that payment. */
-async function continueRenewal(db: D1Database, id: string): Promise<string> {
-  const mollieId = await db
-    .prepare(
-      `SELECT mollie_id FROM payment
-      JOIN sponsorship AS waiting ON waiting.payment_id = payment.id
-      JOIN sponsorship AS mine ON mine.gesture_id = waiting.gesture_id
-      WHERE mine.payment_id = ?1 AND mine.status = 'approved' AND mine.slot = 'current'
-        AND waiting.slot = 'next' AND waiting.status = 'unpaid'
-      LIMIT 1`,
-    )
-    .bind(id)
-    .first<string>("mollie_id");
+async function continueRenewal(
+  db: D1Database,
+  mollieId: string | null,
+): Promise<string> {
   const mollie = mollieId && (await getMolliePayment(mollieId));
   if (!mollie) throw new Refused("renewal_waits");
   const checkoutUrl = mollie._links.checkout?.href;
@@ -82,6 +93,8 @@ export async function startRenewal(
 ): Promise<string> {
   if (!isRenewKey(id, key)) throw new Refused("not_found");
   if (!canPay()) throw new Refused("no_payments");
+  const unpaid = await findUnpaid(db, id);
+  if (unpaid) return continueRenewal(db, unpaid.mollieId);
   const paymentId = crypto.randomUUID();
   const now = Date.now();
   let payment: { amountCents: number; locale: Locale } | undefined;
@@ -116,8 +129,9 @@ export async function startRenewal(
     ]);
     payment = made?.results[0];
   } catch (error) {
-    if (isTaken(error)) return continueRenewal(db, id);
-    throw error;
+    if (!isTaken(error)) throw error;
+    const other = await findUnpaid(db, id); // two tabs at once
+    return continueRenewal(db, other?.mollieId ?? null);
   }
   if (!payment) throw new Refused("changed"); // it is over, or renewed already
   const description = sponsorTexts[payment.locale].renewalPayment;

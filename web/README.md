@@ -83,7 +83,7 @@ To take payments, the Worker needs a key from Mollie. Staging only takes one tha
 bunx wrangler secret put MOLLIE_API_KEY --config wrangler.jsonc --env staging
 ```
 
-Without it everything works, except sponsoring. Mollie cannot reach your own computer, so there a payment stays open until the job of every hour asks for it.
+Online, `SITE_URL` in `wrangler.jsonc` must be filled in too. Without one of them everything works, except sponsoring. Mollie cannot reach your own computer, so there a payment stays open until the job of every hour asks for it.
 
 ## Folders
 

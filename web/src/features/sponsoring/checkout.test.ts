@@ -192,6 +192,17 @@ test("without a key nothing can be paid, and staging only takes a test key", asy
   expect(await count("payment")).toBe(0);
 });
 
+test("online, nothing can be paid without the address of the site", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("DEV", false);
+  expect(canPay()).toBe(false); // an email would link to localhost
+  Object.assign(env, { SITE_URL: "https://smog.example" });
+  expect(canPay()).toBe(true);
+  Object.assign(env, { SITE_URL: "" });
+  vi.unstubAllEnvs();
+  expect(canPay()).toBe(true);
+});
+
 test("the page after paying says nothing about the person", async () => {
   const { id, mollieId } = await checkout(["aap"]);
   expect(await getResult(DB, id)).toEqual({ status: "open", isRenewal: false });

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { useRef } from "react";
 import { z } from "zod";
 import { openAdminPage } from "../features/admin/page";
 import { useAdminTexts } from "../features/admin/texts";
@@ -15,10 +16,10 @@ import {
   fixSponsorship,
   markPaid,
   markRefunded,
+  readFixForm,
   reject,
   stop,
 } from "../features/sponsoring/review";
-import { Reason, SponsorName } from "../features/sponsoring/rules";
 import { getLocale } from "../locale";
 import { requireAdmin } from "../session";
 import { useAction } from "../use-action";
@@ -42,7 +43,7 @@ const doApprove = createServerFn({ method: "POST" })
   });
 
 const doReject = createServerFn({ method: "POST" })
-  .validator(z.object({ id: z.string(), reason: Reason }))
+  .validator(z.object({ id: z.string(), reason: z.string() }))
   .handler(async ({ data: { id, reason } }) => {
     await reject(env.DB, (await requireAdmin()).id, id, reason);
   });
@@ -53,26 +54,12 @@ const doStop = createServerFn({ method: "POST" })
     await stop(env.DB, (await requireAdmin()).id, id);
   });
 
-const Fix = z
-  .instanceof(FormData)
-  .transform((form): unknown => Object.fromEntries(form))
-  .pipe(
-    z.object({
-      id: z.string(),
-      name: SponsorName,
-      logo: z.instanceof(File).optional(),
-      dropLogo: z.string().optional(),
-    }),
-  );
-
 const doFix = createServerFn({ method: "POST" })
-  .validator(Fix)
-  .handler(async ({ data: { id, name, logo, dropLogo } }) => {
-    await fixSponsorship(env, (await requireAdmin()).id, id, {
-      name,
-      file: logo?.size ? logo : undefined, // an empty field sends an empty file
-      dropLogo: Boolean(dropLogo),
-    });
+  .validator(z.instanceof(FormData))
+  .handler(async ({ data: form }) => {
+    const { id: adminId } = await requireAdmin();
+    const id = String(form.get("id"));
+    await fixSponsorship(env, adminId, id, readFixForm(form));
   });
 
 const doMarkPaid = createServerFn({ method: "POST" })
@@ -99,7 +86,18 @@ function Sponsorships() {
   const { groups, locale } = Route.useLoaderData();
   const a = useAdminTexts();
   const s = useSponsorAdminTexts();
-  const { run, message } = useAction();
+  const action = useAction();
+  const status = useRef<HTMLParagraphElement>(null);
+  const isBusy = useRef(false);
+
+  // The button often goes away, so the focus moves to the message. Then you see it too.
+  const run = async (change: () => Promise<unknown>, done: string) => {
+    if (isBusy.current) return; // a double click
+    isBusy.current = true;
+    await action.run(change, done);
+    isBusy.current = false;
+    status.current?.focus();
+  };
 
   const actions: SponsorActions = {
     approve: (id) => run(() => doApprove({ data: id }), s.status.approved),
@@ -128,7 +126,9 @@ function Sponsorships() {
         <Link to="/admin">{a.admin}</Link>
       </p>
       <h1>{a.sponsorships}</h1>
-      <p role="status">{message}</p>
+      <p role="status" ref={status} tabIndex={-1}>
+        {action.message}
+      </p>
       {(["toCheck", "toRefund", "others"] as const).map((place) => (
         <section key={place} aria-labelledby={place}>
           <h2 id={place}>{s[place]}</h2>

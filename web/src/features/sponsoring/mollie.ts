@@ -12,6 +12,11 @@ function mollieKey() {
     logError("[mollie] Not used:", "staging only takes a key for testing");
     return;
   }
+  // Every payment sends emails, and those would link to nowhere.
+  if (key && !env.SITE_URL && !import.meta.env.DEV) {
+    logError("[mollie] Not used:", "SITE_URL is empty");
+    return;
+  }
   return key;
 }
 
@@ -94,8 +99,6 @@ export async function createMolliePayment(
   return { mollieId: created.id, checkoutUrl };
 }
 
-/** In euro cents. Another currency gives nothing. */
-export const centsOf = (amount: z.output<typeof Amount>) =>
-  amount.currency === "EUR"
-    ? Math.round(Number(amount.value) * 100)
-    : undefined;
+/** Without an amount it is 0. Look at the currency yourself. */
+export const centsOf = (amount?: z.output<typeof Amount> | null) =>
+  Math.round(Number(amount?.value ?? 0) * 100);

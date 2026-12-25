@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   // SITE_URL is the site in shared links. Empty means the address you use now.
-  // Fill it in before launch: a job that sends an email has no address of its own.
+  // Fill it in before launch: a job that sends an email has no address of its own, so without it sponsoring stays closed.
   "vars": {
     "NOINDEX": "false",
     "EMAIL_FROM": "info@smog.zias.be",

@@ -108,11 +108,13 @@ CREATE TABLE payment (
   invoice_email TEXT,
   vat_number TEXT,
   locale TEXT NOT NULL CHECK (locale IN ('nl','en','fr')),
-  refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents BETWEEN 0 AND amount_cents), -- how much to give back
+  owed_cents INTEGER NOT NULL DEFAULT 0 CHECK (owed_cents >= 0), -- must go back, not done yet
+  charged_back_cents INTEGER NOT NULL DEFAULT 0 CHECK (charged_back_cents >= 0), -- the bank did it
+  refund_cents INTEGER NOT NULL AS (max(0, owed_cents - charged_back_cents)), -- left for an admin to give back, can be more than the price
   created_at INTEGER NOT NULL,
   paid_at INTEGER,
   marked_paid_at INTEGER,                     -- an admin did it by hand; who is in the log. Same as paid_at = Mollie got nothing yet
-  charged_back_at INTEGER,                    -- admins were told
+  charged_back_at INTEGER,                    -- admins were told. Empty again when the bank reversed it
   CHECK (status <> 'refund_needed' OR refund_cents > 0),
   CHECK (status NOT IN ('paid','refund_needed','refunded') OR paid_at IS NOT NULL),
   CHECK ((invoice_name IS NULL) = (vat_number IS NULL)

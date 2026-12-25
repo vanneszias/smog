@@ -13,6 +13,7 @@ import {
   fixSponsorship,
   markPaid,
   markRefunded,
+  readFixForm,
   reject,
   stop,
 } from "./review";
@@ -82,18 +83,40 @@ test("visitors see a sponsor only after approval and in its year", async () => {
   now.mockReturnValue(ends_at - 1);
   expect(await isPublic()).toBe(true);
   now.mockRestore();
-  await DB.exec("UPDATE sponsorship SET slot = 'next'");
-  expect(await isPublic()).toBe(false);
 });
 
+/** A WebP with these parts: its name, how long it is, and its first bytes. */
+function webp(...parts: [string, number, number[]][]) {
+  const bytes = parts.flatMap(([name, size, start]) => [
+    ...new TextEncoder().encode(name),
+    ...[size, 0, 0, 0],
+    ...Object.assign(Array<number>(size).fill(0), start),
+  ]);
+  const view = new DataView(new ArrayBuffer(12 + bytes.length));
+  view.setUint32(0, 0x52494646);
+  view.setUint32(4, 4 + bytes.length, true);
+  view.setUint32(8, 0x57454250);
+  new Uint8Array(view.buffer).set(bytes, 12);
+  return view.buffer;
+}
+const low = (size: number) => [size & 255, size >> 8];
+const vp8 = (width: number, height: number): [string, number, number[]] => [
+  "VP8 ",
+  10,
+  [0, 0, 0, 0x9d, 0x01, 0x2a, ...low(width), ...low(height)],
+];
+const vp8l = (width: number, height: number): [string, number, number[]] => {
+  const bits = (width - 1) | ((height - 1) << 14);
+  const bytes = [0, 8, 16, 24].map((by) => (bits >>> by) & 255);
+  return ["VP8L", 6, [0x2f, ...bytes]];
+};
+const vp8x = (width: number, height: number): [string, number, number[]] => [
+  "VP8X",
+  10,
+  [0, 0, 0, 0, ...low(width - 1), 0, ...low(height - 1), 0],
+];
+
 test("a logo is a real PNG, JPEG or WebP up to 2 MiB, never an SVG", async () => {
-  const webp = new DataView(new ArrayBuffer(20));
-  webp.setUint32(0, 0x52494646);
-  webp.setUint32(4, 12, true);
-  webp.setUint32(8, 0x57454250);
-  expect(logoType(webp.buffer)).toBe("image/webp");
-  webp.setUint32(4, 13, true);
-  expect(logoType(webp.buffer)).toBeUndefined();
   expect(logoType(await png(maxLogoBytes).arrayBuffer())).toBe("image/png");
   expect(logoType(await png(maxLogoBytes + 1).arrayBuffer())).toBeUndefined();
   for (const text of [
@@ -104,6 +127,47 @@ test("a logo is a real PNG, JPEG or WebP up to 2 MiB, never an SVG", async () =>
     const bytes = new TextEncoder().encode(text.padEnd(60)).buffer;
     expect(logoType(bytes)).toBeUndefined();
   }
+});
+
+test("a logo is at most 2000 pixels wide and high", async () => {
+  const pngOf = async (width: number, height: number) => {
+    const bytes = await png().arrayBuffer();
+    new DataView(bytes).setUint32(16, width);
+    new DataView(bytes).setUint32(20, height);
+    return bytes;
+  };
+  const jpegOf = async (width: number, height: number) => {
+    const view = new DataView(new ArrayBuffer(23));
+    view.setUint32(0, 0xffd8ffc0);
+    view.setUint16(4, 17);
+    view.setUint16(7, height);
+    view.setUint16(9, width);
+    view.setUint16(21, 0xffd9);
+    return view.buffer;
+  };
+  const kinds = [
+    pngOf,
+    jpegOf,
+    async (w: number, h: number) => webp(vp8(w, h)),
+    async (w: number, h: number) => webp(vp8l(w, h)),
+    async (w: number, h: number) => webp(vp8x(w, h), vp8(w, h)),
+    async (w: number, h: number) => webp(vp8x(w, h), vp8(9, 9)),
+    async (w: number, h: number) => webp(vp8x(9, 9), vp8l(w, h)),
+  ];
+  for (const make of kinds) {
+    expect(logoType(await make(2000, 2000))).toMatch(/^image/);
+    expect(logoType(await make(2001, 1))).toBeUndefined();
+    expect(logoType(await make(1, 2001))).toBeUndefined();
+  }
+});
+
+test("a WebP needs a picture in it", () => {
+  expect(logoType(webp())).toBeUndefined();
+  expect(logoType(webp(vp8x(9, 9)))).toBeUndefined();
+  expect(logoType(webp(["VP8 ", 10, []]))).toBeUndefined();
+  const cut = webp(vp8(9, 9));
+  new DataView(cut).setUint32(16, 99, true); // says it is longer than the file
+  expect(logoType(cut)).toBeUndefined();
 });
 
 test("one click approves all gestures of a payment, once", async () => {
@@ -209,7 +273,7 @@ test("rejecting after a chargeback gives nothing back", async () => {
   ]);
   expect(await statesOf(id)).toEqual({ aap: "ended rejected" });
   expect(await paymentOf(id)).toMatchObject({
-    status: "paid",
+    status: "refunded",
     refund_cents: 0,
   });
 });
@@ -271,6 +335,24 @@ test("fixes the name and the logo of all gestures", async () => {
   ).all();
   expect(results).toEqual(Array(2).fill({ name: "Jan", logo: null }));
   expect(await actionsOn(id)).toHaveLength(3);
+});
+
+test("reads the form of an admin", async () => {
+  const form = new FormData();
+  form.set("name", " Jan ");
+  // What a browser sends for an empty file field comes here as text.
+  form.set("logo", "");
+  const read = { name: "Jan", file: undefined, dropLogo: false };
+  expect(readFixForm(form)).toEqual(read);
+  form.set("logo", new File([], ""));
+  expect(readFixForm(form)).toEqual(read);
+  form.set("logo", png());
+  form.set("dropLogo", "on");
+  const { file, dropLogo } = readFixForm(form);
+  expect([file?.size, dropLogo]).toEqual([45, true]);
+  form.set("name", "  ");
+  expect(() => readFixForm(form)).toThrow("bad_form");
+  await refuses(reject(DB, admin, "x", "  "), "bad_form");
 });
 
 test("an admin sees what to check first, then refunds", async () => {
