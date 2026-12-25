@@ -29,9 +29,9 @@ Favorites saved without an account join your account when you sign in.
 ## Web only
 
 **Teachers**
-- Private notes and drawings per gesture.
+- Private notes and drawings per gesture, with the name of who drew them.
 - A lesson is a list that every teacher can see. The apps show it as a list.
-- One PDF, with or without the notes.
+- One PDF, with or without the notes, for at most 150 gestures.
 
 **Sponsors**
 - Pick 1 to 10 gestures, add a name and a logo, pay with Mollie.

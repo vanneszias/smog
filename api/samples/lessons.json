@@ -1,0 +1,20 @@
+{
+  "lessons": [
+    {
+      "id": "lesson-1",
+      "name": "Les 1",
+      "notes": "Eten en drinken",
+      "gestures": [
+        "eten",
+        "drinken"
+      ],
+      "updatedAt": "2026-12-24T10:00:00.000Z"
+    },
+    {
+      "id": "lesson-2",
+      "name": "Les 2",
+      "gestures": [],
+      "updatedAt": "2026-12-23T10:00:00.000Z"
+    }
+  ]
+}

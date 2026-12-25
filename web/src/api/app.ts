@@ -10,6 +10,7 @@ import { Refused, type RefusedCode } from "../features/refused";
 import { locales } from "../locales";
 import { logError } from "../log";
 import accountApi from "./account";
+import lessonsApi from "./lessons";
 import listsApi from "./lists";
 import { ApiError, createApi, invalidRequest, json } from "./shared";
 
@@ -133,6 +134,7 @@ app.openapi(
 
 app.route("/", accountApi);
 app.route("/", listsApi);
+app.route("/", lessonsApi);
 
 app.notFound((c) =>
   c.json({ code: "not_found", message: "Page not found." }, 404),
