@@ -17,19 +17,25 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
+import { Route as AdminSponsorshipsRouteImport } from './routes/admin.sponsorships'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as GesturesSlugRouteImport } from './routes/gestures.$slug'
 import { Route as LessonsIndexRouteImport } from './routes/lessons.index'
 import { Route as LessonsIdRouteImport } from './routes/lessons.$id'
 import { Route as ListsTokenRouteImport } from './routes/lists.$token'
+import { Route as LogosIdRouteImport } from './routes/logos.$id'
 import { Route as MyListsIndexRouteImport } from './routes/my-lists.index'
 import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
+import { Route as SponsorIndexRouteImport } from './routes/sponsor.index'
+import { Route as SponsorRenewRouteImport } from './routes/sponsor.renew'
+import { Route as WebhooksMollieRouteImport } from './routes/webhooks.mollie'
 import { Route as AdminGesturesIndexRouteImport } from './routes/admin.gestures.index'
 import { Route as AdminGesturesIdRouteImport } from './routes/admin.gestures.$id'
 import { Route as AdminGesturesNewRouteImport } from './routes/admin.gestures.new'
 import { Route as GesturesSlugNotesRouteImport } from './routes/gestures.$slug_.notes'
 import { Route as GesturesSlugQrDotsvgRouteImport } from './routes/gestures.$slug_.qr[.]svg'
 import { Route as LessonsIdPdfRouteImport } from './routes/lessons.$id_.pdf'
+import { Route as SponsorResultIdRouteImport } from './routes/sponsor.result.$id'
 import { Route as GesturesSlugDrawingsPlaceRouteImport } from './routes/gestures.$slug_.drawings.$place'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +78,11 @@ const AdminLogRoute = AdminLogRouteImport.update({
   path: '/admin/log',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSponsorshipsRoute = AdminSponsorshipsRouteImport.update({
+  id: '/admin/sponsorships',
+  path: '/admin/sponsorships',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin/users',
   path: '/admin/users',
@@ -97,6 +108,11 @@ const ListsTokenRoute = ListsTokenRouteImport.update({
   path: '/lists/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogosIdRoute = LogosIdRouteImport.update({
+  id: '/logos/$id',
+  path: '/logos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MyListsIndexRoute = MyListsIndexRouteImport.update({
   id: '/my-lists/',
   path: '/my-lists/',
@@ -105,6 +121,21 @@ const MyListsIndexRoute = MyListsIndexRouteImport.update({
 const MyListsIdRoute = MyListsIdRouteImport.update({
   id: '/my-lists/$id',
   path: '/my-lists/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SponsorIndexRoute = SponsorIndexRouteImport.update({
+  id: '/sponsor/',
+  path: '/sponsor/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SponsorRenewRoute = SponsorRenewRouteImport.update({
+  id: '/sponsor/renew',
+  path: '/sponsor/renew',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebhooksMollieRoute = WebhooksMollieRouteImport.update({
+  id: '/webhooks/mollie',
+  path: '/webhooks/mollie',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminGesturesIndexRoute = AdminGesturesIndexRouteImport.update({
@@ -137,6 +168,11 @@ const LessonsIdPdfRoute = LessonsIdPdfRouteImport.update({
   path: '/lessons/$id/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SponsorResultIdRoute = SponsorResultIdRouteImport.update({
+  id: '/sponsor/result/$id',
+  path: '/sponsor/result/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GesturesSlugDrawingsPlaceRoute =
   GesturesSlugDrawingsPlaceRouteImport.update({
     id: '/gestures/$slug_/drawings/$place',
@@ -152,19 +188,25 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
+  '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sponsor/renew': typeof SponsorRenewRoute
+  '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
   '/lessons/': typeof LessonsIndexRoute
   '/my-lists/': typeof MyListsIndexRoute
+  '/sponsor/': typeof SponsorIndexRoute
   '/admin/gestures/$id': typeof AdminGesturesIdRoute
   '/admin/gestures/new': typeof AdminGesturesNewRoute
   '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures/': typeof AdminGesturesIndexRoute
   '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
@@ -176,19 +218,25 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
+  '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sponsor/renew': typeof SponsorRenewRoute
+  '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin': typeof AdminIndexRoute
   '/lessons': typeof LessonsIndexRoute
   '/my-lists': typeof MyListsIndexRoute
+  '/sponsor': typeof SponsorIndexRoute
   '/admin/gestures/$id': typeof AdminGesturesIdRoute
   '/admin/gestures/new': typeof AdminGesturesNewRoute
   '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures': typeof AdminGesturesIndexRoute
   '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
@@ -201,19 +249,25 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
+  '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sponsor/renew': typeof SponsorRenewRoute
+  '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
   '/lessons/': typeof LessonsIndexRoute
   '/my-lists/': typeof MyListsIndexRoute
+  '/sponsor/': typeof SponsorIndexRoute
   '/admin/gestures/$id': typeof AdminGesturesIdRoute
   '/admin/gestures/new': typeof AdminGesturesNewRoute
   '/gestures/$slug_/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug_/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id_/pdf': typeof LessonsIdPdfRoute
+  '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures/': typeof AdminGesturesIndexRoute
   '/gestures/$slug_/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
 }
@@ -227,19 +281,25 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/categories'
     | '/admin/log'
+    | '/admin/sponsorships'
     | '/admin/users'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
+    | '/logos/$id'
     | '/my-lists/$id'
+    | '/sponsor/renew'
+    | '/webhooks/mollie'
     | '/admin/'
     | '/lessons/'
     | '/my-lists/'
+    | '/sponsor/'
     | '/admin/gestures/$id'
     | '/admin/gestures/new'
     | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
     | '/lessons/$id/pdf'
+    | '/sponsor/result/$id'
     | '/admin/gestures/'
     | '/gestures/$slug/drawings/$place'
   fileRoutesByTo: FileRoutesByTo
@@ -251,19 +311,25 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/categories'
     | '/admin/log'
+    | '/admin/sponsorships'
     | '/admin/users'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
+    | '/logos/$id'
     | '/my-lists/$id'
+    | '/sponsor/renew'
+    | '/webhooks/mollie'
     | '/admin'
     | '/lessons'
     | '/my-lists'
+    | '/sponsor'
     | '/admin/gestures/$id'
     | '/admin/gestures/new'
     | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
     | '/lessons/$id/pdf'
+    | '/sponsor/result/$id'
     | '/admin/gestures'
     | '/gestures/$slug/drawings/$place'
   id:
@@ -275,19 +341,25 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/categories'
     | '/admin/log'
+    | '/admin/sponsorships'
     | '/admin/users'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
+    | '/logos/$id'
     | '/my-lists/$id'
+    | '/sponsor/renew'
+    | '/webhooks/mollie'
     | '/admin/'
     | '/lessons/'
     | '/my-lists/'
+    | '/sponsor/'
     | '/admin/gestures/$id'
     | '/admin/gestures/new'
     | '/gestures/$slug_/notes'
     | '/gestures/$slug_/qr.svg'
     | '/lessons/$id_/pdf'
+    | '/sponsor/result/$id'
     | '/admin/gestures/'
     | '/gestures/$slug_/drawings/$place'
   fileRoutesById: FileRoutesById
@@ -300,19 +372,25 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminLogRoute: typeof AdminLogRoute
+  AdminSponsorshipsRoute: typeof AdminSponsorshipsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   GesturesSlugRoute: typeof GesturesSlugRoute
   LessonsIdRoute: typeof LessonsIdRoute
   ListsTokenRoute: typeof ListsTokenRoute
+  LogosIdRoute: typeof LogosIdRoute
   MyListsIdRoute: typeof MyListsIdRoute
+  SponsorRenewRoute: typeof SponsorRenewRoute
+  WebhooksMollieRoute: typeof WebhooksMollieRoute
   AdminIndexRoute: typeof AdminIndexRoute
   LessonsIndexRoute: typeof LessonsIndexRoute
   MyListsIndexRoute: typeof MyListsIndexRoute
+  SponsorIndexRoute: typeof SponsorIndexRoute
   AdminGesturesIdRoute: typeof AdminGesturesIdRoute
   AdminGesturesNewRoute: typeof AdminGesturesNewRoute
   GesturesSlugNotesRoute: typeof GesturesSlugNotesRoute
   GesturesSlugQrDotsvgRoute: typeof GesturesSlugQrDotsvgRoute
   LessonsIdPdfRoute: typeof LessonsIdPdfRoute
+  SponsorResultIdRoute: typeof SponsorResultIdRoute
   AdminGesturesIndexRoute: typeof AdminGesturesIndexRoute
   GesturesSlugDrawingsPlaceRoute: typeof GesturesSlugDrawingsPlaceRoute
 }
@@ -375,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/sponsorships': {
+      id: '/admin/sponsorships'
+      path: '/admin/sponsorships'
+      fullPath: '/admin/sponsorships'
+      preLoaderRoute: typeof AdminSponsorshipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/admin/users'
@@ -410,6 +495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/logos/$id': {
+      id: '/logos/$id'
+      path: '/logos/$id'
+      fullPath: '/logos/$id'
+      preLoaderRoute: typeof LogosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/my-lists/': {
       id: '/my-lists/'
       path: '/my-lists'
@@ -422,6 +514,27 @@ declare module '@tanstack/react-router' {
       path: '/my-lists/$id'
       fullPath: '/my-lists/$id'
       preLoaderRoute: typeof MyListsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sponsor/': {
+      id: '/sponsor/'
+      path: '/sponsor'
+      fullPath: '/sponsor/'
+      preLoaderRoute: typeof SponsorIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sponsor/renew': {
+      id: '/sponsor/renew'
+      path: '/sponsor/renew'
+      fullPath: '/sponsor/renew'
+      preLoaderRoute: typeof SponsorRenewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webhooks/mollie': {
+      id: '/webhooks/mollie'
+      path: '/webhooks/mollie'
+      fullPath: '/webhooks/mollie'
+      preLoaderRoute: typeof WebhooksMollieRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/gestures/': {
@@ -466,6 +579,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LessonsIdPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sponsor/result/$id': {
+      id: '/sponsor/result/$id'
+      path: '/sponsor/result/$id'
+      fullPath: '/sponsor/result/$id'
+      preLoaderRoute: typeof SponsorResultIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug_/drawings/$place': {
       id: '/gestures/$slug_/drawings/$place'
       path: '/gestures/$slug/drawings/$place'
@@ -484,19 +604,25 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminLogRoute: AdminLogRoute,
+  AdminSponsorshipsRoute: AdminSponsorshipsRoute,
   AdminUsersRoute: AdminUsersRoute,
   GesturesSlugRoute: GesturesSlugRoute,
   LessonsIdRoute: LessonsIdRoute,
   ListsTokenRoute: ListsTokenRoute,
+  LogosIdRoute: LogosIdRoute,
   MyListsIdRoute: MyListsIdRoute,
+  SponsorRenewRoute: SponsorRenewRoute,
+  WebhooksMollieRoute: WebhooksMollieRoute,
   AdminIndexRoute: AdminIndexRoute,
   LessonsIndexRoute: LessonsIndexRoute,
   MyListsIndexRoute: MyListsIndexRoute,
+  SponsorIndexRoute: SponsorIndexRoute,
   AdminGesturesIdRoute: AdminGesturesIdRoute,
   AdminGesturesNewRoute: AdminGesturesNewRoute,
   GesturesSlugNotesRoute: GesturesSlugNotesRoute,
   GesturesSlugQrDotsvgRoute: GesturesSlugQrDotsvgRoute,
   LessonsIdPdfRoute: LessonsIdPdfRoute,
+  SponsorResultIdRoute: SponsorResultIdRoute,
   AdminGesturesIndexRoute: AdminGesturesIndexRoute,
   GesturesSlugDrawingsPlaceRoute: GesturesSlugDrawingsPlaceRoute,
 }

@@ -29,6 +29,13 @@
       "when": 1798156990557,
       "tag": "0003_teaching_and_log",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798196561275,
+      "tag": "0004_sponsoring",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,9 @@ function Admin() {
           <Link to="/admin/categories">{a.categories}</Link>
         </li>
         <li>
+          <Link to="/admin/sponsorships">{a.sponsorships}</Link>
+        </li>
+        <li>
           <Link to="/admin/users">{a.users}</Link>
         </li>
         <li>

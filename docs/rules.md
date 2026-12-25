@@ -16,7 +16,7 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 
 ## Gestures
 - Slug: no accents, lowercase, dashes, at most 80 characters. A double gets `-2`, then `-3`. It never changes.
-- A gesture that was ever sponsored cannot be deleted. Unpublish it instead.
+- A gesture that was ever sponsored cannot be deleted. Unpublish it instead. A checkout that was never paid counts too.
 - Copy from: `packages/utils/src/text.ts`
 
 ## Lists
@@ -47,6 +47,6 @@ The same rules count when an admin deletes a user.
 ## Jobs (UTC)
 - Every hour: payments open for over 24 hours. Ask Mollie first, then settle or cancel.
 - 00:00: end what ran out and start the waiting renewal, both or neither.
-- 03:15: delete expired sessions and codes, log entries older than 3 years, and drawings that no note uses.
+- 03:15: delete expired sessions and codes, log entries older than 3 years, drawings that no note uses, and logos that no sponsorship uses. A file younger than a day stays.
 - 08:00: send reminders.
 - Copy from: `packages/jobs/src/cron.ts`, `packages/db/src/retention.ts`

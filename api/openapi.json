@@ -74,6 +74,22 @@
           },
           "playbackId": {
             "type": "string"
+          },
+          "sponsor": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "logoUrl": {
+                "type": "string",
+                "description": "A PNG, JPEG or WebP"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "description": "Show it at the end of the video, and as text"
           }
         },
         "required": [

@@ -7,7 +7,13 @@ export type Action =
   | "category.move"
   | "category.delete"
   | "user.role"
-  | "user.delete";
+  | "user.delete"
+  | "sponsorship.approve"
+  | "sponsorship.reject"
+  | "sponsorship.stop"
+  | "sponsorship.update"
+  | "payment.paid"
+  | "payment.refunded";
 
 /** Put this in a batch, right after a change. It only logs when that changed something. */
 export const logChange = (
@@ -37,7 +43,10 @@ export async function getLog(db: D1Database): Promise<LogEntry[]> {
   const { results } = await db
     .prepare(
       `SELECT log.id, coalesce(nullif(admin.name, ''), admin.email) AS who, log.action,
-        coalesce(gesture_text.name, category.name_nl, target.email, log.target_id) AS target,
+        coalesce(gesture_text.name, category.name_nl, target.email,
+          (SELECT display_name FROM sponsorship
+            WHERE sponsorship.id = log.target_id OR payment_id = log.target_id LIMIT 1),
+          log.target_id) AS target,
         log.created_at AS createdAt
       FROM log
       LEFT JOIN user AS admin ON admin.id = log.user_id

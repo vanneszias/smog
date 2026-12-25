@@ -111,7 +111,7 @@ CREATE TABLE payment (
   refund_cents INTEGER NOT NULL DEFAULT 0 CHECK (refund_cents BETWEEN 0 AND amount_cents), -- how much to give back
   created_at INTEGER NOT NULL,
   paid_at INTEGER,
-  marked_paid_at INTEGER,                     -- an admin did it by hand; who is in the log
+  marked_paid_at INTEGER,                     -- an admin did it by hand; who is in the log. Same as paid_at = Mollie got nothing yet
   charged_back_at INTEGER,                    -- admins were told
   CHECK (status <> 'refund_needed' OR refund_cents > 0),
   CHECK (status NOT IN ('paid','refund_needed','refunded') OR paid_at IS NOT NULL),
@@ -129,7 +129,7 @@ CREATE TABLE sponsorship (
   status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid','review','approved','ended')),
   end_reason TEXT CHECK (end_reason IN ('expired','unpaid','rejected','cancelled')),
   slot TEXT NOT NULL DEFAULT 'current' CHECK (slot IN ('current','next')), -- next = a renewal that waits
-  starts_at INTEGER,
+  starts_at INTEGER,                          -- a renewal starts when the year before it ends
   ends_at INTEGER,
   reminded_at INTEGER,
   CHECK ((status = 'ended') = (end_reason IS NOT NULL)),

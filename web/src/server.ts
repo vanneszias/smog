@@ -1,5 +1,6 @@
 import start from "@tanstack/react-start/server-entry";
 import api from "./api/app";
+import { jobs } from "./jobs";
 
 export default {
   async fetch(request, env, ctx) {
@@ -16,5 +17,11 @@ export default {
     headers.set("Referrer-Policy", "same-origin");
     if (env.NOINDEX === "true") headers.set("X-Robots-Tag", "noindex");
     return response;
+  },
+
+  async scheduled({ cron }, env) {
+    const job = jobs[cron];
+    if (!job) throw new Error(`No job for ${cron}`);
+    await job(env);
   },
 } satisfies ExportedHandler<Env>;

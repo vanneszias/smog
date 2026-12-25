@@ -7,6 +7,7 @@ import {
   gestureText,
 } from "../../db/schema";
 import type { Locale } from "../../locales";
+import { getSponsors, type Sponsor } from "../sponsoring/shown";
 import { rankGestures } from "./ranking";
 
 export type Gesture = {
@@ -16,6 +17,7 @@ export type Gesture = {
   keywords: string[];
   categories: string[]; // slugs
   playbackId: string;
+  sponsor?: Sponsor;
 };
 
 export type Category = { slug: string; name: string };
@@ -34,7 +36,7 @@ export async function listGestures(
   }[locale];
   const categoryName = sql<string>`coalesce(${translatedName}, ${category.nameNl})`;
 
-  const [rows, links] = await Promise.all([
+  const [rows, links, sponsors] = await Promise.all([
     drizzle(db)
       .select()
       .from(gesture)
@@ -52,6 +54,7 @@ export async function listGestures(
       .innerJoin(gesture, eq(gesture.id, gestureCategory.gestureId))
       .where(isShown)
       .orderBy(asc(category.position), asc(categoryName)),
+    getSponsors(db),
   ]);
 
   const best = new Map<string, (typeof rows)[number]>();
@@ -79,6 +82,7 @@ export async function listGestures(
             .filter(Boolean),
           categories: (linksOf.get(id) ?? []).map((link) => link.slug),
           playbackId: videoPlaybackId as string, // the table checks this
+          ...(sponsors.has(id) && { sponsor: sponsors.get(id) }),
         }),
       ),
     categories: [...categories].map(([slug, name]) => ({ slug, name })),

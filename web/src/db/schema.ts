@@ -221,6 +221,114 @@ export const teacherNote = sqliteTable("teacher_note", {
   updatedAt: integer("updated_at").notNull(), // epoch ms
 });
 
+export const paymentStatuses = [
+  "open",
+  "paid",
+  "failed",
+  "refund_needed", // an admin must act in Mollie
+  "refunded",
+] as const;
+
+// One payment buys one year for one or more gestures.
+export const payment = sqliteTable(
+  "payment",
+  {
+    id: text().primaryKey(),
+    mollieId: text("mollie_id").unique(),
+    status: text({ enum: paymentStatuses }).notNull().default("open"),
+    amountCents: integer("amount_cents").notNull(),
+    email: text().notNull(),
+    name: text().notNull(),
+    company: text(),
+    invoiceName: text("invoice_name"), // wants an invoice: all three, or none
+    invoiceEmail: text("invoice_email"),
+    vatNumber: text("vat_number"),
+    locale: text({ enum: locales }).notNull(),
+    refundCents: integer("refund_cents").notNull().default(0), // how much to give back
+    createdAt: integer("created_at").notNull(), // epoch ms
+    paidAt: integer("paid_at"),
+    // An admin did it by hand; who is in the log. Is it the same as paid_at? Then Mollie got nothing yet.
+    markedPaidAt: integer("marked_paid_at"),
+    chargedBackAt: integer("charged_back_at"), // admins were told
+  },
+  (t) => [
+    index("payment_status").on(t.status, t.createdAt),
+    check(
+      "payment_status_known",
+      sql`status IN ('open','paid','failed','refund_needed','refunded')`,
+    ),
+    check("payment_amount", sql`amount_cents > 0`),
+    check("payment_locale", sql`locale IN ('nl','en','fr')`),
+    check("payment_refund", sql`refund_cents BETWEEN 0 AND amount_cents`),
+    check(
+      "payment_refund_needed",
+      sql`status <> 'refund_needed' OR refund_cents > 0`,
+    ),
+    check(
+      "payment_paid",
+      sql`status NOT IN ('paid','refund_needed','refunded') OR paid_at IS NOT NULL`,
+    ),
+    check(
+      "payment_invoice",
+      sql`(invoice_name IS NULL) = (vat_number IS NULL) AND (invoice_email IS NULL) = (vat_number IS NULL)`,
+    ),
+  ],
+);
+
+export const sponsorship = sqliteTable(
+  "sponsorship",
+  {
+    id: text().primaryKey(),
+    // NULL only for old imported ones
+    paymentId: text("payment_id").references(() => payment.id, {
+      onDelete: "restrict",
+    }),
+    gestureId: text("gesture_id")
+      .notNull()
+      .references(() => gesture.id, { onDelete: "restrict" }),
+    displayName: text("display_name").notNull(),
+    logo: text(), // R2 key
+    status: text({ enum: ["unpaid", "review", "approved", "ended"] })
+      .notNull()
+      .default("unpaid"),
+    endReason: text("end_reason", {
+      enum: ["expired", "unpaid", "rejected", "cancelled"],
+    }),
+    slot: text({ enum: ["current", "next"] })
+      .notNull()
+      .default("current"), // next = a renewal that waits
+    startsAt: integer("starts_at"), // a renewal starts when the year before it ends
+    endsAt: integer("ends_at"),
+    remindedAt: integer("reminded_at"),
+  },
+  (t) => [
+    uniqueIndex("sponsorship_one_per_slot")
+      .on(t.gestureId, t.slot)
+      .where(sql`status <> 'ended'`),
+    index("sponsorship_gesture").on(t.gestureId),
+    index("sponsorship_payment").on(t.paymentId),
+    index("sponsorship_due").on(t.status, t.endsAt),
+    check("sponsorship_name", sql`length(display_name) BETWEEN 1 AND 35`),
+    check(
+      "sponsorship_status",
+      sql`status IN ('unpaid','review','approved','ended')`,
+    ),
+    check(
+      "sponsorship_end_reason",
+      sql`end_reason IN ('expired','unpaid','rejected','cancelled')`,
+    ),
+    check("sponsorship_slot", sql`slot IN ('current','next')`),
+    check(
+      "sponsorship_ended",
+      sql`(status = 'ended') = (end_reason IS NOT NULL)`,
+    ),
+    check(
+      "sponsorship_approved",
+      sql`status <> 'approved' OR (starts_at IS NOT NULL AND ends_at IS NOT NULL AND ends_at > starts_at)`,
+    ),
+  ],
+);
+
 // What admins did.
 export const log = sqliteTable(
   "log",

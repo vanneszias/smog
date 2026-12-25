@@ -30,6 +30,8 @@ export const texts: Record<Locale, Texts> = {
     courseTip:
       "Deze video's ondersteunen wat je in een SMOG-cursus of initiatie leert. Ze vervangen die niet.",
     courseLink: "Bekijk het cursusaanbod",
+    sponsoredBy: "Mogelijk gemaakt door",
+    sponsorThis: "Sponsor dit gebaar",
     menu: "Menu",
     gestures: "Gebaren",
     signIn: "Inloggen",
@@ -106,6 +108,22 @@ export const texts: Record<Locale, Texts> = {
       bad_drawing: "Kies een PNG of JPEG tot 512 KB en 1200 pixels.",
       pdf_too_big:
         "Deze les is te groot voor een PDF. Er passen 150 gebaren en 15 MB tekeningen in.",
+      was_sponsored:
+        "Dit gebaar had ooit een sponsor, dus het blijft bewaard. Zet het op niet gepubliceerd als niemand het mag zien.",
+      not_published:
+        "Een van de gebaren is niet gepubliceerd. Publiceer het eerst.",
+      no_payments: "Sponsoren kan nu even niet. Probeer het later opnieuw.",
+      bad_form:
+        "Kijk het formulier na. Er klopt iets niet of er ontbreekt iets.",
+      bad_vat: "Dit btw-nummer klopt niet. Kijk de 10 cijfers na.",
+      bad_logo: "Kies een PNG, JPEG of WebP tot 2 MB.",
+      too_many_checkouts:
+        "Er zijn vandaag te veel sponsoringen gestart. Probeer het morgen opnieuw.",
+      gesture_taken:
+        "Iemand was net iets sneller bij een van je gebaren. Laad de pagina opnieuw en kies een ander.",
+      payment_failed: "Betalen lukt nu niet. Probeer het later opnieuw.",
+      renewal_waits:
+        "Er loopt al een betaling om te verlengen. Probeer het over een dag opnieuw.",
     },
   },
   en: {
@@ -134,6 +152,8 @@ export const texts: Record<Locale, Texts> = {
     courseTip:
       "These videos support what you learn in a SMOG course or introductory session. They do not replace it.",
     courseLink: "Find a course",
+    sponsoredBy: "Made possible by",
+    sponsorThis: "Sponsor this gesture",
     menu: "Menu",
     gestures: "Gestures",
     signIn: "Sign in",
@@ -206,6 +226,19 @@ export const texts: Record<Locale, Texts> = {
       bad_drawing: "Pick a PNG or JPEG up to 512 KB and 1200 pixels.",
       pdf_too_big:
         "This lesson is too big for a PDF. It can hold 150 gestures and 15 MB of drawings.",
+      was_sponsored:
+        "This gesture had a sponsor, so we keep it. Make it not published when nobody may see it.",
+      not_published: "One of the gestures is not published. Publish it first.",
+      no_payments: "Sponsoring is not possible right now. Try again later.",
+      bad_form: "Check the form. Something is wrong or missing.",
+      bad_vat: "This VAT number is not right. Check the 10 digits.",
+      bad_logo: "Pick a PNG, JPEG or WebP up to 2 MB.",
+      too_many_checkouts:
+        "Too many sponsorships were started today. Try again tomorrow.",
+      gesture_taken:
+        "Someone was just ahead of you for one of your gestures. Load the page again and pick another.",
+      payment_failed: "Paying does not work right now. Try again later.",
+      renewal_waits: "A payment to renew is still open. Try again in a day.",
     },
   },
   fr: {
@@ -234,6 +267,8 @@ export const texts: Record<Locale, Texts> = {
     courseTip:
       "Ces vidéos accompagnent ce que vous apprenez dans un cours ou une initiation SMOG. Elles ne les remplacent pas.",
     courseLink: "Trouver un cours",
+    sponsoredBy: "Rendu possible grâce à",
+    sponsorThis: "Parrainer ce geste",
     menu: "Menu",
     gestures: "Gestes",
     signIn: "Se connecter",
@@ -313,6 +348,23 @@ export const texts: Record<Locale, Texts> = {
         "Choisissez un PNG ou un JPEG de 512 Ko et 1200 pixels au maximum.",
       pdf_too_big:
         "Cette leçon est trop grande pour un PDF. Il peut contenir 150 gestes et 15 Mo de dessins.",
+      was_sponsored:
+        "Ce geste a eu un parrain, donc nous le gardons. Ne le publiez plus si personne ne peut le voir.",
+      not_published: "Un des gestes n'est pas publié. Publiez-le d'abord.",
+      no_payments:
+        "Le parrainage n'est pas possible pour le moment. Réessayez plus tard.",
+      bad_form:
+        "Vérifiez le formulaire. Quelque chose est incorrect ou manque.",
+      bad_vat: "Ce numéro de TVA est incorrect. Vérifiez les 10 chiffres.",
+      bad_logo: "Choisissez un PNG, JPEG ou WebP de 2 Mo au maximum.",
+      too_many_checkouts:
+        "Trop de parrainages ont été commencés aujourd'hui. Réessayez demain.",
+      gesture_taken:
+        "Quelqu'un vous a devancé pour un de vos gestes. Rechargez la page et choisissez-en un autre.",
+      payment_failed:
+        "Le paiement ne fonctionne pas pour le moment. Réessayez plus tard.",
+      renewal_waits:
+        "Un paiement pour prolonger est encore ouvert. Réessayez dans un jour.",
     },
   },
 };
@@ -341,6 +393,8 @@ type Texts = {
   qrAlt: (name: string) => string;
   courseTip: string;
   courseLink: string;
+  sponsoredBy: string;
+  sponsorThis: string;
   menu: string;
   gestures: string;
   signIn: string;

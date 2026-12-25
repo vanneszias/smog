@@ -6,7 +6,7 @@ const IHDR = 0x49484452;
 const IEND = 0x49454e44;
 
 /** A PNG starts with its size, and its last part is IEND. */
-function pngSize(view: DataView) {
+export function pngSize(view: DataView) {
   const size = view.byteLength;
   if (size < 45 || view.getBigUint64(0) !== pngStart) return;
   if (view.getUint32(12) !== IHDR || view.getUint32(size - 8) !== IEND) return;
@@ -14,7 +14,7 @@ function pngSize(view: DataView) {
 }
 
 /** Every part of a JPEG says how long it is. We walk to the one with the size. */
-function jpegSize(view: DataView) {
+export function jpegSize(view: DataView) {
   const end = view.byteLength - 2;
   if (end < 4 || view.getUint16(0) !== 0xffd8) return;
   if (view.getUint16(end) !== 0xffd9) return;

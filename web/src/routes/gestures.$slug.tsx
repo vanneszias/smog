@@ -16,6 +16,7 @@ import {
   type Mine,
 } from "../features/lists/buttons";
 import { getLists } from "../features/lists/lists";
+import { SponsorCredit } from "../features/sponsoring/credit";
 import { teachingTexts } from "../features/teaching/texts";
 import { getLocale } from "../locale";
 import { getUser } from "../session";
@@ -73,7 +74,7 @@ export const Route = createFileRoute("/gestures/$slug")({
 
 function GesturePage() {
   const { gesture, categories, mine, notes } = Route.useLoaderData();
-  const { slug, name, description, keywords, playbackId } = gesture;
+  const { slug, name, description, keywords, playbackId, sponsor } = gesture;
   const t = useTexts();
   return (
     <main>
@@ -85,7 +86,17 @@ function GesturePage() {
         key={playbackId}
         label={t.video(name)}
         playbackId={playbackId}
+        sponsor={sponsor}
       />
+      {sponsor ? (
+        <SponsorCredit sponsor={sponsor} />
+      ) : (
+        <p>
+          <Link to="/sponsor" search={{ gesture: slug }}>
+            {t.sponsorThis}
+          </Link>
+        </p>
+      )}
       {description && <p>{description}</p>}
       {keywords.length > 0 && (
         <p>
