@@ -33,9 +33,9 @@ No third-party packages.
 ios/
   SMOG.xcodeproj    committed, folders sync by themselves
   Info.plist        the smog:// links, Xcode makes the rest
-  Mac.entitlements  lets the Mac app use the Keychain
+  SMOG.entitlements the https links, and lets the Mac app use the Keychain
   SMOG/
-    SMOGApp.swift   RootView.swift   Disk.swift
+    SMOGApp.swift   RootView.swift   Links.swift   Disk.swift
     API/            addresses, calls, models, error texts
     Gestures/       catalogue, browse, search, detail, player
     Account/        the account store, sign in, the account tab, what the old app left
@@ -74,7 +74,16 @@ Is there no sponsor? Then a link opens the site. Nobody pays inside the app.
 - Only teachers and admins ask for lessons. Is the role gone? Then the app deletes them.
 - A gesture we do not know is skipped. When you reorder a list it keeps its place.
 
-`smog://lists/<token>` opens a shared list. Links with `https` work when the domain is set up, in step 6.
+## Links
+
+`smog://lists/<token>` opens a shared list, `smog://gestures/<slug>` a gesture. An old id works too.
+The same paths on `https://app.smog.vlaanderen` open the app when these three are true:
+
+- The build is signed by our team. Without signing it builds and runs, but only `smog://` works.
+- "Associated Domains" is on for `be.zias.smog` at developer.apple.com. Xcode does that when it signs by itself.
+- The site has `/.well-known/apple-app-site-association` with `/gestures/*`. `/lists/*` comes later, see [go live](../docs/go-live.md).
+
+A gesture we do not know, like a hidden one, stays in favorites and lists. We do not show or count it.
 
 ## From the old app
 

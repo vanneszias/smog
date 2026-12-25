@@ -146,6 +146,40 @@ struct OldAppTests {
     #expect(oldApp.guestId == "guest_1")
   }
 
+  @Test func aHiddenGestureIsKeptAndShowsLater() async throws {
+    try writeGuest()
+    server.oldGuest = """
+      {"favorites":["aap","hidden","mama"],
+      "lists":[{"name":"Thuis","notes":"","gestures":["hidden","aap"]}]}
+      """
+    let account = open()
+    await account.bringOver()
+    #expect(open().favorites == ["aap", "hidden", "mama"])
+    #expect(open().oldLists.map(\.gestures) == [["hidden", "aap"]])
+
+    let before = try catalogue(["aap", "mama"])
+    #expect(before.find(account.favorites).map(\.slug) == ["aap", "mama"])
+    #expect(before.count(account.oldLists[0].gestures) == 1)
+    let after = try catalogue(["aap", "hidden", "mama"])
+    #expect(after.find(account.favorites).map(\.slug) == ["aap", "hidden", "mama"])
+    #expect(after.count(account.oldLists[0].gestures) == 2)
+
+    try await account.signIn(email: "a@example.com", code: "123456")
+    await account.refresh()
+    #expect(server.sentGestures == ["aap", "hidden", "mama"])
+  }
+
+  private func catalogue(_ slugs: [String]) throws -> Catalogue {
+    let file = folder.appending(path: "\(slugs.count).json")
+    let gestures = try slugs.map {
+      Gesture(
+        slug: $0, name: $0, description: nil, keywords: [], categories: [],
+        videoUrl: try #require(URL(string: "https://a.be/a.mp4")), sponsor: nil)
+    }
+    try Disk.write(GestureList(gestures: gestures, categories: []), to: file)
+    return Catalogue(file: file)
+  }
+
   // MARK: Signing in
 
   @Test func signingInMovesTheLists() async throws {
