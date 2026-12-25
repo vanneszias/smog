@@ -64,14 +64,6 @@ Plan:
 
 The guest id is the only secret, so claims are rate limited. Test it with a real 2.1.0 install that gets updated.
 
-## Launch order
+## Launch
 
-1. Test import on staging. Testers update from 2.1.0, not a clean install.
-2. Put the new server on its own production address with a few demo gestures. Send the apps to both stores, set to "release by hand".
-3. Both apps approved? Pick a quiet day.
-4. Stop writes on the old system. Its Mollie webhook answers 503, so Mollie tries again later.
-5. Remove the demo gestures. Export, import, check the counts.
-6. Point the domain to the new site, with the new terms and privacy texts. Test one old QR code, one shared list and one payment.
-7. Release the apps the same day. The Mac app comes along, or later if it is not good enough yet.
-8. Keep the Convex export until guest claims stop. Then delete it.
-9. Switch off the old system.
+The order of the day, and everything to finish before it, is in [go live](go-live.md).
