@@ -20,6 +20,17 @@ struct CatalogueTests {
     #expect(Catalogue(file: file).list == nil)
   }
 
+  @Test func readsACopyFromBeforeSponsors() throws {
+    let json = """
+      {"gestures":[{"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a"}],
+       "categories":[]}
+      """
+    try Disk.write(GestureList(gestures: [], categories: []), to: file)
+    try Data(json.utf8).write(to: file)
+    let gesture = try #require(Catalogue(file: file).list?.gestures.first)
+    #expect(gesture.sponsor == nil)
+  }
+
   @Test func worksWithoutAFile() {
     #expect(Catalogue(file: file).list == nil)
   }

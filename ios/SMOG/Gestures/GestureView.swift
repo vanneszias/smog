@@ -15,6 +15,11 @@ struct GestureView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         LoopingVideo(gesture: gesture)
+        if let sponsor = gesture.sponsor {
+          SponsorCredit(sponsor: sponsor)
+        } else {
+          Link("Sponsor dit gebaar", destination: API.sponsorPage(for: gesture))
+        }
         if let description = gesture.description {
           Text(description)
         }

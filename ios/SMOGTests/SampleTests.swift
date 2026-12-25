@@ -14,6 +14,8 @@ struct SampleTests {
     #expect(gesture.slug == "aap")
     #expect(!gesture.keywords.isEmpty)
     #expect(!gesture.categories.isEmpty)
+    #expect(gesture.sponsor?.name == "Bakkerij Jan")
+    #expect(gesture.sponsor?.logoUrl != nil)
   }
 
   @Test func gestures() throws {
@@ -59,6 +61,16 @@ struct SampleTests {
       """
     let gesture = try JSONDecoder().decode(Gesture.self, from: Data(json.utf8))
     #expect(gesture.description == nil)
+    #expect(gesture.sponsor == nil)
+  }
+
+  @Test(arguments: [#"{"name":"Jan"}"#, #"{"name":"Jan","logoUrl":""}"#])
+  func aSponsorWithoutAGoodLogoKeepsItsName(sponsor: String) throws {
+    let json = """
+      {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","sponsor":\(sponsor)}
+      """
+    let gesture = try JSONDecoder().decode(Gesture.self, from: Data(json.utf8))
+    #expect(gesture.sponsor?.name == "Jan")
   }
 }
 
