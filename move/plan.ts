@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { AccountChanges, Email } from "../web/src/features/account/rules";
-import { CategoryInput, GestureInput } from "../web/src/features/admin/rules";
+import {
+  CategoryInput,
+  GestureInput,
+  ownVideos,
+} from "../web/src/features/admin/rules";
 import {
   normalizeText,
   slugify,
@@ -12,9 +16,15 @@ import {
   NewList,
 } from "../web/src/features/lists/rules";
 import { SponsorInput } from "../web/src/features/sponsoring/rules";
-import { type Mask, maskList, maskPayment, maskPerson } from "./mask";
-import { paymentOf, stateOf } from "./payment";
-import { type Backup, type OldSponsorship, type Person, Tally } from "./read";
+import {
+  type Mask,
+  maskList,
+  maskPayment,
+  maskPerson,
+  maskSponsor,
+} from "./mask";
+import { mollieIdOf, paymentOf, stateOf } from "./payment";
+import { type Backup, type Person, Tally } from "./read";
 import type { Row } from "./sql";
 import { ownVideo } from "./video";
 
@@ -22,14 +32,25 @@ import { ownVideo } from "./video";
 
 /** What the new database has already. */
 export type Existing = {
-  users: { id: string; email: string }[];
-  gestures: { id: string; slug: string; legacyId: string | null }[];
-  categories: { id: string; slug: string }[];
-  favorites: { id: string; ownerId: string }[];
-  payments: { id: string; mollieId: string | null }[];
-  /** Only what did not end, without a renewal that waits. */
-  sponsorships: { id: string; gestureId: string }[];
+  user: { id: string; email: string }[];
+  gesture: {
+    id: string;
+    slug: string;
+    legacyId: string | null;
+    video: string | null;
+    published: number;
+    updatedAt: number;
+    hasText: number;
+  }[];
+  category: { id: string; slug: string }[];
+  list: { id: string; ownerId: string; isFavorites: number }[];
+  favorite: { listId: string; gestureId: string; position: number }[];
+  payment: { id: string; mollieId: string | null }[];
+  sponsorship: { id: string; gestureId: string; isRunning: number }[];
 };
+
+/** We import these once. Deleted in this order, with what hangs on them. */
+export const once = ["sponsorship", "payment", "list", "user"] as const;
 
 export const tables = [
   "user",
@@ -85,8 +106,9 @@ const isDouble = <T>(values: T[]) => new Set(values).size < values.length;
 export async function makePlan(
   backup: Backup,
   people: Map<string, Person>,
-  existing: Existing,
+  found: Existing,
   mask: Mask,
+  again = false,
 ) {
   const problems = new Tally(); // one is enough to stop
   const notes = new Tally(); // what the owner should know
@@ -94,26 +116,60 @@ export async function makePlan(
     tables.map((table) => [table, []]),
   ) as unknown as Rows;
 
+  // What an import made before. The ids are always the same, with every mask.
+
+  const made = new Set([
+    linkOwner.id,
+    ...backup.users.flatMap(({ _id }) => [
+      newId("user", _id),
+      newId("list", `favorites:${_id}`),
+    ]),
+    ...backup.gesture_lists.map(({ _id }) => newId("list", _id)),
+    ...backup.sponsorships.flatMap((row) => [
+      newId("sponsorship", row._id),
+      newId("payment", mollieIdOf(row) ?? ""),
+    ]),
+  ]);
+  const remove = Object.fromEntries(
+    once.map((table) => [
+      table,
+      found[table].map(({ id }) => id).filter((id) => made.has(id)),
+    ]),
+  ) as Record<(typeof once)[number], string[]>;
+  if (!again && once.some((table) => remove[table].length)) {
+    problems.add(
+      "the import ran before: its people, lists or payments are there",
+    );
+  }
+  /** What stays. */
+  const existing = {
+    ...found,
+    user: found.user.filter(({ id }) => !made.has(id)),
+    list: found.list.filter(
+      ({ id, ownerId }) => !made.has(id) && !made.has(ownerId),
+    ),
+    payment: found.payment.filter(({ id }) => !made.has(id)),
+    sponsorship: found.sponsorship.filter(({ id }) => !made.has(id)),
+  };
+
   // Gestures and categories
 
   const sponsorshipsOf = groupBy(backup.sponsorships, (row) => row.gestureId);
-  const slugs = {
-    gesture: new Set(existing.gestures.map(({ slug }) => slug)),
-    category: new Set(existing.categories.map(({ slug }) => slug)),
-  };
-  async function freeSlug(table: "gesture" | "category", name: string) {
+  const slugs = new Set(existing.gesture.map(({ slug }) => slug));
+  async function freeSlug(name: string) {
     let free = "";
-    await withFreeSlug(table, name, async (slug) => {
-      if (slugs[table].has(slug)) {
-        throw new Error(`UNIQUE constraint failed: ${table}.slug`);
+    await withFreeSlug("gesture", name, async (slug) => {
+      if (slugs.has(slug)) {
+        throw new Error("UNIQUE constraint failed: gesture.slug");
       }
-      slugs[table].add(slug);
+      slugs.add(slug);
       free = slug;
     });
     return free;
   }
 
   const categories = new Map<string, string>(); // old id, new id
+  const categorySlugs = new Set<string>();
   const shownCategories = backup.categories
     .filter(({ isActive }) => isActive)
     .sort((a, b) => (normalizeText(a.name) < normalizeText(b.name) ? -1 : 1));
@@ -124,19 +180,15 @@ export async function makePlan(
       continue;
     }
     // The old id is not kept in the new table, so the name must match.
-    const slug = slugify(data.nl);
-    const known = existing.categories.find((row) => row.slug === slug);
+    const slug = slugify(data.nl) || "category";
+    if (categorySlugs.has(slug)) {
+      problems.add("categories: two with the same slug");
+    }
+    categorySlugs.add(slug);
+    const known = existing.category.find((row) => row.slug === slug);
     const id = known?.id ?? newId("category", _id);
     categories.set(_id, id);
-    rows.category.push({
-      id,
-      slug: known ? slug : await freeSlug("category", data.nl),
-      name_nl: data.nl,
-      position,
-    });
-  }
-  if (isDouble([...categories.values()])) {
-    problems.add("categories: two with the same slug");
+    if (!known) rows.category.push({ id, slug, name_nl: data.nl, position });
   }
   notes.add(
     "categories skipped, never shown",
@@ -145,7 +197,7 @@ export async function makePlan(
 
   const gestures = new Map<string, { id: string; slug: string }>(); // by old id
   const knownGestures = new Map(
-    existing.gestures.map((row) => [row.legacyId, row]),
+    existing.gesture.map((row) => [row.legacyId, row]),
   );
   const oldCategories = new Set(backup.categories.map(({ _id }) => _id));
   const playbackIds: string[] = [];
@@ -167,7 +219,6 @@ export async function makePlan(
     if (video && !/^[A-Za-z0-9]{10,100}$/.test(video)) {
       problems.add("gestures: strange playbackId");
     }
-    if (video) playbackIds.push(video);
     if (video !== old.playbackId) notes.add("gestures: own video is back");
     if (old.isActive && !video) {
       notes.add("gestures: was shown without a video, comes in unpublished");
@@ -175,29 +226,45 @@ export async function makePlan(
 
     const known = knownGestures.get(old._id);
     const id = known?.id ?? newId("gesture", old._id);
-    const slug = known?.slug ?? (await freeSlug("gesture", text.name));
+    const slug = known?.slug ?? (await freeSlug(text.name));
     gestures.set(old._id, { id, slug });
-    rows.gesture.push({
-      id,
-      slug,
-      legacy_id: old._id,
+    const ours = {
       video: video ? `videos/${video}.mp4` : null,
       published: Number(old.isActive && Boolean(video)),
       updated_at: Math.round(old.lastUpdated),
-    });
-    rows.gesture_text.push({
-      gesture_id: id,
-      locale: "nl",
-      name: text.name,
-      sort_name: normalizeText(text.name),
-      description: text.description,
-      keywords: text.keywords,
-    });
+    };
+    // An admin can have changed it since. Only the video can still be of a sponsor.
+    const keepsVideo = known?.video?.startsWith(ownVideos) || !video;
+    if (video && !(known && keepsVideo)) playbackIds.push(video);
+    if (!known || (!keepsVideo && known.video !== ours.video)) {
+      rows.gesture.push({
+        id,
+        slug,
+        legacy_id: old._id,
+        video: ours.video,
+        published: known?.video ? known.published : ours.published,
+        updated_at: Math.max(ours.updated_at, (known?.updatedAt ?? 0) + 1),
+      });
+    }
+    if (!known?.hasText) {
+      rows.gesture_text.push({
+        gesture_id: id,
+        locale: "nl",
+        name: text.name,
+        sort_name: normalizeText(text.name),
+        description: text.description,
+        keywords: text.keywords,
+      });
+    }
+    if (known) {
+      notes.add("gestures: there already, its text and categories stay");
+      continue;
+    }
     for (const oldCategory of new Set(old.categoryIds)) {
       const category_id = categories.get(oldCategory);
-      if (category_id)
+      if (category_id) {
         rows.gesture_category.push({ gesture_id: id, category_id });
-      else if (oldCategories.has(oldCategory)) {
+      } else if (oldCategories.has(oldCategory)) {
         notes.add("gestures: link skipped, category was never shown");
       } else notes.add("gestures: link skipped, category was deleted");
     }
@@ -207,7 +274,7 @@ export async function makePlan(
 
   const users = new Map<string, { id: string; email: string }>(); // by old id
   const guestIds = new Map<string, string>(); // by old id
-  const usersByEmail = new Map(existing.users.map((row) => [row.email, row]));
+  const usersByEmail = new Map(existing.user.map((row) => [row.email, row]));
   const skipped = new Set<string>();
   for (const old of backup.users) {
     if (old.guestId && !old.workosId) {
@@ -233,14 +300,18 @@ export async function makePlan(
       problems.add("CSV: email or name does not fit");
     }
     const ownId = newId("user", old._id);
-    const shown = maskPerson(mask, person, ownId, rows.user.length + 1);
-    const id = usersByEmail.get(shown.email)?.id ?? ownId;
-    users.set(old._id, { id, email: person.email });
+    const role = old.role ?? "user";
+    const shown = maskPerson(mask, { ...person, role }, ownId, users.size + 1);
+    const known = usersByEmail.get(shown.email);
+    users.set(old._id, { id: known?.id ?? ownId, email: person.email });
+    if (known) {
+      notes.add("accounts: there already, only their lists are added");
+      continue;
+    }
     rows.user.push({
-      id,
+      id: ownId,
       ...shown,
       email_verified: 1,
-      role: old.role ?? "user",
       locale: "nl",
       created_at: Math.round(old.createdAt),
       updated_at: Math.round(old.lastActiveAt),
@@ -349,8 +420,7 @@ export async function makePlan(
       share_token: token,
       updated_at: Math.round(old.updatedAt),
     };
-    // With the owner in it: with `--keep` later on, the list gets another owner.
-    addList(newId("list", `${owner_id}:${old._id}`), row, items);
+    addList(newId("list", old._id), row, items);
   }
 
   /** Makes a normal list of favorites that have a link. Says if they had one. */
@@ -371,14 +441,56 @@ export async function makePlan(
     return true;
   }
 
+  /** These people get no list here, or not all. The links they shared must work. */
+  function keepLinks(
+    who: string,
+    { own, favoriteList, favorites }: ReturnType<typeof belongings>,
+  ) {
+    for (const { old, items, name, notes: typed } of own) {
+      const list = { name, notes: typed, token: tokenOf(old) };
+      if (!list.token) continue;
+      addOwnList(
+        linkOwner.id,
+        old,
+        maskList(mask, "", list, ++listNumber),
+        items,
+      );
+      notes.add(`${who}: shared lists, in the database`);
+    }
+    if (
+      shareFavorites(linkOwner.id, "", "Favorieten", favoriteList, favorites)
+    ) {
+      notes.add(`${who}: shared lists, in the database`);
+    }
+  }
+
   const knownFavorites = new Map(
-    existing.favorites.map((row) => [row.ownerId, row.id]),
+    existing.list.flatMap((row) =>
+      row.isFavorites ? [[row.ownerId, row.id]] : [],
+    ),
   );
+  const favoritesIn = groupBy(existing.favorite, (row) => row.listId);
+  /** The old favorites come before the ones of the new app. */
+  function addToFavorites(list_id: string, favorites: string[]) {
+    const there = favoritesIn.get(list_id) ?? [];
+    const has = new Set(there.map((row) => row.gestureId));
+    const added = favorites
+      .map((oldId) => gestures.get(oldId)?.id ?? "")
+      .filter((id) => !has.has(id));
+    const first = Math.min(1, ...there.map((row) => row.position));
+    for (const [index, gesture_id] of added.entries()) {
+      const position = first - added.length + index;
+      rows.list_item.push({ list_id, gesture_id, position });
+    }
+  }
+
   let listNumber = 0;
   for (const [oldUserId, { id: owner_id, email }] of users) {
     const { favoriteList, favorites, own } = belongings(oldUserId);
     // Without favorites the site makes the list later.
-    if (favorites.length) {
+    const known = knownFavorites.get(owner_id);
+    if (known) addToFavorites(known, favorites);
+    else if (favorites.length) {
       const list = {
         owner_id,
         name: "Favorites",
@@ -392,8 +504,7 @@ export async function makePlan(
           ),
         ),
       };
-      const id = knownFavorites.get(owner_id) ?? newId("list", owner_id);
-      addList(id, list, favorites);
+      addList(newId("list", `favorites:${oldUserId}`), list, favorites);
     }
     for (const { old, items, name, notes: typed } of own) {
       const list = { name, notes: typed, token: tokenOf(old) };
@@ -416,9 +527,16 @@ export async function makePlan(
     }
   }
   for (const oldUserId of skipped) {
-    const { favorites, own } = belongings(oldUserId);
-    notes.add("favorites skipped, account not in the CSV", favorites.length);
-    notes.add("lists skipped, account not in the CSV", own.length);
+    const all = belongings(oldUserId);
+    notes.add(
+      "favorites skipped, account not in the CSV",
+      all.favorites.length,
+    );
+    notes.add(
+      "lists skipped, account not in the CSV",
+      all.own.filter(({ old }) => old.visibility !== "shared").length,
+    );
+    keepLinks("not in the CSV", all);
   }
 
   // Guests. One guest can have two rows in the old database.
@@ -430,29 +548,15 @@ export async function makePlan(
     const all = same.map(([oldUserId]) => belongings(oldUserId));
     const favorites = [...new Set(all.flatMap((one) => one.favorites))];
     const lists = all.flatMap(({ own }) => own);
-    for (const one of all) {
-      const isShared = shareFavorites(
-        linkOwner.id,
-        "",
-        "Favorieten",
-        one.favoriteList,
-        one.favorites,
-      );
-      if (isShared) notes.add("guests: shared favorites, also in the database");
-    }
+    for (const one of all) keepLinks("guests", one);
     if (lists.length > maxLists) problems.add("gesture_lists: too many lists");
     if (!favorites.length && !lists.length) continue;
     guests.push({
       id: sha256(guestId).toString("hex"),
       favorites: favorites.map(slugOf),
-      lists: lists.map(({ old, items, name, notes: typed }) => {
-        const token = tokenOf(old);
-        const list = { name, notes: typed, token };
+      lists: lists.map(({ items, name, notes: typed }) => {
+        const list = { name, notes: typed, token: null };
         const shown = maskList(mask, "", list, ++listNumber);
-        if (token) {
-          notes.add("guests: shared lists, also in the database");
-          addOwnList(linkOwner.id, old, shown, items);
-        }
         return {
           name: shown.name,
           ...(shown.notes && { notes: shown.notes }),
@@ -472,23 +576,31 @@ export async function makePlan(
   // Sponsoring
 
   const logos: string[] = [];
-  const knownPayments = new Map(
-    existing.payments.map((row) => [row.mollieId, row.id]),
-  );
+  const checkPayments: string[] = [];
+  const knownPayments = new Set(existing.payment.map((row) => row.mollieId));
   const byPayment = groupBy(
     backup.sponsorships,
-    (row) => row.molliePaymentId ?? row._id,
+    (row) => mollieIdOf(row) ?? row._id,
   );
   for (const group of byPayment.values()) {
-    const [first] = group as [OldSponsorship];
     const payment = paymentOf(group, backup.paidByHand, problems, notes);
-    let payment_id: string | null = null;
-    if (payment) {
-      payment_id =
-        knownPayments.get(first.molliePaymentId ?? "") ??
-        newId("payment", first.molliePaymentId ?? "");
+    const mollieId = String(payment?.mollie_id);
+    const payment_id = payment ? newId("payment", mollieId) : null;
+    if (payment && payment_id) {
       const row = { id: payment_id, ...payment };
-      rows.payment.push(maskPayment(mask, row, rows.payment.length + 1));
+      const shown = maskPayment(mask, row, rows.payment.length + 1);
+      rows.payment.push(shown);
+      if (knownPayments.has(String(shown.mollie_id))) {
+        problems.add(
+          "payments: the new database has one with the same Mollie id",
+        );
+      }
+      if (
+        payment.status === "paid" &&
+        group.some(({ status }) => status === "rejected")
+      ) {
+        checkPayments.push(mollieId);
+      }
     }
     for (const old of group) {
       const gesture = gestures.get(old.gestureId);
@@ -497,7 +609,7 @@ export async function makePlan(
         continue;
       }
       // The text in the video. It is what they paid for, so we never cut it.
-      const { data: name } = SponsorInput.shape.sponsorName.safeParse(
+      const { data: name = "" } = SponsorInput.shape.sponsorName.safeParse(
         old.overlayText,
       );
       if (!name) problems.add("sponsorships: overlayText does not fit");
@@ -510,14 +622,25 @@ export async function makePlan(
       if (status === "approved" && !(ran && old.endDate > old.startDate)) {
         problems.add("sponsorships: active without a year");
       }
+      const wasShown =
+        ran && !["unpaid", "rejected"].includes(end_reason ?? status);
+      const display_name =
+        wasShown || !name
+          ? name
+          : maskSponsor(
+              mask,
+              old.sponsorEmail.trim().toLowerCase(),
+              name,
+              rows.sponsorship.length + 1,
+            );
       if (old.hasLogo && ["approved", "review"].includes(status)) {
-        logos.push(`${gesture.slug}\t${name}`);
+        logos.push(`${gesture.slug}\t${display_name}`);
       }
       rows.sponsorship.push({
         id: newId("sponsorship", old._id),
         payment_id,
         gesture_id: gesture.id,
-        display_name: name ?? "",
+        display_name,
         status,
         end_reason: end_reason ?? null,
         starts_at: ran ? Math.round(old.startDate) : null,
@@ -532,19 +655,35 @@ export async function makePlan(
   if (isDouble(running.map((row) => row.gesture_id))) {
     problems.add("sponsorships: two at once for one gesture");
   }
-  const taken = new Map(
-    existing.sponsorships.map((row) => [row.gestureId, row.id]),
+  const slugById = new Map(
+    [...gestures.values()].map((row) => [row.id, row.slug]),
   );
-  for (const { id, gesture_id } of running) {
-    const takenBy = taken.get(String(gesture_id));
-    if (!takenBy || takenBy === id) continue;
-    const slug = rows.gesture.find((row) => row.id === gesture_id)?.slug;
+  const taken = new Set(
+    existing.sponsorship.flatMap((row) => (row.isRunning ? row.gestureId : [])),
+  );
+  for (const { gesture_id } of running) {
+    if (!taken.has(String(gesture_id))) continue;
+    const slug = slugById.get(String(gesture_id));
     problems.add(
       `sponsorships: the new database has another one that did not end for gesture "${slug}". End it there first`,
     );
   }
   notes.add("sponsorships that wait for a logo by hand", logos.length);
 
-  return { rows, guests, playbackIds, logos, problems, notes };
+  notes.add(
+    "payments: paid, then rejected. Look in Mollie if money must go back, the ids are in check-payments.txt",
+    checkPayments.length,
+  );
+
+  return {
+    rows,
+    remove,
+    guests,
+    playbackIds,
+    logos,
+    checkPayments,
+    problems,
+    notes,
+  };
 }
 export type Plan = Awaited<ReturnType<typeof makePlan>>;

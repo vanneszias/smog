@@ -35,13 +35,16 @@ Also keep these working:
 
 - The import is in `move/`. Its README says how to run it. Delete the folder after the launch.
 - Everyone signs in again. Google, Apple or an emailed code finds the same account by email.
-- The emails come from the WorkOS export. An account that is not in it does not move.
+- The emails come from the WorkOS export. An account that is not in it does not move, but the lists it shared do.
+- The import runs once. For a new rehearsal on staging, `--again` first deletes what it made. Never on production.
+- A gesture that is there already keeps what an admin did. Only a video that is not from an admin is replaced.
 - Favorites are the old favorites list, then what was still in `user_favorites`.
 - All old view links stay the same. A private list stays private. Edit links stop.
-- Lists that guests shared belong to "Oude gedeelde lijsten", an account nobody can sign in to. They are copies: the guest still gets their own lists in the app. Never delete that account.
+- Lists shared by guests, or by an account that does not move, belong to "Oude gedeelde lijsten", an account nobody can sign in to. They are copies: the guest still gets their own lists in the app. Never delete that account.
 - Shared favorites become a normal list, "Favorieten (gedeeld)", so people can stop sharing it.
 - A sponsored gesture gets its own video back. The old one had the sponsor in it.
 - One payment per Mollie id, with its gestures. We never make up a payment.
+- Some payments were rejected after they were paid. Their Mollie ids are in `move/out/check-payments.txt`. Look if money must go back.
 - Logos were only in the videos. An admin uploads them by hand, from `move/out/logos.txt`.
 - Only categories that are published move.
 - `bellen`, `verdriet` and `warm-voorwerpen` have no video, so they come in unpublished.

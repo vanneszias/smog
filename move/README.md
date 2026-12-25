@@ -21,14 +21,22 @@ bun move/import.ts --backup <folder> --users <file.csv> --local --mask
 
 # Staging. Always masked, but these people stay real.
 bun move/import.ts --backup <folder> --users <file.csv> --env staging --keep <email> --keep <email>
+
+# The same once more, for a new rehearsal.
+bun move/import.ts --backup <folder> --users <file.csv> --env staging --keep <email> --again
 ```
 
 - It stops before it writes when something is not as we expect. It only prints counts.
-- Safe to run again. What is there stays, only a gesture gets its video and Dutch text again.
+- It runs once. Are its people, lists or payments there already? Then it stops.
+- `--again` first deletes what an import made: its accounts with all they own, lists, payments and sponsorships. Accounts, lists and payments of the new app stay. So do favorites that went into a favorites list that was there already.
+- A gesture that is there keeps its text, its categories and if it is published. It only gets our video when its own is not from an admin.
+- After that it compares every row it wrote with the database, all columns.
 - Does a gesture have a sponsorship in the new database that did not end? Then it stops and names the gesture. End that one in the admin first.
-- Lists that guests shared go in the database too, so their links keep working. Their owner is "Oude gedeelde lijsten", an account nobody can sign in to. `guests.jsonl` has the same lists.
+- Lists shared by guests, or by accounts that are not in the CSV, go in the database too, so their links keep working. Their owner is "Oude gedeelde lijsten", an account nobody can sign in to. `guests.jsonl` has the same lists.
 - Shared favorites become a normal list, "Favorieten (gedeeld)", so people can stop sharing it.
 - `--persist-to <folder>` uses another local database, `--out <folder>` another place for the files.
+- A masked admin becomes a normal user, so no email goes to an address that does not exist.
+- A masked sponsor keeps its name only when it was on the site.
 - `--real` puts real people on staging. Do not do that.
 - Staging needs `wrangler login`.
 - Tests: `cd move && bun test`. They use made-up people.
@@ -41,6 +49,7 @@ Files in `out/`, not in git. The first two hold personal data without a mask:
 | `guests.jsonl` | One line per guest: `{ id, favorites, lists: [{ name, notes?, items }] }`. `id` is the SHA-256 of the guest id, in hex. Gestures are slugs, favorites have the oldest first. |
 | `playback-ids.txt` | The videos we need, for `web/scripts/copy-videos.ts` |
 | `error.txt` | Only when Wrangler failed. Can hold personal data too. |
+| `check-payments.txt` | Mollie ids of payments that were paid and then rejected. Look there if money must go back. Real ids, also with a mask. |
 | `logos.txt` | Gesture and sponsor for each logo to upload by hand |
 
-Production is not in here yet, because it has no database. Add it to `options.ts`.
+Production is not in here yet, because it has no database. Add it to `options.ts`, and refuse `--again` there.
