@@ -1488,6 +1488,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The guests are not loaded yet. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1523,7 +1533,7 @@
         },
         "responses": {
           "204": {
-            "description": "The lists are yours. Nothing for an unknown id."
+            "description": "The lists are yours"
           },
           "400": {
             "description": "The request is not valid",
@@ -1537,6 +1547,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id. Keep the lists on the phone.",
             "content": {
               "application/json": {
                 "schema": {

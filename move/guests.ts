@@ -27,11 +27,15 @@ export function toEntries(jsonl: string, mustBeMasked: boolean) {
       "guests.jsonl holds real names of lists. Run the import for staging first.",
     );
   }
-  return guests.map(({ id, favorites, lists }) => ({
-    key: id,
-    value: JSON.stringify({ favorites, lists }),
-    expiration_ttl: year,
-  }));
+  return [
+    ...guests.map(({ id, favorites, lists }) => ({
+      key: id,
+      value: JSON.stringify({ favorites, lists }),
+      expiration_ttl: year,
+    })),
+    // Until this is there, the server tells the apps to come back later. It stays.
+    { key: "loaded", value: "yes" },
+  ];
 }
 
 function main() {
@@ -66,7 +70,7 @@ function main() {
   } finally {
     rmSync(folder, { recursive: true });
   }
-  console.log(`Done. ${entries.length} guests are in KV, for one year.`);
+  console.log(`Done. ${entries.length - 1} guests are in KV, for one year.`);
 }
 
 if (import.meta.main) {

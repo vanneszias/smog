@@ -125,6 +125,7 @@ export const texts: Record<Locale, Texts> = {
         "Er zijn vandaag te veel sponsoringen gestart. Probeer het morgen opnieuw.",
       gesture_taken:
         "Iemand was net iets sneller bij een van je gebaren. Laad de pagina opnieuw en kies een ander.",
+      not_ready: "Dit is nog niet klaar. Probeer het later opnieuw.",
       payment_failed: "Betalen lukt nu niet. Probeer het later opnieuw.",
       renewal_waits:
         "Er loopt al een betaling om te verlengen. Probeer het over een dag opnieuw.",
@@ -245,6 +246,7 @@ export const texts: Record<Locale, Texts> = {
         "Too many sponsorships were started today. Try again tomorrow.",
       gesture_taken:
         "Someone was just ahead of you for one of your gestures. Load the page again and pick another.",
+      not_ready: "This is not ready yet. Try again later.",
       payment_failed: "Paying does not work right now. Try again later.",
       renewal_waits: "A payment to renew is still open. Try again in a day.",
     },
@@ -373,6 +375,7 @@ export const texts: Record<Locale, Texts> = {
         "Trop de parrainages ont été commencés aujourd'hui. Réessayez demain.",
       gesture_taken:
         "Quelqu'un vous a devancé pour un de vos gestes. Rechargez la page et choisissez-en un autre.",
+      not_ready: "Ce n'est pas encore prêt. Réessayez plus tard.",
       payment_failed:
         "Le paiement ne fonctionne pas pour le moment. Réessayez plus tard.",
       renewal_waits:

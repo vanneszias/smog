@@ -183,7 +183,7 @@ app.notFound((c) =>
 
 const refusals: Record<
   RefusedCode,
-  [400 | 401 | 403 | 404 | 409 | 429, string]
+  [400 | 401 | 403 | 404 | 409 | 429 | 503, string]
 > = {
   signed_out: [401, "Sign in first."],
   wrong_code: [400, "The code is wrong, too old or already used."],
@@ -212,6 +212,7 @@ const refusals: Record<
   ],
   too_many_checkouts: [429, "Too many payments today. Try again tomorrow."],
   gesture_taken: [409, "A gesture has a sponsor already."],
+  not_ready: [503, "Not ready yet. Try again later."],
   payment_failed: [409, "Mollie does not work right now."],
   renewal_waits: [409, "A payment for this renewal is still open."],
 };

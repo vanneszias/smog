@@ -1041,13 +1041,14 @@ test("guests go to KV under their hash, for a year, and masked on staging", () =
   const id = "a".repeat(64);
   const line = (name: string) =>
     `${JSON.stringify({ id, favorites: ["aap"], lists: [{ name, items: ["eten"] }] })}\n`;
-  const [entry] = toEntries(line("Lijst 1"), true);
+  const [entry, last] = toEntries(line("Lijst 1"), true);
+  expect(last).toEqual({ key: "loaded", value: "yes" }); // for ever
   expect(entry).toMatchObject({ key: id, expiration_ttl: 31_536_000 });
   expect(JSON.parse(entry?.value ?? "")).toEqual({
     favorites: ["aap"],
     lists: [{ name: "Lijst 1", items: ["eten"] }],
   });
-  expect(toEntries(line("Secret"), false)).toHaveLength(1);
+  expect(toEntries(line("Secret"), false)).toHaveLength(2);
   expect(() => toEntries(line("Secret"), true)).toThrow("real names");
   expect(() => toEntries('{"id":"guest_1","lists":[]}', false)).toThrow(
     "SHA-256",
