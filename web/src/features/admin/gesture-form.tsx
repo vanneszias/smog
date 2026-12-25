@@ -7,7 +7,7 @@ import type { EditedCategory } from "./categories";
 import type { EditedGesture } from "./gestures";
 import { type GestureInput, maxDescription, maxName } from "./rules";
 import { useAdminTexts } from "./texts";
-import { uploadVideo } from "./upload";
+import { sendVideo, waitForVideo } from "./upload";
 
 type Input = z.input<typeof GestureInput>;
 
@@ -31,13 +31,14 @@ export function GestureForm({
   const isSaving = useRef(false);
   const sent = useRef<{ file: File; id: string }>(null);
 
-  // Did saving fail after the upload? Then the next try uses the same upload.
+  // Did something fail after sending? Then the next try uses the same upload.
   const upload = async (file: File) => {
     if (sent.current?.file !== file) {
       setProgress(a.sending);
-      const id = await uploadVideo(file, () => setProgress(a.processing));
-      sent.current = { file, id };
+      sent.current = { file, id: await sendVideo(file) };
     }
+    setProgress(a.processing);
+    await waitForVideo(sent.current.id);
     return sent.current.id;
   };
 

@@ -69,6 +69,9 @@ function saveDetails(
   logId: string,
   { texts, categories }: Input,
 ) {
+  for (const { name, description, keywords } of Object.values(texts)) {
+    if (!name && (description || keywords)) throw new Refused("no_name");
+  }
   const isSaved = "EXISTS (SELECT 1 FROM log WHERE id = ?2)";
   const rows = locales
     .map((locale) => ({

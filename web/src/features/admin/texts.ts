@@ -28,7 +28,7 @@ type AdminTexts = {
   newCategory: string;
   deleteCategoryHelp: string;
   searchUsers: string;
-  noUsers: string;
+  found: (n: number) => string;
   role: string;
   roles: Record<User["role"], string>;
   deleteUserHelp: string;
@@ -55,7 +55,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     unpublished: "niet gepubliceerd",
     newGesture: "Nieuw gebaar",
     description: "Beschrijving",
-    keywordsHelp: `Zet een komma tussen trefwoorden. Hoogstens ${maxKeywords}, van elk ${maxKeyword} tekens.`,
+    keywordsHelp: `Zet een komma tussen trefwoorden. Hoogstens ${maxKeywords}, van elk hoogstens ${maxKeyword} tekens.`,
     categoriesHelp: `Kies er hoogstens ${maxCategories}.`,
     translationHelp:
       "Laat de naam leeg als er geen vertaling is. Bezoekers zien dan het Nederlands.",
@@ -72,7 +72,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     deleteCategoryHelp:
       "De categorie verdwijnt voor altijd. De gebaren blijven bestaan.",
     searchUsers: "Zoek op e-mailadres of naam",
-    noUsers: "Niemand gevonden.",
+    found: (n) =>
+      n === 0
+        ? "Niemand gevonden."
+        : n === 1
+          ? "1 gebruiker gevonden."
+          : `${n} gebruikers gevonden.`,
     role: "Rol",
     roles: { user: "Gebruiker", teacher: "Leerkracht", admin: "Beheerder" },
     deleteUserHelp:
@@ -123,7 +128,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     newCategory: "New category",
     deleteCategoryHelp: "The category is gone for good. The gestures stay.",
     searchUsers: "Search by email address or name",
-    noUsers: "Nobody found.",
+    found: (n) =>
+      n === 0
+        ? "Nobody found."
+        : n === 1
+          ? "1 user found."
+          : `${n} users found.`,
     role: "Role",
     roles: { user: "User", teacher: "Teacher", admin: "Admin" },
     deleteUserHelp:
@@ -175,7 +185,12 @@ export const adminTexts: Record<Locale, AdminTexts> = {
     deleteCategoryHelp:
       "La catégorie disparaît pour toujours. Les gestes restent.",
     searchUsers: "Rechercher par adresse e-mail ou nom",
-    noUsers: "Aucun utilisateur trouvé.",
+    found: (n) =>
+      n === 0
+        ? "Aucun utilisateur trouvé."
+        : n === 1
+          ? "1 utilisateur trouvé."
+          : `${n} utilisateurs trouvés.`,
     role: "Rôle",
     roles: {
       user: "Utilisateur",

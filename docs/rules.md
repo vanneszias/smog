@@ -47,6 +47,6 @@ The same rules count when an admin deletes a user.
 ## Jobs (UTC)
 - Every hour: payments open for over 24 hours. Ask Mollie first, then settle or cancel.
 - 00:00: end what ran out and start the waiting renewal, both or neither.
-- 03:15: delete expired sessions and codes, and log entries older than 3 years.
+- 03:15: delete expired sessions and codes, log entries older than 3 years, and drawings that no note uses.
 - 08:00: send reminders.
 - Copy from: `packages/jobs/src/cron.ts`, `packages/db/src/retention.ts`

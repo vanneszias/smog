@@ -15,14 +15,17 @@ const isVideoReady = createServerFn()
     return Boolean(await readVideo(data));
   });
 
-/** Sends the file straight to Mux and waits until it plays. Gives the id of the upload. */
-export async function uploadVideo(file: File, onSent: () => void) {
+/** Sends the file straight to Mux. Gives the id of the upload. */
+export async function sendVideo(file: File) {
   const { id, url } = await startUpload();
   const { ok } = await fetch(url, { method: "PUT", body: file });
   if (!ok) throw new Error("video_failed");
-  onSent();
+  return id;
+}
+
+/** Waits until Mux can play it. */
+export async function waitForVideo(id: string) {
   while (!(await isVideoReady({ data: id }))) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
-  return id;
 }

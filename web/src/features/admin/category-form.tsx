@@ -9,11 +9,13 @@ export type Names = z.input<typeof CategoryInput>;
 export function CategoryForm({
   category,
   button,
+  clears,
   save,
 }: {
   category?: EditedCategory;
   button: string;
-  save: (names: Names) => Promise<unknown>;
+  clears?: boolean; // ready for the next one
+  save: (names: Names) => Promise<boolean>;
 }) {
   const t = useTexts();
   return (
@@ -23,7 +25,11 @@ export function CategoryForm({
         event.preventDefault();
         const form = event.currentTarget;
         const names = Object.fromEntries(new FormData(form));
-        await save(names as Names);
+        const isSaved = await save(names as Names);
+        if (isSaved && clears) {
+          form.reset();
+          form.querySelector("input")?.focus();
+        }
       }}
     >
       {locales.map((locale) => (

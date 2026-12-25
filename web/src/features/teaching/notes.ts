@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { z } from "zod";
 import { gesture, teacherNote } from "../../db/schema";
+import { logError } from "../../log";
 import { Refused } from "../refused";
 import { drawingType } from "./drawing";
 import type { NoteTexts, Place } from "./rules";
@@ -56,6 +57,16 @@ export async function saveNote(
   await write(db, gestureId, seen, texts);
 }
 
+/** The note no longer uses it, so a file that stays behind is no reason to fail. */
+async function dropFile(files: R2Bucket, key: string | null | undefined) {
+  if (!key) return;
+  await files
+    .delete(key)
+    .catch((error) =>
+      logError("[teaching] Failed to delete a drawing:", error),
+    );
+}
+
 export async function saveDrawing(
   { DB, FILES }: Pick<Env, "DB" | "FILES">,
   slug: string,
@@ -71,11 +82,10 @@ export async function saveDrawing(
   try {
     await write(DB, gestureId, seen, { [drawingOf[place]]: key });
   } catch (error) {
-    await FILES.delete(key);
+    await dropFile(FILES, key);
     throw error;
   }
-  const old = note?.[drawingOf[place]];
-  if (old) await FILES.delete(old);
+  await dropFile(FILES, note?.[drawingOf[place]]);
 }
 
 export async function removeDrawing(
@@ -86,8 +96,7 @@ export async function removeDrawing(
 ) {
   const { gestureId, note } = await findNote(DB, slug);
   await write(DB, gestureId, seen, { [drawingOf[place]]: null });
-  const old = note?.[drawingOf[place]];
-  if (old) await FILES.delete(old);
+  await dropFile(FILES, note?.[drawingOf[place]]);
 }
 
 export async function getDrawing(

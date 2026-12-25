@@ -10,6 +10,7 @@ export type RefusedCode =
   | "not_allowed"
   | "changed"
   | "no_video"
+  | "no_name"
   | "video_failed"
   | "bad_drawing"
   | "pdf_too_big";

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { RefusedCode } from "./features/refused";
 import { useTexts } from "./texts";
 
-/** Runs a change, loads the page again, and says what happened. */
+/** Runs a change, loads the page again, and says what happened. `run` gives true when it worked. */
 export function useAction() {
   const t = useTexts();
   const router = useRouter();
@@ -15,9 +15,11 @@ export function useAction() {
       await change();
       await router.invalidate();
       setMessage(done);
+      return true;
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
       setMessage(t.refused[code as RefusedCode] ?? t.failed);
+      return false;
     }
   };
   return { run, message };

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { call, signIn } from "../../api/test-client";
 import type { User } from "../account/account";
 import {
@@ -288,4 +288,16 @@ test("public answers hold nothing of teachers", async () => {
       /C-hand|bij de mond|boog|lettergrepen|Mia|drawing|handshape/,
     );
   }
+});
+
+test("a file that cannot be deleted does not make the save fail", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await saveDrawing(env, "eten", "1", 0, png());
+  const seen = (await getNote(DB, "eten"))?.updatedAt ?? 0;
+  const [old] = await keys();
+  const broken = vi.spyOn(FILES, "delete").mockRejectedValue(new Error("down"));
+  await saveDrawing(env, "eten", "1", seen, jpeg());
+  broken.mockRestore();
+  log.mockRestore();
+  expect((await getNote(DB, "eten"))?.drawing1).not.toBe(old);
 });

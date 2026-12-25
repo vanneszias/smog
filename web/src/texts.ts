@@ -101,9 +101,11 @@ export const texts: Record<Locale, Texts> = {
       not_allowed: "Dit mag alleen een leerkracht of beheerder.",
       changed: "Iemand anders veranderde dit intussen. Laad de pagina opnieuw.",
       no_video: "Voeg eerst een video toe.",
+      no_name: "Geef de vertaling ook een naam.",
       video_failed: "De video werkt niet. Probeer een ander bestand.",
       bad_drawing: "Kies een PNG of JPEG tot 512 KB en 1200 pixels.",
-      pdf_too_big: "Een PDF kan 150 gebaren hebben. Maak de les kleiner.",
+      pdf_too_big:
+        "Deze les is te groot voor een PDF. Er passen 150 gebaren en 15 MB tekeningen in.",
     },
   },
   en: {
@@ -199,9 +201,11 @@ export const texts: Record<Locale, Texts> = {
       changed:
         "Someone else changed this in the meantime. Load the page again.",
       no_video: "Add a video first.",
+      no_name: "Give the translation a name too.",
       video_failed: "The video does not work. Try another file.",
       bad_drawing: "Pick a PNG or JPEG up to 512 KB and 1200 pixels.",
-      pdf_too_big: "A PDF can hold 150 gestures. Make the lesson smaller.",
+      pdf_too_big:
+        "This lesson is too big for a PDF. It can hold 150 gestures and 15 MB of drawings.",
     },
   },
   fr: {
@@ -303,10 +307,12 @@ export const texts: Record<Locale, Texts> = {
       changed:
         "Quelqu'un d'autre a modifié ceci entre-temps. Rechargez la page.",
       no_video: "Ajoutez d'abord une vidéo.",
+      no_name: "Donnez aussi un nom à la traduction.",
       video_failed: "La vidéo ne fonctionne pas. Essayez un autre fichier.",
       bad_drawing:
         "Choisissez un PNG ou un JPEG de 512 Ko et 1200 pixels au maximum.",
-      pdf_too_big: "Un PDF peut contenir 150 gestes. Réduisez la leçon.",
+      pdf_too_big:
+        "Cette leçon est trop grande pour un PDF. Il peut contenir 150 gestes et 15 Mo de dessins.",
     },
   },
 };

@@ -183,3 +183,20 @@ test("checks the limits", () => {
   expect(ok({ ...text("a"), description: "b".repeat(2001) })).toBe(false);
   expect(ok(text("a"), words(21))).toBe(false);
 });
+
+test("refuses a translation without a name, and loses nothing", async () => {
+  const id = await createGesture(env.DB, admin, input("Naamloos"));
+  const { updatedAt } = await getEditedGesture(env.DB, id);
+  const nameless = input("Naamloos 2", {
+    texts: {
+      nl: text("Naamloos 2"),
+      en: { ...text(""), description: "Some text" },
+      fr: text(""),
+    },
+  });
+  await expect(
+    updateGesture(env.DB, admin, id, updatedAt, nameless),
+  ).rejects.toThrow("no_name");
+  const { texts } = await getEditedGesture(env.DB, id);
+  expect(texts.nl?.name).toBe("Naamloos");
+});
