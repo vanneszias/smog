@@ -63,11 +63,15 @@ bun run db:staging      # migrations only, staging holds the real gestures
 bun run deploy:staging
 ```
 
+Production works the same, with `db:production` and `deploy:production`. Only do that from `rewrite`, after staging is right.
+
 A new Worker needs its own secret, once. Changing it signs everyone out. This never shows it:
 
 ```bash
 openssl rand -base64 32 | bunx wrangler secret put AUTH_SECRET --config wrangler.jsonc --env staging
 ```
+
+Production has its secret already. Its database and files are in the EU: they need `--env production`, and for files `--jurisdiction eu`.
 
 Sign in with Google and Apple needs keys: see [keys](../docs/keys.md). Without them there is no button.
 
@@ -81,7 +85,7 @@ bun scripts/copy-videos.ts .wrangler/ids.txt --local
 Cloudflare converts what an admin uploads, but only online, with the `media` binding. On your own computer an MP4 with H.264 stays as it is, and other videos are refused.
 The Cloudflare docs only promise MP4 with H.264 as input. An iPhone often films in HEVC (`.mov`): that may work, but they did not test it. When it fails, the admin reads what to do.
 
-To take payments, the Worker needs a key from Mollie. Staging only takes one that starts with `test_`:
+To take payments, the Worker needs a key from Mollie. Staging only takes one that starts with `test_`, production gets `live_`:
 
 ```bash
 bunx wrangler secret put MOLLIE_API_KEY --config wrangler.jsonc --env staging

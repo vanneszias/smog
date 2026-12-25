@@ -80,6 +80,7 @@
     // Launch day changes SITE_URL to https://app.smog.vlaanderen, and NOINDEX.
     "production": {
       "name": "smog-web",
+      "preview_urls": false, // an old version must not reach the real data
       "vars": {
         "NOINDEX": "true", // "false" on launch day
         "EMAIL_FROM": "info@smog.zias.be",
