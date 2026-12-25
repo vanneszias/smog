@@ -9,6 +9,7 @@ import be.zias.smog.data.Mine
 import be.zias.smog.data.OFFLINE
 import be.zias.smog.data.Refused
 import be.zias.smog.data.SIGNED_OUT
+import be.zias.smog.navigation.Link
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,21 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
     ) {
       refresh()
     }
+
+  /** The browser came back. [onAsked] does not run for a link that nobody asked for. */
+  fun finishSignIn(link: Link.SignIn, onAsked: () -> Unit) {
+    viewModelScope.launch {
+      try {
+        if (!repository.finishSignIn(link.code)) return@launch
+        refresh()
+      } catch (e: Refused) {
+        // Nobody typed a code, so do not talk about one.
+        val text = if (e.code == "wrong_code") R.string.failed else problemText(e.code)
+        if (!link.cancelled) say(text)
+      }
+      onAsked()
+    }
+  }
 
   /** Goes on when someone leaves the screen. A problem is a text to show. */
   fun act(

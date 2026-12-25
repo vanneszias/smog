@@ -2,6 +2,7 @@ package be.zias.smog
 
 import android.content.Context
 import be.zias.smog.data.AccountRepository
+import be.zias.smog.data.BrowserSignIn
 import be.zias.smog.data.CatalogueRepository
 import be.zias.smog.data.KeystoreVault
 import be.zias.smog.data.OldDatabase
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
       guestFile = context.filesDir.resolve("favorites.json"),
       oldListsFile = context.filesDir.resolve("old-lists.json"),
       oldApp = OldDatabase(context.getDatabasePath("RKStorage")),
+      browser = BrowserSignIn(context.noBackupFilesDir.resolve("sign-in"), BuildConfig.SITE_URL),
     )
   }
 }

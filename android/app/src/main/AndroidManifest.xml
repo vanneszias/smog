@@ -25,6 +25,7 @@
         <data android:scheme="smog" />
         <data android:host="lists" />
         <data android:host="gestures" />
+        <data android:host="sign-in" />
       </intent-filter>
       <!-- Android asks the site if this app may open its links: /.well-known/assetlinks.json. -->
       <intent-filter android:autoVerify="true">

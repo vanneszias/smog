@@ -36,6 +36,8 @@
   <string name="email">Adresse e-mail</string>
   <string name="sign_in_intro">Nous vous envoyons un code par e-mail. Pas encore de compte ? Nous en créons un.</string>
   <string name="send_code">Envoyez-moi un code</string>
+  <string name="continue_with_google">Continuer avec Google</string>
+  <string name="continue_with_apple">Continuer avec Apple</string>
   <string name="code_sent">Nous avons envoyé un code à %1$s. Il est valable 5 minutes.</string>
   <string name="code">Code à 6 chiffres</string>
   <string name="other_email">Nouveau code ou autre adresse e-mail</string>
@@ -44,6 +46,8 @@
   <string name="name">Nom</string>
   <string name="language">Langue</string>
   <string name="language_help">Pour le site. L’application suit la langue de votre appareil.</string>
+  <string name="privacy">Vie privée</string>
+  <string name="terms">Conditions</string>
   <string name="delete_account">Supprimer le compte</string>
   <string name="delete_account_help">Votre compte, vos favoris et vos listes disparaissent pour toujours. Les liens vers vos listes ne fonctionnent plus.</string>
   <string name="delete_account_sure">Oui, supprimer mon compte</string>

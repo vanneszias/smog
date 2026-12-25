@@ -3,6 +3,7 @@ package be.zias.smog.account
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -24,12 +26,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import be.zias.smog.R
 import be.zias.smog.data.AccountRepository
+import be.zias.smog.data.FAILED
+import be.zias.smog.data.Provider
+import be.zias.smog.data.Refused
 import be.zias.smog.gestures.Message
 
 /** First the email address, then the code. Goes away by itself after signing in. */
 @Composable
 fun SignInScreen(viewModel: AccountViewModel, onBack: (() -> Unit)?) {
   val locale = stringResource(R.string.content_locale)
+  val context = LocalContext.current
   var email by rememberSaveable { mutableStateOf("") }
   var sent by rememberSaveable { mutableStateOf(false) }
   var code by rememberSaveable { mutableStateOf("") }
@@ -63,6 +69,11 @@ fun SignInScreen(viewModel: AccountViewModel, onBack: (() -> Unit)?) {
     submit(onDone = viewModel::refresh) { signIn(email.trim(), code, locale) }
   }
 
+  fun openBrowser(provider: Provider) =
+    submit(onDone = {}) {
+      if (!context.openTab(startSignIn(provider, locale))) throw Refused(FAILED)
+    }
+
   FormScreen(stringResource(R.string.sign_in), onBack) {
     if (!sent) {
       Text(stringResource(R.string.sign_in_intro))
@@ -84,6 +95,13 @@ fun SignInScreen(viewModel: AccountViewModel, onBack: (() -> Unit)?) {
       Button(::sendCode, enabled = !busy && email.isNotBlank()) {
         Text(stringResource(R.string.send_code))
       }
+      OutlinedButton({ openBrowser(Provider.Google) }, enabled = !busy) {
+        Text(stringResource(R.string.continue_with_google))
+      }
+      OutlinedButton({ openBrowser(Provider.Apple) }, enabled = !busy) {
+        Text(stringResource(R.string.continue_with_apple))
+      }
+      LegalLinks()
     } else {
       val focus = remember { FocusRequester() }
       LaunchedEffect(Unit) { focus.requestFocus() }

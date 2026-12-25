@@ -66,6 +66,7 @@ class AccountRepository(
   /** This file also says that we have everything from the old app. */
   private val oldListsFile: File,
   private val oldApp: OldApp,
+  private val browser: BrowserSignIn,
   // One at a time, so files change in the same order as the state.
   private val disk: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
 ) {
@@ -77,7 +78,7 @@ class AccountRepository(
 
   /** Shows the copy on disk, then asks the server. Only throws when we got signed out. */
   suspend fun refresh() {
-    turn.withLock { if (!state.value.ready) readDisk() }
+    readDiskOnce()
     quietly(::bringOver)
     if (state.value.account == null) return
     _state.update { it.copy(failed = false) }
@@ -99,10 +100,42 @@ class AccountRepository(
 
   /** Call [refresh] after this. It also brings the guest favorites along. */
   suspend fun signIn(email: String, code: String, locale: String) {
-    val (token, user) = ask { api.signIn(SignInRequest(email, code, locale)) }
-    val account = Account(token, user)
+    enter(ask { api.signIn(SignInRequest(email, code, locale)) })
+  }
+
+  /** The address to open in the browser. It ends with a link to [finishSignIn]. */
+  suspend fun startSignIn(provider: Provider, locale: String): String = onDisk {
+    try {
+      browser.start(provider, locale)
+    } catch (_: IOException) {
+      throw Refused(FAILED)
+    }
+  }
+
+  /**
+   * The browser came back, without a code when it did not work. False when nobody asked for it.
+   * Call [refresh] after this, like after [signIn].
+   */
+  suspend fun finishSignIn(code: String?): Boolean {
+    readDiskOnce() // The app can start with this.
+    val verifier = onDisk { browser.verifier() }
+    if (verifier == null || state.value.account != null) return false
+    if (code == null) {
+      onDisk { browser.clear() }
+      throw Refused(FAILED)
+    }
+    // A code from an earlier try is refused. Then the newest one can still work.
+    val signedIn = ask { api.signInFromBrowser(BrowserCode(code, verifier)) }
+    if (onDisk { browser.verifier() } != verifier) return false
+    enter(signedIn)
+    return true
+  }
+
+  private suspend fun enter(signedIn: SignedIn) {
+    val account = Account(signedIn.token, signedIn.user)
     _state.update { it.copy(account = account, wishes = emptyMap()) }
     onDisk {
+      browser.clear()
       vault.clear()
       vault.write(apiJson.encodeToString(account))
     }
@@ -338,8 +371,11 @@ class AccountRepository(
       null
     }
 
+  private suspend fun readDiskOnce() = turn.withLock { if (!state.value.ready) readDisk() }
+
   private suspend fun readDisk() {
     val mine = onDisk {
+      browser.verifier() // Removes an old one.
       Mine(
         ready = true,
         account = vault.read()?.let { decodeOrNull<Account>(it) },

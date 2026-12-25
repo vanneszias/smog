@@ -149,6 +149,13 @@ fun SmogNavigation(
     val (to, key) =
       when (link) {
         null -> return@LaunchedEffect
+        is Link.SignIn -> {
+          account.finishSignIn(link) {
+            // The app may have started again. Then show how it went.
+            if (SignInKey !in stacks.getValue(place)) place = Place.Account
+          }
+          return@LaunchedEffect onLinkOpened()
+        }
         is Link.Gesture -> Place.Gestures to LinkedGestureKey(link.slugOrOldId)
         is Link.SharedList -> Place.Lists to SharedListKey(link.token)
       }

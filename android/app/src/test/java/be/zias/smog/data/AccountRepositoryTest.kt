@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -53,6 +55,7 @@ class AccountRepositoryTest {
       }
     }
 
+  private var now = 0L
   private val dispatcher = UnconfinedTestDispatcher()
   private val repository by lazy { start() }
 
@@ -64,6 +67,7 @@ class AccountRepositoryTest {
       folder.root.resolve("favorites.json"),
       folder.root.resolve("old-lists.json"),
       oldApp,
+      BrowserSignIn(folder.root.resolve("sign-in"), "https://site", now = { now }),
       dispatcher,
     )
 
@@ -304,6 +308,101 @@ class AccountRepositoryTest {
   private fun comeFromOldApp() {
     oldApp.id = "guest_1"
     api.onOldGuest = { fromOldApp }
+  }
+
+  private val verifier: String?
+    get() = BrowserSignIn(folder.root.resolve("sign-in"), "", now = { now }).verifier()
+
+  @Test
+  fun browserSignInSurvivesAStopAndBringsEverything() = test {
+    comeFromOldApp()
+    repository.refresh()
+    repository.setFavorite("mama", true)
+    val address = repository.startSignIn(Provider.Google, "fr")
+    val sent = verifier!!
+    assertEquals(
+      "https://site/sign-in/app/google?challenge=${challenge(sent)}&locale=fr",
+      address,
+    )
+
+    api.onAccount = online
+    val again = start()
+    assertTrue(again.finishSignIn("code"))
+    assertEquals("signInFromBrowser code $sent", api.calls.last())
+    assertNull(verifier)
+    again.refresh()
+    assertEquals(listOf("mama", "eten", "aap"), api.lists.favorites)
+    assertEquals(listOf("Aan tafel"), again.state.value.account?.lists?.lists?.map { it.name })
+    // The same link again does nothing.
+    api.calls.clear()
+    assertFalse(again.finishSignIn("code"))
+    assertEquals(emptyList<String>(), api.calls)
+  }
+
+  @Test
+  fun ignoresABrowserNobodyAskedFor() = test {
+    api.onAccount = online
+    assertFalse(repository.finishSignIn("code"))
+    assertFalse(repository.finishSignIn(null))
+    repository.startSignIn(Provider.Apple, "nl")
+    now += 16 * 60 * 1000
+    assertFalse(repository.finishSignIn("code"))
+    assertFalse(folder.root.resolve("sign-in").exists())
+    assertEquals(emptyList<String>(), api.calls)
+    assertNull(repository.state.value.account)
+  }
+
+  @Test
+  fun failedInTheBrowser() = test {
+    repository.startSignIn(Provider.Apple, "nl")
+    assertEquals(FAILED, refused { repository.finishSignIn(null) })
+    assertNull(verifier)
+    assertEquals(emptyList<String>(), api.calls)
+  }
+
+  @Test
+  fun onlyTheNewestTryCounts() = test {
+    repository.startSignIn(Provider.Google, "nl")
+    val first = verifier
+    repository.startSignIn(Provider.Apple, "nl")
+    val second = verifier
+    assertNotEquals(first, second)
+    // The server only takes a code with its own verifier.
+    api.onAccount = { if (it == "signInFromBrowser old $second") refuse(400, "wrong_code") }
+    assertEquals("wrong_code", refused { repository.finishSignIn("old") })
+    assertNull(repository.state.value.account)
+    assertTrue(repository.finishSignIn("new"))
+    assertNotNull(vault.text)
+  }
+
+  @Test
+  fun newTryWhileTheServerThinks() = test {
+    repository.startSignIn(Provider.Google, "nl")
+    val answer = CompletableDeferred<Unit>()
+    api.onAccount = { answer.await() }
+    var finished: Boolean? = null
+    val job = launch { finished = repository.finishSignIn("old") }
+    repository.startSignIn(Provider.Google, "nl")
+    answer.complete(Unit)
+    job.join()
+    assertEquals(false, finished)
+    assertNull(repository.state.value.account)
+    assertNotNull(verifier)
+  }
+
+  @Test
+  fun offlineAfterTheBrowser() = test {
+    repository.startSignIn(Provider.Google, "nl")
+    assertEquals(OFFLINE, refused { repository.finishSignIn("code") })
+    assertNull(repository.state.value.account)
+  }
+
+  @Test
+  fun signingInWithACodeEndsTheBrowserTry() = test {
+    repository.startSignIn(Provider.Google, "nl")
+    signIn()
+    assertNull(verifier)
+    assertFalse(repository.finishSignIn("code"))
   }
 
   @Test
