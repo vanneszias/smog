@@ -1,7 +1,7 @@
 package be.zias.smog.data
 
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+import android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS
 import android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
 import android.database.sqlite.SQLiteException
 import android.util.Log
@@ -17,21 +17,25 @@ interface OldApp {
 
 /** The old app kept it with AsyncStorage 2.2.0, in the database RKStorage. */
 class OldDatabase(private val file: File) : OldApp {
-  override fun guestId(): String? =
-    open(OPEN_READONLY) { database ->
-      database.rawQuery("SELECT value FROM $TABLE WHERE key = ?", arrayOf(KEY)).use {
-        if (it.moveToFirst()) it.getString(0)?.ifBlank { null } else null
-      }
+  override fun guestId(): String? = open { database ->
+    database.rawQuery("SELECT value FROM $TABLE WHERE key = ?", arrayOf(KEY)).use {
+      if (it.moveToFirst()) it.getString(0)?.ifBlank { null } else null
     }
-
-  override fun forgetGuest() {
-    open(OPEN_READWRITE) { it.delete(TABLE, "key = ?", arrayOf(KEY)) }
   }
 
-  /** Null when there is no database, or when we cannot read it. Never makes one. */
-  private fun <T> open(flags: Int, action: (SQLiteDatabase) -> T): T? {
+  override fun forgetGuest() {
+    open { it.delete(TABLE, "key = ?", arrayOf(KEY)) }
+  }
+
+  /**
+   * Null when there is no database, or when we cannot read it. Never makes one. Not read only: when
+   * the old app was stopped while it was writing, SQLite must first undo that.
+   */
+  private fun <T> open(action: (SQLiteDatabase) -> T): T? {
     if (!file.exists()) return null
     return try {
+      // The second flag keeps Android from adding a table of its own.
+      val flags = OPEN_READWRITE or NO_LOCALIZED_COLLATORS
       // Without a handler of our own, Android deletes a broken database.
       SQLiteDatabase.openDatabase(file.path, null, flags) {}.use(action)
     } catch (e: SQLiteException) {

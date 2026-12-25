@@ -1,6 +1,8 @@
 package be.zias.smog.data
 
 import be.zias.smog.FakeApi
+import be.zias.smog.aap
+import be.zias.smog.catalogue
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -344,6 +346,36 @@ class AccountRepositoryTest {
     assertNull(oldApp.id)
     assertEquals(listOf("aap"), start().apply { refresh() }.state.value.favorites)
     assertEquals(listOf("oldGuest"), api.calls)
+  }
+
+  @Test
+  fun emptyAnswerIsDoneButKeepsTheGuest() = test {
+    comeFromOldApp()
+    api.onOldGuest = { OldFavorites(emptyList(), emptyList()) }
+    repository.refresh()
+    start().refresh()
+    assertEquals(listOf("oldGuest"), api.calls)
+    assertEquals("guest_1", oldApp.id)
+  }
+
+  @Test
+  fun hiddenGesturesStayAndJoin() = test {
+    oldApp.id = "guest_1"
+    val list = SharedList("Dieren", "", listOf("hidden", "aap"))
+    api.onOldGuest = { OldFavorites(listOf("aap", "hidden"), listOf(list)) }
+    repository.refresh()
+    repository.setFavorite("mama", true)
+    val state = start().apply { refresh() }.state.value
+    assertEquals(listOf(list), state.oldLists)
+    assertEquals(listOf("mama", "aap", "hidden"), state.favorites)
+    // Not on screen, until the catalogue has it.
+    assertEquals(listOf(aap), catalogue.pick(state.favorites))
+    val hidden = aap.copy(slug = "hidden")
+    val later = catalogue.copy(gestures = listOf(aap, hidden))
+    assertEquals(listOf(aap, hidden), later.pick(state.favorites))
+
+    signIn()
+    assertTrue("addFavorites [mama, aap, hidden]" in api.calls)
   }
 
   @Test

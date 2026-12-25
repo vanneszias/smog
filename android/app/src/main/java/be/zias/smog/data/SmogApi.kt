@@ -22,6 +22,10 @@ import retrofit2.http.Url
 interface SmogApi {
   @GET("api/gestures") suspend fun gestures(@Query("locale") locale: String): Catalogue
 
+  /** By its slug, or by its id from the old app. */
+  @GET("api/gestures/{slug}")
+  suspend fun gesture(@Path("slug") slugOrOldId: String, @Query("locale") locale: String): Gesture
+
   @GET("api/search")
   suspend fun search(@Query("q") words: String, @Query("locale") locale: String): SearchResults
 

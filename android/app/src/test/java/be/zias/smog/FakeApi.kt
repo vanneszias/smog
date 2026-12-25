@@ -33,6 +33,7 @@ val catalogue = Catalogue(listOf(aap), listOf(Category("dieren", "dieren")))
 /** Offline until a test says what to answer. */
 class FakeApi : SmogApi {
   var onGestures: () -> Catalogue = { throw IOException("offline") }
+  var onGesture: (slugOrOldId: String) -> Gesture = { throw IOException("offline") }
   var onSearch: suspend (String) -> SearchResults = { throw IOException("offline") }
   /** Runs before each call about an account. */
   var onAccount: suspend (call: String) -> Unit = { throw IOException("offline") }
@@ -57,6 +58,11 @@ class FakeApi : SmogApi {
   override suspend fun gestures(locale: String): Catalogue {
     calls += locale
     return onGestures()
+  }
+
+  override suspend fun gesture(slugOrOldId: String, locale: String): Gesture {
+    calls += "gesture $slugOrOldId $locale"
+    return onGesture(slugOrOldId)
   }
 
   override suspend fun search(words: String, locale: String): SearchResults {

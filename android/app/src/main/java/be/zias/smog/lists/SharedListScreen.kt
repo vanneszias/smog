@@ -63,10 +63,11 @@ fun ReadOnlyList(
   listState: LazyListState,
   onOpen: (Gesture) -> Unit,
 ) {
-  GestureList(all.pick(list.gestures), listState, onOpen) {
+  val gestures = all.pick(list.gestures)
+  GestureList(gestures, listState, onOpen) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       ListTitle(list.name, list.notes)
-      if (list.gestures.isEmpty()) Text(stringResource(R.string.empty_list))
+      if (gestures.isEmpty()) Text(stringResource(R.string.empty_list))
     }
   }
 }

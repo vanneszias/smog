@@ -48,6 +48,8 @@ import be.zias.smog.gestures.CatalogueViewModel
 import be.zias.smog.gestures.Centered
 import be.zias.smog.gestures.GestureScreen
 import be.zias.smog.gestures.GesturesScreen
+import be.zias.smog.gestures.LinkedGestureScreen
+import be.zias.smog.gestures.LinkedGestureViewModel
 import be.zias.smog.gestures.SearchScreen
 import be.zias.smog.gestures.SearchViewModel
 import be.zias.smog.lists.LessonScreen
@@ -88,15 +90,18 @@ enum class Place(@StringRes val label: Int, @DrawableRes val icon: Int) {
  */
 @Serializable private data class GestureKey(val scene: String, val gesture: Gesture) : NavKey
 
-/** [link] is the token of a shared list that someone just opened. */
+@Serializable private data class LinkedGestureKey(val slugOrOldId: String) : NavKey
+
+/** [link] is what someone just opened from outside the app. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SmogNavigation(
   catalogue: CatalogueViewModel,
   search: SearchViewModel,
   account: AccountViewModel,
+  newLinkedGesture: (slugOrOldId: String) -> LinkedGestureViewModel,
   newSharedList: (token: String) -> SharedListViewModel,
-  link: String?,
+  link: Link?,
   onLinkOpened: () -> Unit,
 ) {
   val locale = stringResource(R.string.content_locale)
@@ -115,7 +120,7 @@ fun SmogNavigation(
   fun open(scene: String, gesture: Gesture) {
     val stack = stacks.getValue(place)
     // Next to the list, another gesture takes the place of the open one.
-    stack.removeAll { it is GestureKey }
+    stack.removeAll { it is GestureKey || it is LinkedGestureKey }
     stack.add(GestureKey(scene, gesture))
   }
 
@@ -141,10 +146,16 @@ fun SmogNavigation(
   }
 
   LaunchedEffect(link) {
-    if (link == null) return@LaunchedEffect
-    lists.removeAll { it !is PlaceKey }
-    lists.add(SharedListKey(link))
-    place = Place.Lists
+    val (to, key) =
+      when (link) {
+        null -> return@LaunchedEffect
+        is Link.Gesture -> Place.Gestures to LinkedGestureKey(link.slugOrOldId)
+        is Link.SharedList -> Place.Lists to SharedListKey(link.token)
+      }
+    val stack = stacks.getValue(to)
+    stack.removeAll { it !is PlaceKey }
+    stack.add(key)
+    place = to
     onLinkOpened()
   }
 
@@ -185,6 +196,7 @@ fun SmogNavigation(
           Place.Lists ->
             ListsScreen(
               account,
+              catalogue,
               onOpen = { openList(MyListKey(it)) },
               onOpenLesson = { openList(LessonKey(it)) },
               onOpenOld = { openList(OldListKey(it)) },
@@ -209,6 +221,13 @@ fun SmogNavigation(
         val viewModel = viewModel(key = key.token) { newSharedList(key.token) }
         val onOpen = { gesture: Gesture -> open(key.token, gesture) }
         SharedListScreen(viewModel, catalogue, onOpen, onBack = { closeList(key) })
+      }
+      entry<LinkedGestureKey>(
+        metadata = { ListDetailSceneStrategy.detailPane(Place.Gestures.name) }
+      ) { (id) ->
+        // A shared list has its token as key. This one is never the same.
+        val viewModel = viewModel(key = "gestures/$id") { newLinkedGesture(id) }
+        LinkedGestureScreen(id, viewModel, catalogue, account, showBack = !listIsVisible, ::back)
       }
       entry<SignInKey> { SignInScreen(account, ::back) }
       entry<GestureKey>(metadata = { key -> ListDetailSceneStrategy.detailPane(key.scene) }) { key

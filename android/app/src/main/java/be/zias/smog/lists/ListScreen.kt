@@ -86,7 +86,7 @@ private fun ListPage(
   }
 
   LazyColumn(Modifier.fillMaxSize()) {
-    item { ListHeader(list, account, onBack) }
+    item { ListHeader(list, gestures.isEmpty(), account, onBack) }
     // The key moves the focus along with the gesture.
     itemsIndexed(gestures, key = { _, gesture -> gesture.slug }) { index, gesture ->
       ListItem(
@@ -142,7 +142,12 @@ private fun MoveButton(
 }
 
 @Composable
-private fun ListHeader(list: MyList, account: AccountViewModel, onBack: () -> Unit) {
+private fun ListHeader(
+  list: MyList,
+  isEmpty: Boolean,
+  account: AccountViewModel,
+  onBack: () -> Unit,
+) {
   val context = LocalContext.current
   var editing by rememberSaveable { mutableStateOf(false) }
   var deleting by rememberSaveable { mutableStateOf(false) }
@@ -167,7 +172,7 @@ private fun ListHeader(list: MyList, account: AccountViewModel, onBack: () -> Un
       TextButton({ editing = true }) { Text(stringResource(R.string.edit_list)) }
       TextButton({ deleting = true }) { Text(stringResource(R.string.delete_list)) }
     }
-    if (list.gestures.isEmpty()) Text(stringResource(R.string.empty_list))
+    if (isEmpty) Text(stringResource(R.string.empty_list))
   }
 
   if (editing) {
