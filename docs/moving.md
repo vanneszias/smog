@@ -21,7 +21,7 @@ Also keep these working:
 - `/lists/<token>`: old view tokens stay the same.
 - Other old paths: copy the table in `apps/site/src/lib/legacy-redirects.ts`.
 - `POST /webhooks/mollie`: a second address for the webhook, not a redirect.
-- The production Mux environment. The videos are already there.
+- The videos at Mux, until the old app is gone. We only copy them.
 
 ## Data
 
@@ -39,6 +39,18 @@ Also keep these working:
 - Only move categories that are published. The other 16 were never shown to anyone, and the new table has no switch for it.
 - `bellen`, `verdriet` and `warm-voorwerpen` are published without a video. Move them unpublished, or add the video first.
 - A sponsor name over 35 characters stops the import. Fix it first.
+
+## Videos
+
+`web/scripts/copy-videos.ts` copies them from Mux to R2, without making them again. It reads a list with one playback id per line, checks every video, and skips what is there already.
+
+```bash
+cd web
+bun scripts/copy-videos.ts ids.txt --env staging
+```
+
+- The key is `videos/<playback id>.mp4`. The import fills in the same key in `gesture.video`.
+- Copy first, then import. The clean up at night never touches these videos, also when no gesture uses them yet.
 
 ## Guest favorites
 

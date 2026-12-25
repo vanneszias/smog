@@ -4,7 +4,6 @@ import { type Locale, locales } from "../../locales";
 import { logError } from "../../log";
 import { Refused } from "../refused";
 import { logChange } from "./log";
-import { readVideo } from "./mux";
 import type { GestureInput } from "./rules";
 import { normalizeText, withFreeSlug } from "./slugs";
 
@@ -25,7 +24,7 @@ export async function listAllGestures(db: D1Database) {
 export type EditedGesture = {
   id: string;
   published: number;
-  playbackId: string | null;
+  videoUrl: string | null;
   updatedAt: number;
   texts: Partial<
     Record<Locale, { name: string; description: string; keywords: string }>
@@ -39,7 +38,7 @@ export async function getEditedGesture(
 ): Promise<EditedGesture> {
   const row = await db
     .prepare(
-      `SELECT id, published, video_playback_id AS playbackId, updated_at AS updatedAt,
+      `SELECT id, published, '/' || video AS videoUrl, updated_at AS updatedAt,
         (SELECT json_group_object(locale, json_object(
           'name', name, 'description', description, 'keywords', keywords))
           FROM gesture_text WHERE gesture_id = gesture.id) AS texts,
@@ -108,10 +107,10 @@ function saveDetails(
   ];
 }
 
-async function newVideo({ uploadId }: Input) {
-  if (!uploadId) return;
-  const video = await readVideo(uploadId);
-  if (!video) throw new Refused("video_failed");
+/** The key of the new video, or nothing. */
+async function newVideo({ video }: Input) {
+  if (!video) return null;
+  if (!(await env.FILES.head(video))) throw new Refused("no_video");
   return video;
 }
 
@@ -129,17 +128,10 @@ export async function createGesture(
       db
         .prepare(
           `INSERT INTO gesture
-            (id, slug, video_asset_id, video_playback_id, published, updated_at)
-          VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+            (id, slug, video, published, updated_at)
+          VALUES (?1, ?2, ?3, ?4, ?5)`,
         )
-        .bind(
-          id,
-          slug,
-          video?.assetId ?? null,
-          video?.playbackId ?? null,
-          Number(input.published),
-          Date.now(),
-        ),
+        .bind(id, slug, video, Number(input.published), Date.now()),
       logChange(db, adminId, "gesture.create", id, logId),
       ...saveDetails(db, id, logId, input),
     ]),
@@ -161,21 +153,13 @@ export async function updateGesture(
     db
       .prepare(
         `UPDATE gesture SET published = ?3,
-          video_asset_id = CASE WHEN ?5 IS NULL THEN video_asset_id ELSE ?4 END,
-          video_playback_id = coalesce(?5, video_playback_id),
-          updated_at = max(?6, updated_at + 1)
+          video = coalesce(?4, video),
+          updated_at = max(?5, updated_at + 1)
         WHERE id = ?1 AND updated_at = ?2
-          AND (?3 = 0 OR coalesce(?5, video_playback_id) IS NOT NULL)
+          AND (?3 = 0 OR coalesce(?4, video) IS NOT NULL)
         RETURNING updated_at AS updatedAt`,
       )
-      .bind(
-        id,
-        updatedAt,
-        Number(input.published),
-        video?.assetId ?? null,
-        video?.playbackId ?? null,
-        Date.now(),
-      ),
+      .bind(id, updatedAt, Number(input.published), video, Date.now()),
     logChange(db, adminId, "gesture.update", id, logId),
     ...saveDetails(db, id, logId, input),
   ]);
@@ -185,7 +169,7 @@ export async function updateGesture(
   throw new Refused(current.updatedAt === updatedAt ? "no_video" : "changed");
 }
 
-/** Favorites, lists and notes lose it too. The video stays at Mux. */
+/** Favorites, lists and notes lose it too. The video goes away at night. */
 export async function deleteGesture(
   db: D1Database,
   adminId: string,

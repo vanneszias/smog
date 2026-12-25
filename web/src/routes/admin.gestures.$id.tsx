@@ -10,7 +10,6 @@ import {
   getEditedGesture,
   updateGesture,
 } from "../features/admin/gestures";
-import { canUpload } from "../features/admin/mux";
 import { openAdminPage, orNotFound } from "../features/admin/page";
 import { GestureInput } from "../features/admin/rules";
 import { useAdminTexts } from "../features/admin/texts";
@@ -27,7 +26,7 @@ const loadGesture = createServerFn()
       getEditedGesture(env.DB, id).catch(orNotFound),
       listCategories(env.DB),
     ]);
-    return { gesture, categories, canUpload: canUpload() };
+    return { gesture, categories };
   });
 
 const saveGesture = createServerFn({ method: "POST" })
@@ -56,8 +55,8 @@ export const Route = createFileRoute("/admin/gestures/$id")({
 });
 
 function EditGesture() {
-  const { gesture, categories, canUpload } = Route.useLoaderData();
-  const { id, playbackId } = gesture;
+  const { gesture, categories } = Route.useLoaderData();
+  const { id, videoUrl } = gesture;
   const name = gesture.texts.nl?.name ?? "";
   const navigate = Route.useNavigate();
   const t = useTexts();
@@ -74,18 +73,17 @@ function EditGesture() {
       <GestureForm
         gesture={gesture}
         categories={categories}
-        canUpload={canUpload}
         save={async (input) => {
           updatedAt.current = await saveGesture({
             data: { id, updatedAt: updatedAt.current, input },
           });
         }}
       >
-        {playbackId && (
+        {videoUrl && (
           <GestureVideo
-            key={playbackId}
+            key={videoUrl}
             label={t.video(name)}
-            playbackId={playbackId}
+            videoUrl={videoUrl}
           />
         )}
       </GestureForm>

@@ -1,7 +1,6 @@
 import { logError } from "../log";
+import { ownVideos, waitingVideos } from "./admin/rules";
 import { day, year } from "./sponsoring/rules";
-
-// Never deletes a video at Mux: the old app and staging use the same ones.
 
 /** Files in this folder that no row uses. A new one can be of someone who is saving now. */
 async function deleteUnusedFiles(
@@ -43,6 +42,9 @@ export async function cleanUp(env: Pick<Env, "DB" | "FILES">) {
       "SELECT drawing_1 AS used FROM teacher_note UNION ALL SELECT drawing_2 FROM teacher_note",
     ),
     deleteUnusedFiles(env, "logos/", "SELECT logo AS used FROM sponsorship"),
+    // Never the videos copied from Mux: the import may still need them.
+    deleteUnusedFiles(env, ownVideos, "SELECT video AS used FROM gesture"),
+    deleteUnusedFiles(env, waitingVideos, "SELECT NULL AS used"), // an upload that broke off
   ]);
   for (const part of parts) {
     if (part.status === "rejected") {

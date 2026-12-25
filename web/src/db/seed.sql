@@ -1,12 +1,12 @@
 -- Six real gestures to work with. Safe to run again.
 -- Some have no translation or no description, to see what happens then.
-INSERT INTO gesture (id, slug, legacy_id, video_playback_id, published, updated_at) VALUES
-  ('7afb2ea3-612f-893d-be5c-0ae86188d4b9', 'aap', 'jd71qh878rqbccj1adn3hzhxd9808mw0', 'Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4', 1, 1798106400000),
-  ('6cd41225-7e7d-8361-8ad4-4562b4ea4bf5', 'appel', 'jd7ejyce6dj4cmbat7skzg58h1809c2z', 'Q8Y3BpcPPFNvVT5daRHkHzYdJ55Ne0002NPmIoCGCCYp00', 1, 1798106400000),
-  ('0d7c483a-bb7a-8c4d-b670-b4035e880ff3', 'drinken', 'jd72qc8qwnsv28nndjvffh572180974e', '76h300HFwEtg001wHSYUqATZew00BQERQ8anp1ZFkHctFk', 1, 1798106400000),
-  ('f26678d1-3d83-824c-b348-b015f8d04eaa', 'eten', 'jd77nnnqwe24vyx004db0agjbs809w6t', 'NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs', 1, 1798106400000),
-  ('e71875a4-f966-8cae-841e-2f362f285e50', 'mama', 'jd7f59ynrv33vrhdewq5714nzd8091yt', 'O56mHSKYOOO00c02pDGQx6pYbpIVZ014AiSdXn37eJm9500', 1, 1798106400000),
-  ('a2255ed4-6945-8b15-9524-e7949d8abc2d', 'slapen', 'jd71f5c3e3cxccynpsyaeg77d1809wrr', 'FAZIPHNEbjDx00XTkREIjrlMvv8uYNOiSOOIgM6Kj7II', 1, 1798106400000)
+INSERT INTO gesture (id, slug, legacy_id, video, published, updated_at) VALUES
+  ('7afb2ea3-612f-893d-be5c-0ae86188d4b9', 'aap', 'jd71qh878rqbccj1adn3hzhxd9808mw0', 'videos/Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4.mp4', 1, 1798106400000),
+  ('6cd41225-7e7d-8361-8ad4-4562b4ea4bf5', 'appel', 'jd7ejyce6dj4cmbat7skzg58h1809c2z', 'videos/Q8Y3BpcPPFNvVT5daRHkHzYdJ55Ne0002NPmIoCGCCYp00.mp4', 1, 1798106400000),
+  ('0d7c483a-bb7a-8c4d-b670-b4035e880ff3', 'drinken', 'jd72qc8qwnsv28nndjvffh572180974e', 'videos/76h300HFwEtg001wHSYUqATZew00BQERQ8anp1ZFkHctFk.mp4', 1, 1798106400000),
+  ('f26678d1-3d83-824c-b348-b015f8d04eaa', 'eten', 'jd77nnnqwe24vyx004db0agjbs809w6t', 'videos/NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs.mp4', 1, 1798106400000),
+  ('e71875a4-f966-8cae-841e-2f362f285e50', 'mama', 'jd7f59ynrv33vrhdewq5714nzd8091yt', 'videos/O56mHSKYOOO00c02pDGQx6pYbpIVZ014AiSdXn37eJm9500.mp4', 1, 1798106400000),
+  ('a2255ed4-6945-8b15-9524-e7949d8abc2d', 'slapen', 'jd71f5c3e3cxccynpsyaeg77d1809wrr', 'videos/FAZIPHNEbjDx00XTkREIjrlMvv8uYNOiSOOIgM6Kj7II.mp4', 1, 1798106400000)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO gesture_text (gesture_id, locale, name, sort_name, description, keywords) VALUES

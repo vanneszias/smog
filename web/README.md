@@ -11,9 +11,9 @@ The site and the server, in one Cloudflare Worker.
 | API for the apps | Hono, with OpenAPI from the code |
 | Database | D1 with Drizzle. Search is plain TypeScript. |
 | Sign-in | Better Auth: emailed code, Google, Apple |
-| Files | R2, for drawings and logos |
+| Files | R2, for videos, drawings and logos |
 | Guest favorites from the old app | KV, until claims stop |
-| Video | Mux |
+| Video | Plain MP4 from R2. Cloudflare Media Transformations converts new ones. |
 | Payments | Mollie, with plain `fetch` |
 | Email | Cloudflare Email Service |
 | QR code | uqr, as an SVG from the server |
@@ -54,6 +54,7 @@ bun run api:write       # writes api/openapi.json and api/samples
 ```
 
 Changed a table? Edit `src/db/schema.ts`, run `bun run db:generate`, and add `STRICT` to new tables in the migration by hand, as in the [schema](../docs/schema.sql).
+Does Drizzle want to drop and remake a table? Never let it: rows that point to that table go too. Write the change by hand, like `0005_videos_on_r2.sql`.
 
 Staging:
 
@@ -68,14 +69,15 @@ A new Worker needs its own secret, once. Changing it signs everyone out. This ne
 openssl rand -base64 32 | bunx wrangler secret put AUTH_SECRET --config wrangler.jsonc --env staging
 ```
 
-To add videos, an admin needs a Mux token with read and write for Mux Video. Same command, twice:
+Videos are in R2. The six gestures of `db:local` have none on your own computer. Copy them once, with ffmpeg installed:
 
 ```bash
-bunx wrangler secret put MUX_TOKEN_ID --config wrangler.jsonc --env staging
-bunx wrangler secret put MUX_TOKEN_SECRET --config wrangler.jsonc --env staging
+grep -oE "videos/\w+" src/db/seed.sql | cut -d/ -f2 > .wrangler/ids.txt
+bun scripts/copy-videos.ts .wrangler/ids.txt --local
 ```
 
-Without it everything works, except adding a video.
+Cloudflare converts what an admin uploads, but only online, with the `media` binding. On your own computer an MP4 with H.264 stays as it is, and other videos are refused.
+The Cloudflare docs only promise MP4 with H.264 as input. An iPhone often films in HEVC (`.mov`): that may work, but they did not test it. When it fails, the admin reads what to do.
 
 To take payments, the Worker needs a key from Mollie. Staging only takes one that starts with `test_`:
 
@@ -115,7 +117,8 @@ web/src/
 
 - Notes, drawings and lessons are private. Check for a teacher in every function that reads or writes them.
 - Money changes in one batch that checks the state itself, see `features/sponsoring/settle.ts`. Emails go out after it.
-- We never delete a video at Mux. The old app and staging use the same ones.
+- Never change or delete anything at Mux. The old app still plays those videos.
+- `/videos/` is the only folder in R2 that is open to everyone. See `features/gestures/serve-video.ts`.
 
 ## Timers
 

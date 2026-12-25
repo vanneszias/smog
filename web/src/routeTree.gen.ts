@@ -19,6 +19,7 @@ import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
 import { Route as AdminSponsorshipsRouteImport } from './routes/admin.sponsorships'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as GesturesSlugRouteImport } from './routes/gestures.$slug'
 import { Route as LessonsIndexRouteImport } from './routes/lessons.index'
 import { Route as LessonsIdRouteImport } from './routes/lessons.$id'
@@ -28,6 +29,7 @@ import { Route as MyListsIndexRouteImport } from './routes/my-lists.index'
 import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
 import { Route as SponsorIndexRouteImport } from './routes/sponsor.index'
 import { Route as SponsorRenewRouteImport } from './routes/sponsor.renew'
+import { Route as VideosNameRouteImport } from './routes/videos.$name'
 import { Route as WebhooksMollieRouteImport } from './routes/webhooks.mollie'
 import { Route as AdminGesturesIndexRouteImport } from './routes/admin.gestures.index'
 import { Route as AdminGesturesIdRouteImport } from './routes/admin.gestures.$id'
@@ -88,6 +90,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminVideosRoute = AdminVideosRouteImport.update({
+  id: '/admin/videos',
+  path: '/admin/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GesturesSlugRoute = GesturesSlugRouteImport.update({
   id: '/gestures/$slug',
   path: '/gestures/$slug',
@@ -131,6 +138,11 @@ const SponsorIndexRoute = SponsorIndexRouteImport.update({
 const SponsorRenewRoute = SponsorRenewRouteImport.update({
   id: '/sponsor/renew',
   path: '/sponsor/renew',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideosNameRoute = VideosNameRouteImport.update({
+  id: '/videos/$name',
+  path: '/videos/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebhooksMollieRoute = WebhooksMollieRouteImport.update({
@@ -190,12 +202,14 @@ export interface FileRoutesByFullPath {
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
   '/lessons/': typeof LessonsIndexRoute
@@ -220,12 +234,14 @@ export interface FileRoutesByTo {
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin': typeof AdminIndexRoute
   '/lessons': typeof LessonsIndexRoute
@@ -251,12 +267,14 @@ export interface FileRoutesById {
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/videos': typeof AdminVideosRoute
   '/gestures/$slug': typeof GesturesSlugRoute
   '/lessons/$id': typeof LessonsIdRoute
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
   '/lessons/': typeof LessonsIndexRoute
@@ -283,12 +301,14 @@ export interface FileRouteTypes {
     | '/admin/log'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/admin/videos'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
     | '/sponsor/renew'
+    | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin/'
     | '/lessons/'
@@ -313,12 +333,14 @@ export interface FileRouteTypes {
     | '/admin/log'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/admin/videos'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
     | '/sponsor/renew'
+    | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin'
     | '/lessons'
@@ -343,12 +365,14 @@ export interface FileRouteTypes {
     | '/admin/log'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/admin/videos'
     | '/gestures/$slug'
     | '/lessons/$id'
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
     | '/sponsor/renew'
+    | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin/'
     | '/lessons/'
@@ -374,12 +398,14 @@ export interface RootRouteChildren {
   AdminLogRoute: typeof AdminLogRoute
   AdminSponsorshipsRoute: typeof AdminSponsorshipsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminVideosRoute: typeof AdminVideosRoute
   GesturesSlugRoute: typeof GesturesSlugRoute
   LessonsIdRoute: typeof LessonsIdRoute
   ListsTokenRoute: typeof ListsTokenRoute
   LogosIdRoute: typeof LogosIdRoute
   MyListsIdRoute: typeof MyListsIdRoute
   SponsorRenewRoute: typeof SponsorRenewRoute
+  VideosNameRoute: typeof VideosNameRoute
   WebhooksMollieRoute: typeof WebhooksMollieRoute
   AdminIndexRoute: typeof AdminIndexRoute
   LessonsIndexRoute: typeof LessonsIndexRoute
@@ -467,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/videos': {
+      id: '/admin/videos'
+      path: '/admin/videos'
+      fullPath: '/admin/videos'
+      preLoaderRoute: typeof AdminVideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestures/$slug': {
       id: '/gestures/$slug'
       path: '/gestures/$slug'
@@ -528,6 +561,13 @@ declare module '@tanstack/react-router' {
       path: '/sponsor/renew'
       fullPath: '/sponsor/renew'
       preLoaderRoute: typeof SponsorRenewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/videos/$name': {
+      id: '/videos/$name'
+      path: '/videos/$name'
+      fullPath: '/videos/$name'
+      preLoaderRoute: typeof VideosNameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/webhooks/mollie': {
@@ -606,12 +646,14 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLogRoute: AdminLogRoute,
   AdminSponsorshipsRoute: AdminSponsorshipsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminVideosRoute: AdminVideosRoute,
   GesturesSlugRoute: GesturesSlugRoute,
   LessonsIdRoute: LessonsIdRoute,
   ListsTokenRoute: ListsTokenRoute,
   LogosIdRoute: LogosIdRoute,
   MyListsIdRoute: MyListsIdRoute,
   SponsorRenewRoute: SponsorRenewRoute,
+  VideosNameRoute: VideosNameRoute,
   WebhooksMollieRoute: WebhooksMollieRoute,
   AdminIndexRoute: AdminIndexRoute,
   LessonsIndexRoute: LessonsIndexRoute,

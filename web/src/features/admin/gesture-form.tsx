@@ -7,20 +7,18 @@ import type { EditedCategory } from "./categories";
 import type { EditedGesture } from "./gestures";
 import { type GestureInput, maxDescription, maxName } from "./rules";
 import { useAdminTexts } from "./texts";
-import { sendVideo, waitForVideo } from "./upload";
+import { sendVideo } from "./upload";
 
 type Input = z.input<typeof GestureInput>;
 
 export function GestureForm({
   gesture,
   categories,
-  canUpload,
   save,
   children,
 }: {
   gesture?: EditedGesture;
   categories: EditedCategory[];
-  canUpload: boolean;
   save: (input: Input) => Promise<unknown>;
   children?: ReactNode;
 }) {
@@ -29,17 +27,15 @@ export function GestureForm({
   const { run, message } = useAction();
   const [progress, setProgress] = useState("");
   const isSaving = useRef(false);
-  const sent = useRef<{ file: File; id: string }>(null);
+  const sent = useRef<{ file: File; video: string }>(null);
 
-  // Did something fail after sending? Then the next try uses the same upload.
+  // Did something fail after sending? Then the next try uses the same video.
   const upload = async (file: File) => {
     if (sent.current?.file !== file) {
       setProgress(a.sending);
-      sent.current = { file, id: await sendVideo(file) };
+      sent.current = { file, video: await sendVideo(file) };
     }
-    setProgress(a.processing);
-    await waitForVideo(sent.current.id);
-    return sent.current.id;
+    return sent.current.video;
   };
 
   const submit = async (form: HTMLFormElement) => {
@@ -48,8 +44,8 @@ export function GestureForm({
     const { texts, categories, published } = readForm(form);
     const file = form.querySelector<HTMLInputElement>("#video")?.files?.[0];
     await run(async () => {
-      const uploadId = file && (await upload(file));
-      await save({ texts, categories, published, uploadId });
+      const video = file && (await upload(file));
+      await save({ texts, categories, published, video });
     }, t.saved);
     setProgress("");
     isSaving.current = false;
@@ -93,14 +89,10 @@ export function GestureForm({
       </fieldset>
 
       {children}
-      {canUpload ? (
-        <p>
-          <label htmlFor="video">{a.newVideo}</label>{" "}
-          <input id="video" type="file" accept="video/*" />
-        </p>
-      ) : (
-        <p>{a.noMux}</p>
-      )}
+      <p>
+        <label htmlFor="video">{a.newVideo}</label>{" "}
+        <input id="video" type="file" accept="video/mp4,video/quicktime" />
+      </p>
       <p>
         <label>
           <input

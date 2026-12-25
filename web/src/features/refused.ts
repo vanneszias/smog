@@ -11,6 +11,7 @@ export type RefusedCode =
   | "changed"
   | "no_video"
   | "no_name"
+  | "bad_video"
   | "video_failed"
   | "bad_drawing"
   | "pdf_too_big"

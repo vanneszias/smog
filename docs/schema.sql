@@ -23,11 +23,10 @@ CREATE TABLE gesture (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,                  -- never changes
   legacy_id TEXT UNIQUE,                      -- old links and printed QR codes
-  video_asset_id TEXT,                        -- Mux: to manage the video
-  video_playback_id TEXT,                     -- Mux: to play the video
+  video TEXT,                                 -- R2 key
   published INTEGER NOT NULL DEFAULT 0 CHECK (published IN (0,1)),
   updated_at INTEGER NOT NULL,
-  CHECK (published = 0 OR video_playback_id IS NOT NULL)
+  CHECK (published = 0 OR video IS NOT NULL)
 ) STRICT;
 
 CREATE TABLE gesture_text (

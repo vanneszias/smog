@@ -72,8 +72,9 @@
             },
             "description": "Category slugs"
           },
-          "playbackId": {
-            "type": "string"
+          "videoUrl": {
+            "type": "string",
+            "description": "An MP4 (H.264 and AAC). Another video gets another address."
           },
           "sponsor": {
             "type": "object",
@@ -97,7 +98,7 @@
           "name",
           "keywords",
           "categories",
-          "playbackId"
+          "videoUrl"
         ]
       },
       "Category": {

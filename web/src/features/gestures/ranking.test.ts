@@ -7,7 +7,7 @@ const make = (name: string, rest: Partial<Gesture> = {}): Gesture => ({
   name,
   keywords: [],
   categories: [],
-  playbackId: "video",
+  videoUrl: "/videos/video.mp4",
   ...rest,
 });
 
