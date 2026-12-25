@@ -95,6 +95,19 @@ nonisolated struct Lessons: Decodable {
   let lessons: [Lesson]
 }
 
+/// A list someone made in the old app without an account.
+nonisolated struct OldList: Codable, Hashable {
+  let name: String
+  let notes: String?
+  /// Slugs, in order.
+  let gestures: [String]
+}
+
+nonisolated struct OldGuestAnswer: Decodable {
+  let favorites: [String]
+  let lists: [OldList]
+}
+
 nonisolated struct APIError: Decodable, Error {
   let code: String
   let message: String

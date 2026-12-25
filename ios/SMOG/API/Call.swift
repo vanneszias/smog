@@ -16,6 +16,7 @@ struct Call {
     var name: String?
     var notes: String?
     var gestures: [String]?
+    var guestId: String?
   }
 }
 
@@ -53,6 +54,18 @@ extension Call {
   }
 
   static var deleteMe: Call { Call(method: "DELETE", path: "me") }
+}
+
+// From the old app
+extension Call {
+  static func oldGuest(_ id: String) -> Call {
+    Call(method: "POST", path: "guest", body: Body(guestId: id))
+  }
+
+  /// Copies the lists into the account. Asking twice is fine.
+  static func joinOldLists(_ id: String) -> Call {
+    Call(method: "POST", path: "guest/lists", body: Body(guestId: id))
+  }
 }
 
 // Favorites and lists

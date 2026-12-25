@@ -4,19 +4,25 @@ import Testing
 @testable import SMOG
 
 /// A server that answers what the test wants.
-private final class FakeServer {
+final class FakeServer {
   var isDown = false
   var isSignedOut = false
   var role = "user"
   var lessonsError: (any Error)?
+  /// What a guest of the old app had.
+  var oldGuest = #"{"favorites":[],"lists":[]}"#
+  /// Paths that fail, with the code of the error.
+  var broken: [String: String] = [:]
   var calls: [String] = []
 
   func answer(_ call: Call, _ token: String?) throws -> Data {
     calls.append("\(call.method) \(call.path)")
     if isDown { throw URLError(.notConnectedToInternet) }
+    if let code = broken[call.path] { throw APIError(code: code, message: "") }
     if isSignedOut { throw APIError(code: "signed_out", message: "") }
     return switch call.path {
     case "sign-in": try sampleData("signed-in")
+    case "guest": Data(oldGuest.utf8)
     case "me": try me()
     case "lessons": try lessons()
     case "lists": try sampleData("lists")
@@ -49,7 +55,9 @@ struct AccountTests {
 
   /// Starts the app. A second time is a restart.
   private func open() -> Account {
-    Account(folder: folder, tokens: tokens) { [server] in try server.answer($0, $1) }
+    Account(folder: folder, oldApp: OldApp(folder: folder), tokens: tokens) { [server] in
+      try server.answer($0, $1)
+    }
   }
 
   private var copyExists: Bool {

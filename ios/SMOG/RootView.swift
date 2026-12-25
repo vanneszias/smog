@@ -42,6 +42,9 @@ struct RootView: View {
     .task(id: scenePhase) {
       if scenePhase != .background { await catalogue.refreshIfOld() }
     }
+    .task(id: scenePhase) {
+      if scenePhase == .active { await account.bringOver() }
+    }
     .task(id: [scenePhase == .active, account.isSignedIn]) {
       if scenePhase == .active { await account.refresh() }
     }

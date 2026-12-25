@@ -15,6 +15,13 @@ final class Account {
     var lessons: [Lesson]?
   }
 
+  /// What a guest of the old app had. Is there a file? Then it is here, and we never ask again.
+  private struct OldGuest: Codable {
+    /// Nil when the lists are in an account.
+    var id: String?
+    var lists: [OldList] = []
+  }
+
   /// A change the server did not answer yet.
   private struct Change {
     let id = UUID()
@@ -35,24 +42,33 @@ final class Account {
   private var guestFavorites: [String] {
     didSet { try? Disk.write(guestFavorites, to: guestFile, backup: true) }
   }
+  private var oldGuest: OldGuest?
   private var changes: [Change] = []
 
+  /// The server does not know the old guest. Then we ask again at the next start.
+  @ObservationIgnored private var oldGuestIsUnknown = false
   @ObservationIgnored private var lastCall: Task<Data, any Error>?
   private let copyFile: URL
   private let guestFile: URL
+  private let oldGuestFile: URL
+  private let oldApp: OldApp
   private let tokens: TokenStore
   private let send: (Call, String?) async throws -> Data
 
   init(
     folder: URL = .applicationSupportDirectory.appending(path: "SMOG"),
+    oldApp: OldApp = OldApp(),
     tokens: TokenStore = .keychain,
     send: @escaping (Call, String?) async throws -> Data = { try await API.send($0, token: $1) }
   ) {
     copyFile = folder.appending(path: "account/copy.json")
     guestFile = folder.appending(path: "favorites.json")
+    oldGuestFile = folder.appending(path: "old-guest.json")
+    self.oldApp = oldApp
     self.tokens = tokens
     self.send = send
     guestFavorites = Disk.read(guestFile) ?? []
+    oldGuest = Disk.read(oldGuestFile)
     // The Keychain outlives the app. No file means a new install, so the token is an old one.
     if FileManager.default.fileExists(atPath: copyFile.path) {
       token = tokens.read()
@@ -66,6 +82,8 @@ final class Account {
   var isLoaded: Bool { !isSignedIn || copy.mine != nil }
   var user: User? { copy.user }
   var lists: [MyList] { shown.lists }
+  /// Lists from the old app that are not in an account yet. You can only look.
+  var oldLists: [OldList] { oldGuest?.lists ?? [] }
   /// Nil for who is not a teacher.
   var lessons: [Lesson]? { copy.lessons }
   /// Slugs, the newest first.
@@ -131,6 +149,7 @@ final class Account {
     guard isSignedIn else { return }
     failed = false
     try? await joinGuestFavorites()
+    try? await joinOldLists()
     do {
       copy.user = try decode(await ask(.me).value)
       copy.mine = try decode(await ask(.lists).value)
@@ -162,6 +181,44 @@ final class Account {
       copy.mine = mine
     }
     guestFavorites.removeAll { slugs.contains($0) }
+  }
+
+  // MARK: From the old app
+
+  /// Gets what a guest of the old app had, once. Did it fail? Then the next call tries again.
+  func bringOver() async {
+    guard oldGuest == nil, let id = oldApp.guestId,
+      let answer = try? await send(.oldGuest(id), nil),
+      let found: OldGuestAnswer = try? decode(answer),
+      // Another window can be first.
+      oldGuest == nil
+    else { return }
+    let favorites = guestFavorites + found.favorites.filter { !guestFavorites.contains($0) }
+    let guest = OldGuest(id: id, lists: found.lists)
+    do {
+      try Disk.write(favorites, to: guestFile, backup: true)
+      try Disk.write(guest, to: oldGuestFile, backup: true)
+    } catch { return }
+    guestFavorites = favorites
+    oldGuest = guest
+    // Did the server know nothing? Then the id stays, so nobody can lose anything.
+    if found.favorites.isEmpty && found.lists.isEmpty { return }
+    try? oldApp.removeGuestId()
+    await refresh()
+  }
+
+  /// Only forgets them here when the server said yes. The next refresh tries again.
+  private func joinOldLists() async throws {
+    guard let id = oldGuest?.id, !oldLists.isEmpty, !oldGuestIsUnknown else { return }
+    do {
+      _ = try await ask(.joinOldLists(id)).value
+    } catch let error as APIError where error.code == "not_found" {
+      oldGuestIsUnknown = true
+      throw error
+    }
+    let done = OldGuest()
+    oldGuest = done
+    try Disk.write(done, to: oldGuestFile, backup: true)
   }
 
   // MARK: Favorites and lists
