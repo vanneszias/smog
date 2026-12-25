@@ -14,14 +14,13 @@ import { actionsOn, makeUser, refuses } from "./test-admin";
 const aap = "7afb2ea3-612f-893d-be5c-0ae86188d4b9"; // has a video and three languages
 const dieren = "875ad631-1d07-84ba-b6a0-f29f7db227a1";
 
-vi.mock("./mux", () => ({
-  readVideo: async (id: string) =>
-    id === "busy" ? undefined : { assetId: `asset-${id}`, playbackId: id },
-}));
+const newVideo = `videos/smog-${crypto.randomUUID()}.mp4`;
+const goneVideo = `videos/smog-${crypto.randomUUID()}.mp4`;
 
 let admin: string;
 beforeAll(async () => {
   admin = await makeUser("admin");
+  await env.FILES.put(newVideo, "x");
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -68,12 +67,12 @@ test("adds a complete gesture in one go", async () => {
       texts: { nl: text("Zoë", "a,, b,a\nc"), en: text("Zoe"), fr: text("") },
       categories: [dieren, "unknown"],
       published: true,
-      uploadId: "new",
+      video: newVideo,
     }),
   );
   expect(await getEditedGesture(env.DB, id)).toMatchObject({
     published: 1,
-    playbackId: "new",
+    videoUrl: `/${newVideo}`,
     texts: { nl: text("Zoë", "a, b, c"), en: text("Zoe") },
     categories: [dieren],
   });
@@ -100,7 +99,7 @@ test("a stale save changes nothing, also when two save at once", async () => {
       admin,
       id,
       updatedAt,
-      input("Drie", { categories: [dieren], uploadId: "other" }),
+      input("Drie", { categories: [dieren], video: newVideo }),
     ),
     "changed",
   );
@@ -122,15 +121,15 @@ test("does not publish without a video", async () => {
   await refuses(
     updateGesture(env.DB, admin, id, before.updatedAt, {
       ...published,
-      uploadId: "busy",
+      video: goneVideo,
     }),
-    "video_failed",
+    "no_video",
   );
   await updateGesture(env.DB, admin, id, before.updatedAt, {
     ...published,
-    uploadId: "new",
+    video: newVideo,
   });
-  expect((await getEditedGesture(env.DB, id)).playbackId).toBe("new");
+  expect((await getEditedGesture(env.DB, id)).videoUrl).toBe(`/${newVideo}`);
 });
 
 test("an emptied translation goes away, the video stays", async () => {
@@ -145,7 +144,7 @@ test("an emptied translation goes away, the video stays", async () => {
   );
   const after = await getEditedGesture(env.DB, aap);
   expect(Object.keys(after.texts).sort()).toEqual(["fr", "nl"]);
-  expect(after.playbackId).toBe(before.playbackId);
+  expect(after.videoUrl).toBe(before.videoUrl);
   expect(after.categories).toEqual([]);
 });
 
@@ -182,6 +181,10 @@ test("checks the limits", () => {
   expect(ok(text("a", "b".repeat(61)))).toBe(false);
   expect(ok({ ...text("a"), description: "b".repeat(2001) })).toBe(false);
   expect(ok(text("a"), words(21))).toBe(false);
+  // Only a video that an admin added.
+  for (const video of ["drawings/a", "videos/a.mp4", `${newVideo}/../a`]) {
+    expect(() => input("a", { video })).toThrow();
+  }
 });
 
 test("refuses a translation without a name, and loses nothing", async () => {

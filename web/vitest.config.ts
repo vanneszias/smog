@@ -10,6 +10,7 @@ export default defineConfig({
       main: "./src/api/app.ts",
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
+        d1Databases: ["EMPTY_DB"], // to test a migration
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations("./src/db/migrations"),
         },

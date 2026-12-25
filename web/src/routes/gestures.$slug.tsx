@@ -74,7 +74,7 @@ export const Route = createFileRoute("/gestures/$slug")({
 
 function GesturePage() {
   const { gesture, categories, mine, notes } = Route.useLoaderData();
-  const { slug, name, description, keywords, playbackId, sponsor } = gesture;
+  const { slug, name, description, keywords, videoUrl, sponsor } = gesture;
   const t = useTexts();
   return (
     <main>
@@ -83,9 +83,9 @@ function GesturePage() {
       </p>
       <h1>{name}</h1>
       <GestureVideo
-        key={playbackId}
+        key={videoUrl}
         label={t.video(name)}
-        playbackId={playbackId}
+        videoUrl={videoUrl}
         sponsor={sponsor}
       />
       {sponsor ? (

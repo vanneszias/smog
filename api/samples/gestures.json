@@ -11,7 +11,7 @@
       "categories": [
         "dieren"
       ],
-      "playbackId": "Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4",
+      "videoUrl": "http://localhost/videos/Cc9xKuj02H3aPv6o8weE3zhHTREnZxDLBXDF593gWOB4.mp4",
       "sponsor": {
         "name": "Bakkerij Jan",
         "logoUrl": "http://localhost/logos/not-a-real-logo"
@@ -27,7 +27,7 @@
       "categories": [
         "voeding-keuken"
       ],
-      "playbackId": "Q8Y3BpcPPFNvVT5daRHkHzYdJ55Ne0002NPmIoCGCCYp00"
+      "videoUrl": "http://localhost/videos/Q8Y3BpcPPFNvVT5daRHkHzYdJ55Ne0002NPmIoCGCCYp00.mp4"
     },
     {
       "slug": "drinken",
@@ -37,7 +37,7 @@
         "acties",
         "voeding-keuken"
       ],
-      "playbackId": "76h300HFwEtg001wHSYUqATZew00BQERQ8anp1ZFkHctFk"
+      "videoUrl": "http://localhost/videos/76h300HFwEtg001wHSYUqATZew00BQERQ8anp1ZFkHctFk.mp4"
     },
     {
       "slug": "eten",
@@ -50,7 +50,7 @@
         "acties",
         "voeding-keuken"
       ],
-      "playbackId": "NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs"
+      "videoUrl": "http://localhost/videos/NIOvsgJgTq2uIAlg00l2i9UOsNGMiDlcYM00pqhEZjHWs.mp4"
     },
     {
       "slug": "mama",
@@ -62,7 +62,7 @@
       "categories": [
         "personen"
       ],
-      "playbackId": "O56mHSKYOOO00c02pDGQx6pYbpIVZ014AiSdXn37eJm9500"
+      "videoUrl": "http://localhost/videos/O56mHSKYOOO00c02pDGQx6pYbpIVZ014AiSdXn37eJm9500.mp4"
     },
     {
       "slug": "slapen",
@@ -71,7 +71,7 @@
       "categories": [
         "acties"
       ],
-      "playbackId": "FAZIPHNEbjDx00XTkREIjrlMvv8uYNOiSOOIgM6Kj7II"
+      "videoUrl": "http://localhost/videos/FAZIPHNEbjDx00XTkREIjrlMvv8uYNOiSOOIgM6Kj7II.mp4"
     }
   ],
   "categories": [

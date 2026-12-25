@@ -16,7 +16,7 @@ export type Gesture = {
   description?: string;
   keywords: string[];
   categories: string[]; // slugs
-  playbackId: string;
+  videoUrl: string;
   sponsor?: Sponsor;
 };
 
@@ -71,20 +71,18 @@ export async function listGestures(
       .sort((a, b) =>
         a.gesture_text.sortName.localeCompare(b.gesture_text.sortName, locale),
       )
-      .map(
-        ({ gesture: { id, slug, videoPlaybackId }, gesture_text: text }) => ({
-          slug,
-          name: text.name,
-          ...(text.description && { description: text.description }),
-          keywords: text.keywords
-            .split(",")
-            .map((k) => k.trim())
-            .filter(Boolean),
-          categories: (linksOf.get(id) ?? []).map((link) => link.slug),
-          playbackId: videoPlaybackId as string, // the table checks this
-          ...(sponsors.has(id) && { sponsor: sponsors.get(id) }),
-        }),
-      ),
+      .map(({ gesture: { id, slug, video }, gesture_text: text }) => ({
+        slug,
+        name: text.name,
+        ...(text.description && { description: text.description }),
+        keywords: text.keywords
+          .split(",")
+          .map((k) => k.trim())
+          .filter(Boolean),
+        categories: (linksOf.get(id) ?? []).map((link) => link.slug),
+        videoUrl: `/${video}`, // the table checks that there is one
+        ...(sponsors.has(id) && { sponsor: sponsors.get(id) }),
+      })),
     categories: [...categories].map(([slug, name]) => ({ slug, name })),
   };
 }

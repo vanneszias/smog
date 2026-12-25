@@ -1,9 +1,6 @@
-import type Hls from "hls.js";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { SponsorCredit } from "../sponsoring/credit";
 import type { Sponsor } from "../sponsoring/shown";
-
-const HLS_TYPE = "application/vnd.apple.mpegurl";
 
 /** The last 4 seconds, or the last half of a short video. */
 const isAtEnd = ({ currentTime, duration }: HTMLVideoElement) =>
@@ -12,50 +9,15 @@ const isAtEnd = ({ currentTime, duration }: HTMLVideoElement) =>
 /** The gesture, looping and without sound. At the end it shows the sponsor. */
 export function GestureVideo(props: {
   label: string;
-  playbackId: string;
+  videoUrl: string;
   sponsor?: Sponsor;
 }) {
   const [showsSponsor, setShowsSponsor] = useState(false);
-  const ref = useRef<HTMLVideoElement>(null);
-  const src = `https://stream.mux.com/${props.playbackId}.m3u8`;
-
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-
-    let hls: Hls | undefined;
-    let gone = false;
-    const loadPlayer = async () => {
-      try {
-        const { default: HlsLight } = await import("hls.js/light");
-        if (gone || !HlsLight.isSupported()) return;
-        hls = new HlsLight();
-        hls.loadSource(src);
-        hls.attachMedia(video);
-      } catch (error) {
-        console.error("[video] Failed to load the player:", error);
-      }
-    };
-
-    // Some browsers say "maybe" and then fail, so try first and load the
-    // player when that goes wrong.
-    if (video.canPlayType(HLS_TYPE)) {
-      video.addEventListener("error", loadPlayer, { once: true });
-      video.src = src;
-    } else {
-      loadPlayer();
-    }
-    return () => {
-      gone = true;
-      video.removeEventListener("error", loadPlayer);
-      hls?.destroy();
-    };
-  }, [src]);
 
   return (
     <div style={{ position: "relative", width: 270 }}>
       <video
-        ref={ref}
+        src={props.videoUrl}
         aria-label={props.label}
         width={270}
         height={360}

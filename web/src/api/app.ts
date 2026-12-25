@@ -26,7 +26,10 @@ const Gesture = z
     description: z.string().optional(),
     keywords: z.array(z.string()),
     categories: z.array(z.string()).openapi({ description: "Category slugs" }),
-    playbackId: z.string(),
+    videoUrl: z.string().openapi({
+      description:
+        "An MP4 (H.264 and AAC). Another video gets another address.",
+    }),
     sponsor: z
       .object({
         name: z.string(),
@@ -53,9 +56,10 @@ const SearchResults = z
   .object({ gestures: z.array(Gesture) })
   .openapi("SearchResults");
 
-/** An app needs the whole address of a logo. */
+/** An app needs whole addresses. */
 const forApp = ({ sponsor, ...gesture }: FoundGesture, here: string) => ({
   ...gesture,
+  videoUrl: siteUrl(gesture.videoUrl, here),
   ...(sponsor && {
     sponsor: {
       ...sponsor,
@@ -191,7 +195,8 @@ const refusals: Record<
   changed: [409, "Someone else changed this in the meantime."],
   no_video: [409, "This gesture has no video."],
   no_name: [400, "A translation needs a name."],
-  video_failed: [400, "The video does not work."],
+  bad_video: [400, "Pick an MP4 or MOV up to 100 MB and 60 seconds."],
+  video_failed: [400, "The video cannot be converted."],
   bad_drawing: [400, "Pick a PNG or JPEG up to 512 KB and 1200 pixels."],
   pdf_too_big: [409, "A PDF can hold 150 gestures and 15 MB of drawings."],
   was_sponsored: [409, "A gesture that had a sponsor cannot be deleted."],

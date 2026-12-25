@@ -19,8 +19,10 @@
   "triggers": {
     "crons": ["0 * * * *", "0 0 * * *", "15 3 * * *", "0 8 * * *"]
   },
-  // Drawings of teachers and logos of sponsors. Private: only our own pages read it.
+  // Videos, drawings of teachers and logos of sponsors. Private: only our own code reads it.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web" }],
+  // Production also needs "media", as staging has. It only works online and wants a Cloudflare
+  // account, so it is not here: without it a video on your own computer stays as it is.
   // Prints the PDF of a lesson.
   "browser": { "binding": "BROWSER" },
   // Local only for now. Production gets its database id before launch.
@@ -51,6 +53,8 @@
       },
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web-staging" }],
       "browser": { "binding": "BROWSER" },
+      // Makes an MP4 of every new video.
+      "media": { "binding": "MEDIA" },
       "d1_databases": [
         {
           "binding": "DB",

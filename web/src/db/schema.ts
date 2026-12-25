@@ -102,8 +102,7 @@ export const gesture = sqliteTable(
     id: text().primaryKey(),
     slug: text().notNull().unique(), // never changes
     legacyId: text("legacy_id").unique(), // old links and printed QR codes
-    videoAssetId: text("video_asset_id"), // Mux: to manage the video
-    videoPlaybackId: text("video_playback_id"), // Mux: to play the video
+    video: text(), // R2 key
     published: integer().notNull().default(0),
     updatedAt: integer("updated_at").notNull(), // epoch ms
   },
@@ -111,7 +110,7 @@ export const gesture = sqliteTable(
     check("gesture_published", sql`published IN (0,1)`),
     check(
       "gesture_published_has_video",
-      sql`published = 0 OR video_playback_id IS NOT NULL`,
+      sql`published = 0 OR video IS NOT NULL`,
     ),
   ],
 );

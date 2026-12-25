@@ -21,9 +21,7 @@ type AdminTexts = {
   translationHelp: string;
   published: string;
   newVideo: string;
-  noMux: string;
   sending: string;
-  processing: string;
   deleteGesture: string;
   deleteGestureHelp: string;
   newCategory: string;
@@ -63,10 +61,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "Laat de naam leeg als er geen vertaling is. Bezoekers zien dan het Nederlands.",
     published: "Gepubliceerd",
     newVideo: "Nieuwe video",
-    noMux:
-      "Video's toevoegen werkt hier niet. De sleutels MUX_TOKEN_ID en MUX_TOKEN_SECRET ontbreken.",
-    sending: "De video wordt verstuurd. Laat deze pagina open.",
-    processing: "De video wordt verwerkt. Laat deze pagina open.",
+    sending: "De video wordt verstuurd en klaargemaakt. Laat deze pagina open.",
     deleteGesture: "Gebaar verwijderen",
     deleteGestureHelp:
       "Het gebaar verdwijnt voor altijd, ook uit favorieten en lijsten.",
@@ -127,10 +122,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "Leave the name empty when there is no translation. Visitors then see the Dutch text.",
     published: "Published",
     newVideo: "New video",
-    noMux:
-      "Adding videos does not work here. The keys MUX_TOKEN_ID and MUX_TOKEN_SECRET are missing.",
-    sending: "Sending the video. Keep this page open.",
-    processing: "Preparing the video. Keep this page open.",
+    sending: "Sending and preparing the video. Keep this page open.",
     deleteGesture: "Delete gesture",
     deleteGestureHelp:
       "The gesture is gone for good, also from favorites and lists.",
@@ -190,10 +182,7 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "Laissez le nom vide s'il n'y a pas de traduction. Les visiteurs voient alors le néerlandais.",
     published: "Publié",
     newVideo: "Nouvelle vidéo",
-    noMux:
-      "L'ajout de vidéos ne fonctionne pas ici. Les clés MUX_TOKEN_ID et MUX_TOKEN_SECRET manquent.",
-    sending: "Envoi de la vidéo. Laissez cette page ouverte.",
-    processing: "Préparation de la vidéo. Laissez cette page ouverte.",
+    sending: "Envoi et préparation de la vidéo. Laissez cette page ouverte.",
     deleteGesture: "Supprimer le geste",
     deleteGestureHelp:
       "Le geste disparaît pour toujours, aussi des favoris et des listes.",

@@ -1,31 +1,10 @@
-import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
-import { requireAdmin } from "../../session";
-import { createUpload, readVideo, UploadId } from "./mux";
+import { maxVideoBytes } from "./rules";
 
-const startUpload = createServerFn({ method: "POST" }).handler(async () => {
-  await requireAdmin();
-  return createUpload(getRequestUrl().origin);
-});
-
-const isVideoReady = createServerFn()
-  .validator(UploadId)
-  .handler(async ({ data }) => {
-    await requireAdmin();
-    return Boolean(await readVideo(data));
-  });
-
-/** Sends the file straight to Mux. Gives the id of the upload. */
-export async function sendVideo(file: File) {
-  const { id, url } = await startUpload();
-  const { ok } = await fetch(url, { method: "PUT", body: file });
-  if (!ok) throw new Error("video_failed");
-  return id;
-}
-
-/** Waits until Mux can play it. */
-export async function waitForVideo(id: string) {
-  while (!(await isVideoReady({ data: id }))) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-  }
+/** Sends the file to our server, which makes an MP4 of it. Gives the key of the video. */
+export async function sendVideo(file: File): Promise<string> {
+  if (file.size >= maxVideoBytes) throw new Error("bad_video");
+  const response = await fetch("/admin/videos", { method: "PUT", body: file });
+  const answer = (await response.json()) as { video?: string; code?: string };
+  if (!answer.video) throw new Error(answer.code);
+  return answer.video;
 }

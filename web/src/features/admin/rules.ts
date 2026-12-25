@@ -7,6 +7,16 @@ export const maxKeyword = 60;
 export const maxCategories = 20; // per gesture
 export const maxCategoryName = 60;
 
+export const maxVideoBytes = 100_000_000; // Cloudflare takes no bigger request, and converts no bigger file
+export const maxVideoSeconds = 60; // Cloudflare cuts off the rest
+
+/** Videos that an admin added. The ones copied from Mux have no "smog-". */
+export const ownVideos = "videos/smog-";
+const ownVideo = /^videos\/smog-[\da-f-]{36}\.mp4$/;
+
+/** An upload waits here until it is converted. Nobody can open it. */
+export const waitingVideos = "uploads/";
+
 const text = (max: number) =>
   z
     .string()
@@ -43,7 +53,7 @@ export const GestureInput = z.object({
   }),
   categories: z.array(z.string()).max(maxCategories),
   published: z.boolean(),
-  uploadId: z.string().optional(), // only with a new video
+  video: z.string().regex(ownVideo).optional(), // only with a new one
 });
 
 export const CategoryInput = z.object({

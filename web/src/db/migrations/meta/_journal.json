@@ -36,6 +36,13 @@
       "when": 1798198967014,
       "tag": "0004_sponsoring",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798200619505,
+      "tag": "0005_videos_on_r2",
+      "breakpoints": true
     }
   ]
 }
