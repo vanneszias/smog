@@ -5,6 +5,7 @@ import { call, signIn } from "../../api/test-client";
 import { deleteUser } from "../admin/users";
 import { findUser } from "./account";
 import { readyProviders } from "./provider";
+import { endTrip } from "./provider-sign-in";
 import type { Provider } from "./rules";
 import {
   agree,
@@ -132,7 +133,12 @@ test.each(both)("%s: finds an account that is there already", async (p) => {
   await addUser("old", "k7@privaterelay.appleid.com", "Own Name");
   const { session } = await signInWith(
     p,
-    { sub: "x", email: "K7@privaterelay.appleid.com", name: "Other" },
+    {
+      sub: "x",
+      email: "K7@privaterelay.appleid.com",
+      name: "Other",
+      hd: "privaterelay.appleid.com", // only Google looks at this
+    },
     { user: { name: { firstName: "Other", lastName: "Name" } }, locale: "en" },
   );
   expect(await whoIs(session)).toMatchObject({
@@ -142,6 +148,28 @@ test.each(both)("%s: finds an account that is there already", async (p) => {
     locale: "nl",
   });
   expect(await users()).toHaveLength(1);
+});
+
+test("Google opens the account of a teacher only when the address is surely still theirs", async () => {
+  await addUser("school", "boss@school.example");
+  await addUser("gmail", "boss@gmail.com");
+  const old = { sub: "x", email: "boss@school.example" };
+  const refused = await signInWith("google", old);
+  expect(refused.location).toContain("error=no_email");
+  expect(refused.session).toBeUndefined();
+  expect(await accounts()).toHaveLength(0);
+
+  const bySchool = await signInWith("google", { ...old, hd: "school.example" });
+  expect((await whoIs(bySchool.session))?.id).toBe("school");
+  const gmail = { sub: "y", email: "boss@gmail.com" };
+  const byGmail = await signInWith("google", gmail);
+  expect((await whoIs(byGmail.session))?.id).toBe("gmail");
+
+  // Someone without a role just gets in.
+  await env.DB.exec("DELETE FROM account");
+  await env.DB.exec("UPDATE user SET role = 'user'");
+  const byUser = await signInWith("google", old);
+  expect((await whoIs(byUser.session))?.id).toBe("school");
 });
 
 test("a known id wins over another email address, and needs none", async () => {
@@ -228,6 +256,35 @@ test.each(both)("%s: coming back twice works once", async (p) => {
   );
   expect(answers.filter((a) => a.session)).toHaveLength(1);
   expect((await comeBack(p, trip.cookie, answer)).session).toBeUndefined();
+});
+
+test("an old try does not break a newer one", async () => {
+  const first = await start("google");
+  const second = await start("google");
+  const person = { sub: "x", email: "a@example.com" };
+  // The browser only has the cookie of the second one now.
+  const url = `${here}/sign-in/google/callback?${new URLSearchParams(agree(first, person))}`;
+  const old = await endTrip(
+    new Request(url, { headers: { Cookie: second.cookie } }),
+    "google",
+  );
+  expect(old.headers.get("Location")).toContain("error=failed");
+  expect(old.headers.has("Set-Cookie")).toBe(false);
+  const back = await comeBack("google", second.cookie, agree(second, person));
+  expect(back.session).toBeTruthy();
+});
+
+test("a provider that never answers ends in an error", async () => {
+  const trip = await start("google");
+  const answer = agree(trip, { sub: "x", email: "a@example.com" });
+  vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
+  const realSetTimeout = globalThis.setTimeout;
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+    run: () => void,
+    ms?: number,
+  ) => realSetTimeout(run, ms === 10_000 ? 50 : ms)) as typeof setTimeout);
+  const back = await comeBack("google", trip.cookie, answer);
+  expect(back.location).toContain("error=failed");
 });
 
 test("too late is too late", async () => {

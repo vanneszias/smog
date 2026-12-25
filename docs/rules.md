@@ -41,7 +41,7 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - Per 10 minutes: 5 codes and 10 tries per email address, 60 codes and 60 tries per network.
 - A session lasts 90 days, and starts again when you use it.
 - The answer never tells if an account exists.
-- Google and Apple: first we look for their id, then for the email address, else we make an account. We only believe an address they checked. The name only fills an empty one.
+- Google and Apple: first we look for their id, then for the email address, else we make an account. We only believe an address they checked. A teacher or admin whose Google address is not Gmail or from a school or company at Google uses an emailed code. The name only fills an empty one.
 - Going to Google or Apple: 60 times per network, per 10 minutes. You have 15 minutes to come back, in the same browser.
 - An app gets a code at the end. It works once, for 2 minutes, and only with the secret of that app. At most 60 tries per network, per 10 minutes.
 - An admin can do everything a teacher can.

@@ -128,6 +128,8 @@ export type Person = {
   id: string;
   /** Only when Google or Apple checked it. */
   email?: string;
+  /** False when the address could belong to someone else by now. */
+  isEmailCurrent: boolean;
   name: string;
   /** Encrypted. Only Apple gives one, and we only use it to delete an account. */
   refreshToken?: string;
@@ -188,6 +190,11 @@ export async function readPerson(
       email.success && parseStringBoolean(claims.email_verified)
         ? email.data
         : undefined,
+    // Google only checks other addresses once: developers.google.com/identity/gsi/web/guides/verify-google-id-token
+    isEmailCurrent:
+      provider === "apple" ||
+      Boolean(claims.hd) ||
+      Boolean(email.data?.endsWith("@gmail.com")),
     name: cleanName(
       provider === "google" ? claims.name : readAppleName(answer.get("user")),
     ),

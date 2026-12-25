@@ -60,6 +60,19 @@ async function take<T extends Trip | AppCode>(name: string) {
   return row && (JSON.parse(row.value) as T);
 }
 
+/** So nobody looks at an empty page when Google or Apple does not answer. */
+async function inTime<T>(work: Promise<T>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("no answer in time")), 10_000);
+  });
+  try {
+    return await Promise.race([work, tooLate]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const cookieName = "__Host-sign-in";
 
 /** Apple comes back with a POST from its own site. A browser only sends SameSite=None then. */
@@ -123,17 +136,20 @@ export async function endTrip(request: Request, provider: Provider) {
   const state = answer.get("state") ?? "";
   const isApp = state.startsWith("app.");
   let back: string | undefined;
+  // The same browser must have started this. Else someone could sign you in to their account.
+  const isOurs =
+    state !== "" &&
+    (request.headers.get("Cookie")?.split(/;\s*/) ?? []).includes(
+      `${cookieName}=${state}`,
+    );
+  // Another cookie is from a newer try. That one must still work.
   const end = (location: string, cookies: string[] = []) =>
-    goTo(location, [...cookies, cookie(provider, "", 0)]);
+    goTo(location, isOurs ? [...cookies, cookie(provider, "", 0)] : cookies);
   const fail = (error: SignInError) =>
     end(stop(error, { isApp, here: request.url, back }));
 
   try {
-    // The same browser must have started this. Else someone could sign you in to their account.
-    const cookies = request.headers.get("Cookie")?.split(/;\s*/) ?? [];
-    if (!state || !cookies.includes(`${cookieName}=${state}`)) {
-      return fail("failed");
-    }
+    if (!isOurs) return fail("failed");
     const trip = await take<Trip>(`trip ${state}`);
     if (trip?.provider !== provider) return fail("failed");
     back = trip.back;
@@ -144,7 +160,9 @@ export async function endTrip(request: Request, provider: Provider) {
       return fail(didCancel.includes(error) ? "cancelled" : "failed");
     }
 
-    const person = await readPerson(provider, answer, state, request.url);
+    const person = await inTime(
+      readPerson(provider, answer, state, request.url),
+    );
     const userId = await findOrMakeUser(provider, person, trip.locale);
     if (!userId) return fail("no_email");
 
@@ -164,11 +182,12 @@ export async function endTrip(request: Request, provider: Provider) {
 /**
  * Who has this id at Google or Apple? Else who has this email address? Else someone new.
  * In one batch, so two at the same moment find the same account. Nothing when we
- * do not know them and there is no checked email address.
+ * do not know them and there is no checked email address. Nor when a teacher or
+ * admin has that address and it could be someone else's by now: they need a code.
  */
 async function findOrMakeUser(
   provider: Provider,
-  { id, email, name, refreshToken }: Person,
+  { id, email, isEmailCurrent, name, refreshToken }: Person,
   locale: Locale,
 ) {
   const now = Date.now();
@@ -188,11 +207,13 @@ async function findOrMakeUser(
     ),
     run(
       `INSERT INTO account (id, user_id, provider_id, account_id, created_at, updated_at)
-      SELECT ?3, id, ?1, ?2, ?5, ?5 FROM user WHERE email = ?4
+      SELECT ?3, id, ?1, ?2, ?5, ?5 FROM user
+      WHERE email = ?4 AND (?6 OR role = 'user')
       ON CONFLICT (provider_id, account_id) DO NOTHING`,
       crypto.randomUUID(),
       email ?? null,
       now,
+      isEmailCurrent ? 1 : 0,
     ),
     run(
       `UPDATE account SET refresh_token = coalesce(?3, refresh_token), updated_at = ?4
