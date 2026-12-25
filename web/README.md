@@ -69,6 +69,8 @@ A new Worker needs its own secret, once. Changing it signs everyone out. This ne
 openssl rand -base64 32 | bunx wrangler secret put AUTH_SECRET --config wrangler.jsonc --env staging
 ```
 
+Sign in with Google and Apple needs keys: see [keys](../docs/keys.md). Without them there is no button.
+
 Videos are in R2. The six gestures of `db:local` have none on your own computer. Copy them once, with ffmpeg installed:
 
 ```bash

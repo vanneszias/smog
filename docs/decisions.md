@@ -14,6 +14,9 @@ One line of why, and what we said no to. Change your mind? Change the line.
 | Search in plain TypeScript, over all gestures | There are about 500, so it takes a few milliseconds | An FTS5 search table to keep in sync |
 | uqr for the QR code, on the server | Small, no other packages, and the browser loads nothing extra | A QR library in the browser |
 | Better Auth, three ways in | Works on web and native | Passwords, email links, passkeys |
+| Google and Apple through our site, also in the apps | One Google client and one Apple Services ID, and Android gets Apple too | The sheets of iOS and Android, with their own ids and code |
+| Our own steps for Google and Apple, with the token checks of Better Auth | Its own addresses stay off the internet, and an app gets a one-time code | The callback of Better Auth |
+| Make Apple's client secret for each call | Apple lets it last six months at most, and nobody has to remember that | A secret we renew by hand |
 | Count sign-in tries in D1 | Cloudflare's rate limit binding let 50 tries in a row through on staging | The rate limit binding |
 | Favorites and lessons are lists | One thing to build instead of three | Separate tables |
 | Three languages in code | No translation screens to build | Languages as data |
@@ -48,4 +51,5 @@ How we keep it small: see "How we work" in the [plan](../PLAN.md).
 ## Open risks
 
 - **No Turnstile in the apps.** We use rate limits per network and per email address. Someone could still make us send many codes, and that uses up our email quota. Watch the numbers. Add a check if it happens.
-- **No Apple sign-in on Android yet.** It needs a browser step. Someone who used Apple with a hidden email cannot get in there. Solve it before launch.
+- **Hidden addresses of Apple.** They only stay the same within one Apple team. We do not know if WorkOS used ours. See [keys](keys.md#before-you-close-workos).
+- **The link `smog://` is not only ours.** Another app on the phone could claim it and start a sign-in itself. People still have to choose their account at Google or Apple. `https` links that only our app can open would close this.

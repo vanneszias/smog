@@ -1,19 +1,21 @@
 import { env } from "cloudflare:workers";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { betterAuth } from "better-auth/minimal";
 import { bearer, emailOTP } from "better-auth/plugins";
 import { and, asc, eq, exists, ne, notExists, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import type { z } from "zod";
+import { z } from "zod";
 import * as schema from "../../db/schema";
-import { list, roles, user, verification } from "../../db/schema";
+import { account, list, roles, user, verification } from "../../db/schema";
 import { sendEmail } from "../../email";
 import { type Locale, locales } from "../../locales";
 import { logError } from "../../log";
 import { texts } from "../../texts";
 import { checkLimits, networkOf, scramble } from "../limits";
 import { Refused } from "../refused";
+import { revokeApple } from "./provider";
 import type { AccountChanges } from "./rules";
 
 export type User = Pick<
@@ -22,6 +24,19 @@ export type User = Pick<
 >;
 
 const day = 24 * 60 * 60;
+
+/** Signs in someone we already checked. Server only, so it has no address. */
+const startSessionEndpoint = createAuthEndpoint.serverOnly(
+  { method: "POST", body: z.object({ userId: z.string() }) },
+  async (ctx) => {
+    const { internalAdapter } = ctx.context;
+    const user = await internalAdapter.findUserById(ctx.body.userId);
+    if (!user) throw new APIError("UNAUTHORIZED"); // deleted a moment ago
+    const session = await internalAdapter.createSession(user.id);
+    await setSessionCookie(ctx, { session, user });
+    return { user };
+  },
+);
 
 // We call Better Auth ourselves. Its own addresses are not on the internet.
 const createAuth = () =>
@@ -47,6 +62,7 @@ const createAuth = () =>
         sendVerificationOTP: async () => {}, // sendCode does it, in the right language
       }),
       bearer({ requireSignature: true }),
+      { id: "smog", endpoints: { startSession: startSessionEndpoint } },
     ],
   });
 
@@ -80,15 +96,29 @@ export async function signIn(
   code: string,
   locale: Locale, // only for a new account
   ip: string,
-): Promise<{ user: User; token: string; headers: Headers }> {
+) {
   await limitTries("try", 10, email, ip);
-  try {
-    const { response, headers } = await createAuth().api.signInEmailOTP({
+  return toSignedIn(
+    createAuth().api.signInEmailOTP({
       body: { email, otp: code, locale },
       returnHeaders: true,
-    });
+    }),
+  );
+}
+
+/** After Google or Apple told us who it is. */
+export const startSession = (userId: string) =>
+  toSignedIn(
+    createAuth().api.startSession({ body: { userId }, returnHeaders: true }),
+  );
+
+async function toSignedIn(
+  answer: Promise<{ response: { user: object }; headers: Headers }>,
+): Promise<{ user: User; token: string; headers: Headers }> {
+  try {
+    const { response, headers } = await answer;
     return {
-      user: response.user as unknown as User, // its types miss our two fields
+      user: response.user as User, // its types miss our two fields
       token: headers.get("set-auth-token") as string,
       headers,
     };
@@ -132,7 +162,7 @@ export async function updateUser(
 
 /**
  * Favorites, lists, sessions and codes go too. Lessons go to the first other admin.
- * The last admin stays.
+ * The last admin stays. Apple hears it too, but never stops us.
  */
 export async function deleteAccount({ id, email, role }: User) {
   const db = drizzle(env.DB);
@@ -143,7 +173,11 @@ export async function deleteAccount({ id, email, role }: User) {
     .orderBy(asc(user.createdAt))
     .limit(1);
   // One statement checks and deletes, so two admins cannot both leave.
-  const [, deleted] = await db.batch([
+  const [apple, , deleted] = await db.batch([
+    db
+      .select({ refreshToken: account.refreshToken })
+      .from(account)
+      .where(and(eq(account.userId, id), eq(account.providerId, "apple"))),
     db
       .update(list)
       .set({ ownerId: sql`(${otherAdmin})` })
@@ -172,5 +206,14 @@ export async function deleteAccount({ id, email, role }: User) {
   ]);
   if (!deleted.length) {
     throw new Refused(role === "admin" ? "last_admin" : "signed_out");
+  }
+  for (const { refreshToken } of apple) {
+    if (!refreshToken) continue;
+    await revokeApple(refreshToken).catch((error) =>
+      logError(
+        "[account] Failed to tell Apple about a deleted account:",
+        error,
+      ),
+    );
   }
 }

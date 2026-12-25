@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as LanguageRouteImport } from './routes/language'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known.apple-app-site-association'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
@@ -28,6 +30,7 @@ import { Route as ListsTokenRouteImport } from './routes/lists.$token'
 import { Route as LogosIdRouteImport } from './routes/logos.$id'
 import { Route as MyListsIndexRouteImport } from './routes/my-lists.index'
 import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
+import { Route as SignInProviderRouteImport } from './routes/sign-in_.$provider'
 import { Route as SponsorIndexRouteImport } from './routes/sponsor.index'
 import { Route as SponsorRenewRouteImport } from './routes/sponsor.renew'
 import { Route as VideosNameRouteImport } from './routes/videos.$name'
@@ -38,6 +41,9 @@ import { Route as AdminGesturesNewRouteImport } from './routes/admin.gestures.ne
 import { Route as GesturesSlugNotesRouteImport } from './routes/gestures.$slug_.notes'
 import { Route as GesturesSlugQrDotsvgRouteImport } from './routes/gestures.$slug_.qr[.]svg'
 import { Route as LessonsIdPdfRouteImport } from './routes/lessons.$id_.pdf'
+import { Route as SignInAppProviderRouteImport } from './routes/sign-in_.app.$provider'
+import { Route as SignInAppleCallbackRouteImport } from './routes/sign-in_.apple.callback'
+import { Route as SignInGoogleCallbackRouteImport } from './routes/sign-in_.google.callback'
 import { Route as SponsorResultIdRouteImport } from './routes/sponsor.result.$id'
 import { Route as GesturesSlugDrawingsPlaceRouteImport } from './routes/gestures.$slug_.drawings.$place'
 
@@ -61,9 +67,19 @@ const LanguageRoute = LanguageRouteImport.update({
   path: '/language',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAppleAppSiteAssociationRoute =
@@ -137,6 +153,11 @@ const MyListsIdRoute = MyListsIdRouteImport.update({
   path: '/my-lists/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInProviderRoute = SignInProviderRouteImport.update({
+  id: '/sign-in_/$provider',
+  path: '/sign-in/$provider',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SponsorIndexRoute = SponsorIndexRouteImport.update({
   id: '/sponsor/',
   path: '/sponsor/',
@@ -187,6 +208,21 @@ const LessonsIdPdfRoute = LessonsIdPdfRouteImport.update({
   path: '/lessons/$id/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInAppProviderRoute = SignInAppProviderRouteImport.update({
+  id: '/sign-in_/app/$provider',
+  path: '/sign-in/app/$provider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInAppleCallbackRoute = SignInAppleCallbackRouteImport.update({
+  id: '/sign-in_/apple/callback',
+  path: '/sign-in/apple/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInGoogleCallbackRoute = SignInGoogleCallbackRouteImport.update({
+  id: '/sign-in_/google/callback',
+  path: '/sign-in/google/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SponsorResultIdRoute = SponsorResultIdRouteImport.update({
   id: '/sponsor/result/$id',
   path: '/sponsor/result/$id',
@@ -204,7 +240,9 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
+  '/terms': typeof TermsRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
@@ -216,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sign-in/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
@@ -228,6 +267,9 @@ export interface FileRoutesByFullPath {
   '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/sign-in/app/$provider': typeof SignInAppProviderRoute
+  '/sign-in/apple/callback': typeof SignInAppleCallbackRoute
+  '/sign-in/google/callback': typeof SignInGoogleCallbackRoute
   '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures/': typeof AdminGesturesIndexRoute
   '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
@@ -237,7 +279,9 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
+  '/terms': typeof TermsRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
@@ -249,6 +293,7 @@ export interface FileRoutesByTo {
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sign-in/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
@@ -261,6 +306,9 @@ export interface FileRoutesByTo {
   '/gestures/$slug/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id/pdf': typeof LessonsIdPdfRoute
+  '/sign-in/app/$provider': typeof SignInAppProviderRoute
+  '/sign-in/apple/callback': typeof SignInAppleCallbackRoute
+  '/sign-in/google/callback': typeof SignInGoogleCallbackRoute
   '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures': typeof AdminGesturesIndexRoute
   '/gestures/$slug/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
@@ -271,7 +319,9 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
+  '/terms': typeof TermsRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
@@ -283,6 +333,7 @@ export interface FileRoutesById {
   '/lists/$token': typeof ListsTokenRoute
   '/logos/$id': typeof LogosIdRoute
   '/my-lists/$id': typeof MyListsIdRoute
+  '/sign-in_/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
@@ -295,6 +346,9 @@ export interface FileRoutesById {
   '/gestures/$slug_/notes': typeof GesturesSlugNotesRoute
   '/gestures/$slug_/qr.svg': typeof GesturesSlugQrDotsvgRoute
   '/lessons/$id_/pdf': typeof LessonsIdPdfRoute
+  '/sign-in_/app/$provider': typeof SignInAppProviderRoute
+  '/sign-in_/apple/callback': typeof SignInAppleCallbackRoute
+  '/sign-in_/google/callback': typeof SignInGoogleCallbackRoute
   '/sponsor/result/$id': typeof SponsorResultIdRoute
   '/admin/gestures/': typeof AdminGesturesIndexRoute
   '/gestures/$slug_/drawings/$place': typeof GesturesSlugDrawingsPlaceRoute
@@ -306,7 +360,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/favorites'
     | '/language'
+    | '/privacy'
     | '/sign-in'
+    | '/terms'
     | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
@@ -318,6 +374,7 @@ export interface FileRouteTypes {
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
+    | '/sign-in/$provider'
     | '/sponsor/renew'
     | '/videos/$name'
     | '/webhooks/mollie'
@@ -330,6 +387,9 @@ export interface FileRouteTypes {
     | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
     | '/lessons/$id/pdf'
+    | '/sign-in/app/$provider'
+    | '/sign-in/apple/callback'
+    | '/sign-in/google/callback'
     | '/sponsor/result/$id'
     | '/admin/gestures/'
     | '/gestures/$slug/drawings/$place'
@@ -339,7 +399,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/favorites'
     | '/language'
+    | '/privacy'
     | '/sign-in'
+    | '/terms'
     | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
@@ -351,6 +413,7 @@ export interface FileRouteTypes {
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
+    | '/sign-in/$provider'
     | '/sponsor/renew'
     | '/videos/$name'
     | '/webhooks/mollie'
@@ -363,6 +426,9 @@ export interface FileRouteTypes {
     | '/gestures/$slug/notes'
     | '/gestures/$slug/qr.svg'
     | '/lessons/$id/pdf'
+    | '/sign-in/app/$provider'
+    | '/sign-in/apple/callback'
+    | '/sign-in/google/callback'
     | '/sponsor/result/$id'
     | '/admin/gestures'
     | '/gestures/$slug/drawings/$place'
@@ -372,7 +438,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/favorites'
     | '/language'
+    | '/privacy'
     | '/sign-in'
+    | '/terms'
     | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
@@ -384,6 +452,7 @@ export interface FileRouteTypes {
     | '/lists/$token'
     | '/logos/$id'
     | '/my-lists/$id'
+    | '/sign-in_/$provider'
     | '/sponsor/renew'
     | '/videos/$name'
     | '/webhooks/mollie'
@@ -396,6 +465,9 @@ export interface FileRouteTypes {
     | '/gestures/$slug_/notes'
     | '/gestures/$slug_/qr.svg'
     | '/lessons/$id_/pdf'
+    | '/sign-in_/app/$provider'
+    | '/sign-in_/apple/callback'
+    | '/sign-in_/google/callback'
     | '/sponsor/result/$id'
     | '/admin/gestures/'
     | '/gestures/$slug_/drawings/$place'
@@ -406,7 +478,9 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   FavoritesRoute: typeof FavoritesRoute
   LanguageRoute: typeof LanguageRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignInRoute: typeof SignInRoute
+  TermsRoute: typeof TermsRoute
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminLogRoute: typeof AdminLogRoute
@@ -418,6 +492,7 @@ export interface RootRouteChildren {
   ListsTokenRoute: typeof ListsTokenRoute
   LogosIdRoute: typeof LogosIdRoute
   MyListsIdRoute: typeof MyListsIdRoute
+  SignInProviderRoute: typeof SignInProviderRoute
   SponsorRenewRoute: typeof SponsorRenewRoute
   VideosNameRoute: typeof VideosNameRoute
   WebhooksMollieRoute: typeof WebhooksMollieRoute
@@ -430,6 +505,9 @@ export interface RootRouteChildren {
   GesturesSlugNotesRoute: typeof GesturesSlugNotesRoute
   GesturesSlugQrDotsvgRoute: typeof GesturesSlugQrDotsvgRoute
   LessonsIdPdfRoute: typeof LessonsIdPdfRoute
+  SignInAppProviderRoute: typeof SignInAppProviderRoute
+  SignInAppleCallbackRoute: typeof SignInAppleCallbackRoute
+  SignInGoogleCallbackRoute: typeof SignInGoogleCallbackRoute
   SponsorResultIdRoute: typeof SponsorResultIdRoute
   AdminGesturesIndexRoute: typeof AdminGesturesIndexRoute
   GesturesSlugDrawingsPlaceRoute: typeof GesturesSlugDrawingsPlaceRoute
@@ -465,11 +543,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/apple-app-site-association': {
@@ -570,6 +662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyListsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in_/$provider': {
+      id: '/sign-in_/$provider'
+      path: '/sign-in/$provider'
+      fullPath: '/sign-in/$provider'
+      preLoaderRoute: typeof SignInProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sponsor/': {
       id: '/sponsor/'
       path: '/sponsor'
@@ -640,6 +739,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LessonsIdPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in_/app/$provider': {
+      id: '/sign-in_/app/$provider'
+      path: '/sign-in/app/$provider'
+      fullPath: '/sign-in/app/$provider'
+      preLoaderRoute: typeof SignInAppProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in_/apple/callback': {
+      id: '/sign-in_/apple/callback'
+      path: '/sign-in/apple/callback'
+      fullPath: '/sign-in/apple/callback'
+      preLoaderRoute: typeof SignInAppleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in_/google/callback': {
+      id: '/sign-in_/google/callback'
+      path: '/sign-in/google/callback'
+      fullPath: '/sign-in/google/callback'
+      preLoaderRoute: typeof SignInGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sponsor/result/$id': {
       id: '/sponsor/result/$id'
       path: '/sponsor/result/$id'
@@ -662,7 +782,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   FavoritesRoute: FavoritesRoute,
   LanguageRoute: LanguageRoute,
+  PrivacyRoute: PrivacyRoute,
   SignInRoute: SignInRoute,
+  TermsRoute: TermsRoute,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
@@ -675,6 +797,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListsTokenRoute: ListsTokenRoute,
   LogosIdRoute: LogosIdRoute,
   MyListsIdRoute: MyListsIdRoute,
+  SignInProviderRoute: SignInProviderRoute,
   SponsorRenewRoute: SponsorRenewRoute,
   VideosNameRoute: VideosNameRoute,
   WebhooksMollieRoute: WebhooksMollieRoute,
@@ -687,6 +810,9 @@ const rootRouteChildren: RootRouteChildren = {
   GesturesSlugNotesRoute: GesturesSlugNotesRoute,
   GesturesSlugQrDotsvgRoute: GesturesSlugQrDotsvgRoute,
   LessonsIdPdfRoute: LessonsIdPdfRoute,
+  SignInAppProviderRoute: SignInAppProviderRoute,
+  SignInAppleCallbackRoute: SignInAppleCallbackRoute,
+  SignInGoogleCallbackRoute: SignInGoogleCallbackRoute,
   SponsorResultIdRoute: SponsorResultIdRoute,
   AdminGesturesIndexRoute: AdminGesturesIndexRoute,
   GesturesSlugDrawingsPlaceRoute: GesturesSlugDrawingsPlaceRoute,
