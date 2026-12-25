@@ -35,6 +35,11 @@ final class Catalogue {
     }
   }
 
+  /// Another address for the video of this gesture. Nil when we know no other.
+  func newVideo(for gesture: Gesture) -> URL? {
+    find([gesture.slug]).first.map(\.videoUrl).flatMap { $0 == gesture.videoUrl ? nil : $0 }
+  }
+
   /// The gestures of a list, in the same order. Skips what we do not know.
   func find(_ slugs: [String]) -> [Gesture] {
     slugs.compactMap { slug in list?.gestures.first { $0.slug == slug } }
