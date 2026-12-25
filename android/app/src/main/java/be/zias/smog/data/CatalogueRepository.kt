@@ -1,5 +1,6 @@
 package be.zias.smog.data
 
+import android.graphics.Bitmap
 import android.util.Log
 import java.io.File
 import java.io.IOException
@@ -31,6 +32,8 @@ class CatalogueRepository(
     api.gestures(locale)
   }
     ?.also { save(locale, it) }
+
+  suspend fun logo(url: String): Bitmap? = withContext(disk) { api.logoOrNull(url) }
 
   private suspend fun save(locale: String, catalogue: Catalogue) =
     withContext(disk) {

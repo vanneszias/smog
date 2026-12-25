@@ -17,6 +17,7 @@ import be.zias.smog.data.SignedIn
 import be.zias.smog.data.SmogApi
 import be.zias.smog.data.User
 import java.io.IOException
+import okhttp3.ResponseBody
 
 val aap = Gesture("aap", "Aap", categories = listOf("dieren"), playbackId = "video")
 val catalogue = Catalogue(listOf(aap), listOf(Category("dieren", "dieren")))
@@ -27,6 +28,7 @@ class FakeApi : SmogApi {
   var onSearch: suspend (String) -> SearchResults = { throw IOException("offline") }
   /** Runs before each call about an account. */
   var onAccount: suspend (call: String) -> Unit = { throw IOException("offline") }
+  var onLogo: () -> ResponseBody = { throw IOException("offline") }
   var user = User("someone@example.com", locale = "nl")
   var lists = Lists(emptyList(), emptyList())
   var lessons = Lessons(emptyList())
@@ -54,6 +56,8 @@ class FakeApi : SmogApi {
   }
 
   override suspend fun sharedList(token: String): SharedList = throw IOException("offline")
+
+  override suspend fun logo(url: String): ResponseBody = onLogo()
 
   override suspend fun sendCode(request: CodeRequest) = account("sendCode")
 

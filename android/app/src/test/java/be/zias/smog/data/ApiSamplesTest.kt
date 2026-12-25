@@ -28,6 +28,17 @@ class ApiSamplesTest {
   }
 
   @Test
+  fun sponsor() {
+    val (sponsored, free) = sample<Catalogue>("gestures").gestures
+    assertEquals(
+      Sponsor("Bakkerij Jan", "http://localhost/logos/not-a-real-logo"),
+      sponsored.sponsor,
+    )
+    assertEquals(null, free.sponsor)
+    assertEquals(Sponsor("Jan"), apiJson.decodeFromString<Sponsor>("""{"name":"Jan"}"""))
+  }
+
+  @Test
   fun search() {
     assertEquals("eten", sample<SearchResults>("search").gestures.first().slug)
   }

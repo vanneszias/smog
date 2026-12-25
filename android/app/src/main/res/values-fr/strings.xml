@@ -17,6 +17,8 @@
   <string name="gesture_keywords">Mots-clés : %1$s</string>
   <string name="gesture_categories">Catégories : %1$s</string>
   <string name="share">Partager le geste</string>
+  <string name="sponsored_by">Rendu possible grâce à</string>
+  <string name="sponsor_this">Parrainer ce geste</string>
   <string name="course_tip">Ces vidéos accompagnent ce que vous apprenez dans un cours ou une initiation SMOG. Elles ne les remplacent pas.</string>
   <string name="course_link">Trouver un cours</string>
   <string name="retry">Réessayer</string>

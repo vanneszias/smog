@@ -17,6 +17,8 @@
   <string name="gesture_keywords">Keywords: %1$s</string>
   <string name="gesture_categories">Categories: %1$s</string>
   <string name="share">Share gesture</string>
+  <string name="sponsored_by">Made possible by</string>
+  <string name="sponsor_this">Sponsor this gesture</string>
   <string name="course_tip">These videos support what you learn in a SMOG course or introductory session. They do not replace it.</string>
   <string name="course_link">Find a course</string>
   <string name="retry">Try again</string>

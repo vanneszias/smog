@@ -18,6 +18,8 @@
   <string name="gesture_keywords">Trefwoorden: %1$s</string>
   <string name="gesture_categories">Categorieën: %1$s</string>
   <string name="share">Gebaar delen</string>
+  <string name="sponsored_by">Mogelijk gemaakt door</string>
+  <string name="sponsor_this">Sponsor dit gebaar</string>
   <string name="course_tip">Deze video’s ondersteunen wat je in een SMOG-cursus of initiatie leert. Ze vervangen die niet.</string>
   <string name="course_link">Bekijk het cursusaanbod</string>
   <string name="retry">Probeer opnieuw</string>

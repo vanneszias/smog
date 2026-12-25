@@ -1,5 +1,6 @@
 package be.zias.smog.gestures
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +56,12 @@ fun GestureScreen(
   val gesture = state.catalogue?.gestures?.find { it.slug == opened.slug } ?: opened
   val categories = state.catalogue?.categories.orEmpty().filter { it.slug in gesture.categories }
   val context = LocalContext.current
+  val sponsor = gesture.sponsor
+  val logo by
+    produceState<Bitmap?>(null, sponsor?.logoUrl) {
+      value = null
+      value = sponsor?.logoUrl?.let { viewModel.logo(it) }
+    }
 
   Scaffold(
     topBar = {
@@ -78,7 +86,19 @@ fun GestureScreen(
           Modifier.semantics { heading() },
           style = MaterialTheme.typography.headlineMedium,
         )
-        GestureVideo(gesture.playbackId, gesture.name)
+        GestureVideo(
+          gesture.playbackId,
+          gesture.name,
+          atEnd = sponsor?.let { { SponsorCredit(it.name, logo) } },
+        )
+        if (sponsor != null) {
+          SponsorCredit(sponsor.name, logo)
+        } else {
+          TextLink(
+            stringResource(R.string.sponsor_this),
+            "${BuildConfig.SITE_URL}/sponsor?gesture=${gesture.slug}",
+          )
+        }
         gesture.description?.let { Text(it) }
         if (gesture.keywords.isNotEmpty()) {
           Text(stringResource(R.string.gesture_keywords, gesture.keywords.joinToString()))
@@ -119,14 +139,18 @@ private fun SaveGesture(slug: String, viewModel: AccountViewModel) {
 
 @Composable
 private fun CourseTip() {
+  Text(stringResource(R.string.course_tip))
+  TextLink(stringResource(R.string.course_link), COURSE_URL)
+}
+
+/** Opens in the browser. */
+@Composable
+private fun TextLink(text: String, url: String) {
   val linkStyle =
     SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-  Text(stringResource(R.string.course_tip))
   Text(
     buildAnnotatedString {
-      withLink(LinkAnnotation.Url(COURSE_URL, TextLinkStyles(linkStyle))) {
-        append(stringResource(R.string.course_link))
-      }
+      withLink(LinkAnnotation.Url(url, TextLinkStyles(linkStyle))) { append(text) }
     }
   )
 }
