@@ -12,6 +12,7 @@ struct Call {
   struct Body: Encodable {
     var email: String?
     var code: String?
+    var verifier: String?
     var locale: String?
     var name: String?
     var notes: String?
@@ -49,6 +50,10 @@ extension Call {
 
   static func signIn(email: String, code: String) -> Call {
     Call(method: "POST", path: "sign-in", body: Body(email: email, code: code, locale: API.locale))
+  }
+
+  static func webSignIn(code: String, verifier: String) -> Call {
+    Call(method: "POST", path: "sign-in/app", body: Body(code: code, verifier: verifier))
   }
 
   static var signOut: Call { Call(method: "POST", path: "sign-out") }

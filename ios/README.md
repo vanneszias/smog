@@ -21,7 +21,7 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | Network | `URLSession` and `Codable`, by hand | About 20 calls, easy to read |
 | Storage | JSON files, Keychain for the token | Little data, no database needed |
 | Video | `AVPlayer` with `AVPlayerLooper` | Plays a plain MP4 again and again, without a wait |
-| Sign-in | Emailed code. Later also the Apple button, and Google in the system web sheet | No Google SDK |
+| Sign-in | Emailed code, or Apple and Google on our site, in the system web sheet | One way for both, no SDK |
 | Texts | One String Catalog: nl, en, fr | Dutch is the source |
 | Tests and format | Swift Testing, `swift-format` | Both come with Xcode |
 
@@ -38,6 +38,7 @@ ios/
     SMOGApp.swift   RootView.swift   Links.swift   Disk.swift
     API/            addresses, calls, models, error texts
     Gestures/       catalogue, browse, search, detail, player
+    Assets.xcassets the logo of Google
     Account/        the account store, sign in, the account tab, what the old app left
     Lists/          favorites, lists, a shared list, a lesson
     Localizable.xcstrings
@@ -73,6 +74,16 @@ Is there no sponsor? Then a link opens the site. Nobody pays inside the app.
 - The Keychain outlives the app. No copy on disk means a new install, so the app drops an old token.
 - Only teachers and admins ask for lessons. Is the role gone? Then the app deletes them.
 - A gesture we do not know is skipped. When you reorder a list it keeps its place.
+
+## Sign in with Apple or Google
+
+`WebSignIn` opens `/sign-in/app/apple` or `/google` in the system web sheet. It ends on `smog://sign-in?code=...`.
+The app trades that code, with a secret only it knows, for a token. After that it is the same as the emailed code.
+
+- A `smog://sign-in` link that nobody asked for does nothing.
+- Cancelled? Then we say nothing. The app went away for good? Then nothing is saved, and you start again.
+- App Review 4.8: who offers Google must offer something like Apple too. Keep Apple first and as big as Google.
+- The Apple button is the one from the system. The Google logo comes from Google's own files. Do not change it.
 
 ## Links
 

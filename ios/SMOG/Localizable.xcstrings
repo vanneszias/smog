@@ -631,6 +631,28 @@
         }
       }
     },
+    "Ga door met Google" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Google"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer avec Google"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga door met Google"
+          }
+        }
+      }
+    },
     "Gebaar delen" : {
       "localizations" : {
         "en" : {
@@ -1313,6 +1335,28 @@
         }
       }
     },
+    "Privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vie privée"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
     "Probeer een ander woord." : {
       "localizations" : {
         "en" : {
@@ -1617,6 +1661,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video van het gebaar %@"
+          }
+        }
+      }
+    },
+    "Voorwaarden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorwaarden"
           }
         }
       }

@@ -18,6 +18,9 @@ enum API {
 
   static let courses = URL(string: "https://smog.vlaanderen/volg-een-cursus")!
 
+  static let privacy = site.appending(path: "privacy")
+  static let terms = site.appending(path: "terms")
+
   /// nl, en or fr: the language the app itself shows. Falls back to nl.
   static var locale: String {
     Bundle.main.preferredLocalizations.first ?? "nl"

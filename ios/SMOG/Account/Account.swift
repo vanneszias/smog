@@ -103,7 +103,26 @@ final class Account {
   }
 
   func signIn(email: String, code: String) async throws {
-    let answer: SignedIn = try decode(await send(.signIn(email: email, code: code), nil))
+    try await signIn(.signIn(email: email, code: code))
+  }
+
+  /// With Apple or Google. `open` shows our page, and gives the link where it ends.
+  func signIn(with provider: WebSignIn.Provider, open: (URL) async throws -> URL) async throws {
+    let attempt = WebSignIn()
+    let code = try WebSignIn.code(in: await open(attempt.page(provider)))
+    // Closed the sheet in the meantime? Then the person no longer wants this.
+    try Task.checkCancellation()
+    do {
+      try await signIn(.webSignIn(code: code, verifier: attempt.verifier))
+    } catch let error as APIError where error.code == "wrong_code" {
+      // The person never saw this code.
+      throw WebSignIn.Failed()
+    }
+  }
+
+  private func signIn(_ call: Call) async throws {
+    let answer: SignedIn = try decode(await send(call, nil))
+    try Task.checkCancellation()
     token = answer.token
     copy = Copy(user: answer.user)
     tokens.write(answer.token)
