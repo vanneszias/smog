@@ -4,6 +4,7 @@
 import { Database } from "bun:sqlite";
 // @ts-expect-error web/ has no types for Bun
 import { expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   mkdirSync,
@@ -185,11 +186,12 @@ async function move(
   target = newDatabase(),
   tables = small(),
   mask: Mask = undefined,
+  again = false,
 ) {
   const { backup, people } = read(tables);
   const existing = readExisting(target.query);
-  const plan = await makePlan(backup, people, existing, mask);
-  const sql = toSql(plan.rows);
+  const plan = await makePlan(backup, people, existing, mask, again);
+  const sql = toSql(plan);
   if (!plan.problems.size) target.db.exec(sql);
   return { ...target, plan, sql };
 }
@@ -283,31 +285,66 @@ test("gestures and categories come in like the site makes them", async () => {
   expect(plan.playbackIds).toHaveLength(4);
 });
 
-test("a gesture that is there keeps its id, slug and translations", async () => {
+test("a gesture that is there keeps what an admin did", async () => {
   const target = newDatabase();
   target.db.exec(`
-    INSERT INTO gesture VALUES ('old-id', 'chimp', 'aap', 'videos/sponsor.mp4', 1, 5);
-    INSERT INTO gesture VALUES ('other', 'brood', NULL, NULL, 0, 5);
+    INSERT INTO gesture VALUES ('old-id', 'chimp', 'aap', 'videos/sponsor.mp4', 0, 5),
+      ('own', 'zelf', 'aap2', 'videos/smog-1.mp4', 0, 5),
+      ('other', 'brood', NULL, NULL, 0, 5),
+      ('new-video', 'nieuw', 'leeg', 'videos/x.mp4', 1, 5),
+      ('bare', 'kaal', 'brood', NULL, 0, 5);
     INSERT INTO gesture_text (gesture_id, locale, name, sort_name)
       VALUES ('old-id', 'nl', 'Chimp', 'chimp'), ('old-id', 'en', 'Monkey', 'monkey');
     INSERT INTO category (id, slug, name_nl, name_en)
       VALUES ('old-food', 'eten-drinken', 'Eten', 'Food');`);
-  const { all } = await move(target);
+  const { all, plan } = await move(target);
   expect(
-    all("SELECT id, slug, video FROM gesture WHERE legacy_id = 'aap'"),
-  ).toEqual([
-    { id: "old-id", slug: "chimp", video: "videos/video0000aap.mp4" },
+    all("SELECT * FROM gesture WHERE id NOT LIKE '%-%-%' ORDER BY id"),
+  ).toMatchObject([
+    {
+      id: "bare",
+      slug: "kaal",
+      video: "videos/video0000brood.mp4",
+      published: 1,
+    },
+    { id: "new-video", video: "videos/x.mp4", published: 1, updated_at: 5 },
+    // The video of the sponsor goes, the choice to hide it stays.
+    {
+      id: "old-id",
+      slug: "chimp",
+      video: "videos/video0000aap.mp4",
+      published: 0,
+    },
+    { id: "other", legacy_id: null, video: null },
+    { id: "own", video: "videos/smog-1.mp4", published: 0, updated_at: 5 },
   ]);
+  expect(plan.playbackIds).not.toContain("video0000aap2");
   expect(
     all(
       "SELECT name FROM gesture_text WHERE gesture_id = 'old-id' ORDER BY locale",
     ),
-  ).toEqual([{ name: "Monkey" }, { name: "Áap" }]);
-  expect(all("SELECT slug FROM gesture WHERE legacy_id = 'brood'")).toEqual([
-    { slug: "brood-2" },
-  ]);
+  ).toEqual([{ name: "Monkey" }, { name: "Chimp" }]);
   expect(all("SELECT id, name_en FROM category")).toEqual([
     { id: "old-food", name_en: "Food" },
+  ]);
+});
+
+test("two categories with one slug are refused, on every run", async () => {
+  const twins = (tables: Record<string, Rows>) =>
+    tables.categories?.push(
+      { _id: "x", name: "eten en drinken", isActive: true },
+      { _id: "y", name: "Eten: en drinken", isActive: true },
+    );
+  const problem = "categories: two with the same slug";
+  expect(await problemsOf(twins)).toEqual([problem]);
+  const target = newDatabase();
+  target.db.exec(
+    "INSERT INTO category (id, slug, name_nl) VALUES ('c', 'eten-en-drinken', 'x')",
+  );
+  const tables = small();
+  twins(tables);
+  expect([...(await move(target, tables)).plan.problems.keys()]).toEqual([
+    problem,
   ]);
 });
 
@@ -316,12 +353,23 @@ test("a gesture that is there keeps its id, slug and translations", async () => 
 test("accounts move, guests and accounts without an email do not", async () => {
   const tables = small();
   tables.users?.push(account("carl"));
-  tables.gesture_lists?.push(list("carls", "carl"));
+  tables.gesture_lists?.push(
+    list("carls", "carl"),
+    list("carlopen", "carl", {
+      visibility: "shared",
+      viewShareToken: "carltoken",
+    }),
+    list("carlfav", "carl", {
+      isDefaultFavorites: true,
+      visibility: "shared",
+      viewShareToken: "carlfavtoken",
+    }),
+  );
   tables.user_favorites?.push(favorite("carl", "aap"));
   const { all, plan } = await move(undefined, tables);
   expect(
     all(
-      "SELECT email, name, role, locale, email_verified FROM user ORDER BY email",
+      "SELECT email, name, role, locale, email_verified FROM user WHERE email LIKE '%.test' ORDER BY email",
     ),
   ).toEqual([
     {
@@ -343,6 +391,14 @@ test("accounts move, guests and accounts without an email do not", async () => {
   expect(plan.notes.get("lists skipped, account not in the CSV")).toBe(1);
   expect(plan.notes.get("favorites skipped, account not in the CSV")).toBe(1);
   expect(plan.notes.get("favorites skipped, of nobody")).toBe(1);
+  // What they shared keeps working.
+  expect(
+    all(`SELECT share_token FROM list JOIN user ON user.id = owner_id
+      WHERE email = 'oude-gedeelde-lijsten@example.invalid' ORDER BY share_token`),
+  ).toEqual([{ share_token: "carlfavtoken" }, { share_token: "carltoken" }]);
+  expect(plan.notes.get("not in the CSV: shared lists, in the database")).toBe(
+    2,
+  );
 });
 
 test("an account that is there is found by email and keeps its role", async () => {
@@ -351,16 +407,21 @@ test("an account that is there is found by email and keeps its role", async () =
     INSERT INTO user (id, name, email, role, created_at, updated_at)
       VALUES ('mine', 'Me', 'bob@people.test', 'admin', 1, 1);
     INSERT INTO list (id, owner_id, name, is_favorites, updated_at)
-      VALUES ('myfav', 'mine', 'Favorites', 1, 1);`);
+      VALUES ('myfav', 'mine', 'Favorites', 1, 1);
+    INSERT INTO gesture (id, slug, legacy_id, updated_at)
+      VALUES ('a', 'a', 'aap', 1), ('b', 'b', 'brood', 1);
+    INSERT INTO list_item VALUES ('myfav', 'b', 1);`);
   const tables = small();
-  tables.user_favorites?.push(favorite("bob", "aap"));
+  tables.user_favorites?.push(favorite("bob", "aap"), favorite("bob", "brood"));
   const { all } = await move(target, tables);
   expect(
     all("SELECT id, name, role FROM user WHERE email = 'bob@people.test'"),
   ).toEqual([{ id: "mine", name: "Me", role: "admin" }]);
   expect(
-    all("SELECT count(*) AS n FROM list_item WHERE list_id = 'myfav'"),
-  ).toEqual([{ n: 1 }]);
+    all(
+      "SELECT gesture_id FROM list_item WHERE list_id = 'myfav' ORDER BY position",
+    ),
+  ).toEqual([{ gesture_id: "a" }, { gesture_id: "b" }]); // the old ones are older
 });
 
 const slugsIn = (which: string) =>
@@ -552,6 +613,26 @@ test("one payment for all gestures that were paid together", async () => {
   expect(plan.logos).toEqual(["aap\tBakkerij Brood", "brood\tBakkerij Brood"]);
 });
 
+test("an empty payment id is no payment", async () => {
+  const tables = small();
+  const none = { molliePaymentId: "" };
+  tables.sponsorships = [
+    sponsorship("a", "aap", none),
+    sponsorship("b", "brood", none),
+  ];
+  const { all, plan } = await move(undefined, tables);
+  expect(plan.problems.size).toBe(0);
+  expect(all("SELECT payment_id FROM sponsorship")).toEqual([
+    { payment_id: null },
+    { payment_id: null },
+  ]);
+  // Each one is looked at, not only the first.
+  Object.assign(tables.sponsorships[1] ?? {}, { status: "pending_payment" });
+  expect([...(await move(undefined, tables)).plan.problems.keys()]).toEqual([
+    "sponsorships: waits for money without a payment",
+  ]);
+});
+
 test("every old status gets its new one", async () => {
   const tables = small();
   const never = { startDate: 0 };
@@ -572,7 +653,8 @@ test("every old status gets its new one", async () => {
       createdAt: start + 7,
     },
   ];
-  const { all } = await move(undefined, tables);
+  const { all, plan } = await move(undefined, tables);
+  expect(otherFiles(plan)["check-payments.txt"]).toEqual(["tr_c"]);
   expect(
     all(`SELECT sponsorship.status || ' ' || coalesce(end_reason, '-') || ' '
       || coalesce(payment.status, 'none') || ' ' || (starts_at IS NOT NULL) AS state
@@ -636,30 +718,68 @@ test("a mask leaves nothing of a person", async () => {
   expect(readVatNumber(String(payment?.vat_number))).toBeDefined();
   const [user] = masked.all("SELECT id, email FROM user");
   expect(user?.email).toBe(`${user?.id}@example.invalid`);
+  const admins = "SELECT id FROM user WHERE role = 'admin'";
+  expect(open.all(admins)).toHaveLength(1);
+  expect(masked.all(admins)).toEqual([]); // so they get no emails
   expect(
     masked.all("SELECT share_token FROM list WHERE share_token IS NOT NULL"),
   ).toHaveLength(1);
 });
 
-test("--keep leaves one person real, also later on", async () => {
-  const target = newDatabase();
-  await move(target, small(), { keep: new Set() });
-  await move(target, small(), { keep: new Set(["anna@people.test"]) });
-  const emails = target.all(
-    "SELECT email FROM user WHERE email NOT LIKE '%.invalid'",
+test("a mask hides the name of a sponsor that nobody saw", async () => {
+  const tables = small();
+  const shown = [
+    sponsorship("a", "aap", { overlayText: "Shown 1", sponsorName: "Shown 1" }),
+    sponsorship("b", "aap2", { status: "expired", overlayText: "Shown 2" }),
+    sponsorship("c", "aap2", {
+      status: "expired",
+      updatedAt: start + year,
+      overlayText: "Shown 3",
+    }),
+  ];
+  const hidden = [
+    "pending_approval",
+    "pending_payment",
+    "rejected",
+    "cancelled",
+  ];
+  tables.sponsorships = [
+    ...shown,
+    ...hidden.map((status, index) =>
+      sponsorship(status, index ? "oud" : "brood", {
+        status,
+        startDate: 0,
+        overlayText: "Hidden",
+        hasLogo: true,
+        paymentAmount: 6000,
+      }),
+    ),
+  ];
+  const { all, plan } = await move(undefined, tables, { keep: new Set() });
+  const names = all("SELECT display_name FROM sponsorship ORDER BY rowid").map(
+    ({ display_name }) => display_name,
   );
-  expect(emails).toEqual([{ email: "anna@people.test" }]);
-  const { plan } = await move(target, small(), {
-    keep: new Set(["x@people.test"]),
-  });
-  expect(plan.problems.size).toBe(1);
+  expect(names.slice(0, 3)).toEqual(["Shown 1", "Shown 2", "Shown 3"]);
+  expect(names).toHaveLength(7);
+  expect(names).not.toContain("Hidden");
+  expect(plan.logos).toHaveLength(1);
+  expect(plan.logos[0]).not.toContain("Hidden");
+});
+
+test("our server takes a masked id of Mollie", async () => {
+  const masked = await move(undefined, small(), { keep: new Set() });
+  const [payment] = masked.all("SELECT mollie_id FROM payment");
+  expect(payment?.mollie_id).toMatch(/^tr_\w{1,64}$/); // MollieId in web/
 });
 
 test("staging is masked unless you say --real", () => {
   const files = { backup: "b", users: "u" };
   const maskOf = (typed: object) => {
-    const options = readOptions({ ...files, ...typed });
-    return typeof options === "string" ? "refused" : Boolean(options.mask);
+    try {
+      return Boolean(readOptions({ ...files, ...typed }).mask);
+    } catch {
+      return "refused";
+    }
   };
   expect(maskOf({ env: "staging" })).toBe(true);
   expect(maskOf({ env: "staging", real: true })).toBe(false);
@@ -667,30 +787,174 @@ test("staging is masked unless you say --real", () => {
   expect(maskOf({ local: true, mask: true })).toBe(true);
   expect(maskOf({ env: "staging", mask: true, real: true })).toBe("refused");
   expect(maskOf({ env: "production" })).toBe("refused");
+  expect(maskOf({ env: "production", again: true })).toBe("refused");
   expect(maskOf({})).toBe("refused");
 });
 
 // Safe
 
-test("a second run changes nothing", async () => {
-  for (const mask of [undefined, { keep: new Set<string>() }]) {
+const ranBefore =
+  "the import ran before: its people, lists or payments are there";
+const nobody: Mask = { keep: new Set() };
+
+test("it runs once, and a second time it writes nothing", async () => {
+  for (const mask of [undefined, nobody]) {
     const target = newDatabase();
-    const { plan } = await move(target, small(), mask);
+    await move(target, small(), mask);
     const before = dump(target);
-    const changes = "SELECT total_changes() AS n";
-    const [first] = target.all(changes);
-    const again = await move(target, small(), mask);
-    expect(target.all(changes)).toEqual([first]);
+    for (const next of [
+      mask,
+      undefined,
+      { keep: new Set(["anna@people.test"]) },
+    ]) {
+      const { plan } = await move(target, small(), next);
+      expect([...plan.problems.keys()]).toEqual([ranBefore]);
+    }
     expect(dump(target)).toBe(before);
-    const { counts, brokenLinks } = compare(target.query, again.plan.rows);
-    expect(counts.every(({ missing }) => !missing)).toBe(true);
-    expect(brokenLinks).toBe(0);
-    target.db.exec("DELETE FROM list_item");
-    const missing = compare(target.query, plan.rows).counts.map(
-      (row) => row.missing,
-    );
-    expect(missing).toEqual([0, 0, 0, 0, 0, 0, 5, 0, 0]);
   }
+  // One row is enough.
+  for (const table of ["list", "payment", "user"]) {
+    const target = newDatabase();
+    await move(target);
+    for (const other of ["sponsorship", "payment", "list", "user"]) {
+      if (other !== table && !(table === "list" && other === "user")) {
+        target.db.exec(`DELETE FROM ${other}`);
+      }
+    }
+    expect((await move(target)).plan.problems.has(ranBefore)).toBe(true);
+  }
+});
+
+test("--again takes the new facts, and makes masked people real", async () => {
+  const target = newDatabase();
+  const tables = small();
+  const open = sponsorship("s2", "aap", {
+    status: "pending_payment",
+    startDate: 0,
+  });
+  tables.sponsorships?.push(open);
+  await move(target, tables, nobody);
+
+  Object.assign(tables.gesture_lists?.[1] ?? {}, { visibility: "private" });
+  Object.assign(open, { status: "pending_approval" });
+  const mask = { keep: new Set(["anna@people.test"]) };
+  const { plan } = await move(target, tables, mask, true);
+  expect(plan.problems.size).toBe(0);
+  const { counts, brokenLinks } = compare(target.query, plan.rows);
+  expect(counts.filter((row) => row.wrong)).toEqual([]);
+  expect(brokenLinks).toBe(0);
+  expect(
+    target.all("SELECT email FROM user WHERE email NOT LIKE '%.invalid'"),
+  ).toEqual([{ email: "anna@people.test" }]);
+  expect(
+    target.all("SELECT id FROM list WHERE share_token IS NOT NULL"),
+  ).toEqual([]);
+  expect(target.all("SELECT id FROM payment WHERE status = 'open'")).toEqual(
+    [],
+  );
+
+  const again = await move(target, tables, undefined, true);
+  expect(again.plan.problems.size).toBe(0);
+  expect(
+    target.all("SELECT id FROM user WHERE email LIKE '%.invalid'"),
+  ).toEqual([]);
+  const fresh = await move(undefined, tables);
+  expect(dump(target)).toBe(dump(fresh));
+});
+
+test("--again leaves alone what people made in the new app", async () => {
+  const target = newDatabase();
+  target.db.exec(`
+    INSERT INTO user (id, name, email, role, created_at, updated_at)
+      VALUES ('mine', 'Me', 'anna@people.test', 'teacher', 1, 1);
+    INSERT INTO list (id, owner_id, name, is_favorites, updated_at)
+      VALUES ('mylist', 'mine', 'Mine', 0, 1);
+    INSERT INTO gesture (id, slug, updated_at) VALUES ('g', 'g', 1);
+    INSERT INTO list_item VALUES ('mylist', 'g', 1);
+    INSERT INTO payment (id, status, amount_cents, email, name, locale, created_at)
+      VALUES ('mypay', 'open', 5000, 'x@people.test', 'X', 'nl', 1);
+    INSERT INTO sponsorship (id, payment_id, gesture_id, display_name)
+      VALUES ('myspon', 'mypay', 'g', 'X');`);
+  const mine = () =>
+    ["user", "list", "payment", "sponsorship"].map((table) =>
+      target.all(`SELECT * FROM ${table} WHERE id LIKE 'my%' OR id = 'mine'`),
+    );
+  const before = mine();
+  // First masked, so her real account is not found. Then it is.
+  await move(target, small(), nobody);
+  const keep = { keep: new Set(["anna@people.test"]) };
+  const gestures = target.all("SELECT * FROM gesture");
+  for (let time = 0; time < 2; time++) {
+    const { plan } = await move(target, small(), keep, true);
+    expect(plan.problems.size).toBe(0);
+    expect(mine()).toEqual(before);
+    expect(target.all("SELECT * FROM gesture")).toEqual(gestures);
+    expect(
+      target.all("SELECT name FROM list WHERE owner_id = 'mine' ORDER BY name"),
+    ).toEqual([
+      { name: "Favorites" },
+      { name: "Mine" },
+      { name: "Secret les" },
+      { name: "Secret prive" },
+    ]);
+    expect(target.all("SELECT id FROM user")).toHaveLength(2);
+  }
+});
+
+test("the last check sees every column", async () => {
+  const target = newDatabase();
+  const { plan } = await move(target);
+  const wrong = () =>
+    compare(target.query, plan.rows).counts.flatMap((row) =>
+      row.wrong ? [row.table] : [],
+    );
+  expect(wrong()).toEqual([]);
+  for (const [table, change] of [
+    ["list", "UPDATE list SET share_token = 'x' WHERE share_token IS NOT NULL"],
+    ["payment", "UPDATE payment SET status = 'failed'"],
+    ["user", "UPDATE user SET role = 'teacher'"],
+  ] as const) {
+    target.db.exec(change);
+    expect(wrong()).toContain(table);
+  }
+});
+
+test("an error never shows a value", () => {
+  const folder = mkdtempSync(join(tmpdir(), "smog-move-"));
+  for (const [table, rows] of Object.entries(small())) {
+    mkdirSync(join(folder, table));
+    const lines = rows.map((row) =>
+      JSON.stringify({ _creationTime: 1, ...row }),
+    );
+    if (table === "users") lines.splice(1, 0, '{"email": SecretPerson');
+    writeFileSync(join(folder, table, "documents.jsonl"), lines.join("\n"));
+  }
+  const people = join(folder, "people.csv");
+  writeFileSync(people, csv);
+  const run = (...args: string[]) => {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        join(import.meta.dirname, "import.ts"),
+        "--local",
+        "--out",
+        folder,
+        ...args,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(status).toBe(1);
+    expect(stdout + stderr).not.toContain("SecretPerson");
+    return stdout + stderr;
+  };
+  expect(run("--backup", folder, "--users", people)).toContain(
+    "users: line 2 is not JSON",
+  );
+  writeFileSync(people, `${csv}"SecretPerson"x,\n`);
+  run("--backup", folder, "--users", people);
+  run("--backup", folder, "--users", people, "SecretPerson");
+  run("--backup", folder, "--users", people, "--SecretPerson");
+  run("--backup", folder, "--users", join(folder, "SecretPerson"));
 });
 
 test("it stops on what it does not expect", async () => {
@@ -762,7 +1026,7 @@ test("SQL is cut in statements that D1 takes, and keeps every text", () => {
     id,
     x: odd[id % odd.length] ?? "",
   }));
-  const sql = insert("t", rows, "(id) DO NOTHING");
+  const sql = insert("t", rows);
   const statements = sql.split(";").filter((one) => one.trim());
   expect(statements.length).toBeGreaterThan(1);
   for (const one of statements) {

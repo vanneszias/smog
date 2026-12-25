@@ -1,4 +1,5 @@
 import type { Mask } from "./mask";
+import { Stop } from "./read";
 
 type Typed = {
   backup?: string;
@@ -12,17 +13,24 @@ type Typed = {
 };
 type Options = { database: string; where: string[]; mask: Mask };
 
-/** Gives a text when something is wrong. Staging is masked, unless you say `--real`. */
-export function readOptions(typed: Typed): Options | string {
-  if (!typed.backup || !typed.users) return "Give --backup and --users.";
+/**
+ * Staging is masked, unless you say `--real`. Will production come here? Then refuse
+ * `--again` for it: that deletes people.
+ */
+export function readOptions(typed: Typed): Options {
+  if (!typed.backup || !typed.users)
+    throw new Stop("Give --backup and --users.");
   if (Boolean(typed.local) === Boolean(typed.env)) {
-    return "Give --local or --env staging.";
+    throw new Stop("Give --local or --env staging.");
   }
-  if (typed.env && typed.env !== "staging") return "The only --env is staging.";
-  if (typed.env && typed["persist-to"]) return "--persist-to is for --local.";
-  if (typed.mask && typed.real) return "Give --mask or --real, not both.";
+  if (typed.env && typed.env !== "staging")
+    throw new Stop("The only --env is staging.");
+  if (typed.env && typed["persist-to"])
+    throw new Stop("--persist-to is for --local.");
+  if (typed.mask && typed.real)
+    throw new Stop("Give --mask or --real, not both.");
   const isMasked = typed.mask || (Boolean(typed.env) && !typed.real);
-  if (typed.keep && !isMasked) return "--keep only works with a mask.";
+  if (typed.keep && !isMasked) throw new Stop("--keep only works with a mask.");
   const keep = typed.keep?.map((email) => email.trim().toLowerCase());
   return {
     ...(typed.env

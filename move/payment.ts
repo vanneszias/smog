@@ -28,7 +28,9 @@ export function stateOf(old: OldSponsorship) {
   }
 }
 
-const trimmed = (text: string | undefined) => text?.trim() || null;
+/** Empty is the same as none. */
+export const mollieIdOf = (row: OldSponsorship) =>
+  row.molliePaymentId?.trim() || undefined;
 
 /** One payment for all its sponsorships. Nothing when it never had one at Mollie. */
 export function paymentOf(
@@ -38,13 +40,16 @@ export function paymentOf(
   notes: Tally,
 ): Row | undefined {
   const [first] = group as [OldSponsorship];
-  const mollieId = trimmed(first.molliePaymentId);
+  const mollieId = mollieIdOf(first);
   if (!mollieId) {
     notes.add("sponsorships without a payment");
     if (first.status === "pending_payment") {
       problems.add("sponsorships: waits for money without a payment");
     }
     return;
+  }
+  if (!/^tr_\w{1,64}$/.test(mollieId)) {
+    problems.add("sponsorships: strange molliePaymentId");
   }
   const shared = [
     "sponsorEmail",
@@ -87,9 +92,6 @@ export function paymentOf(
     : [];
   const marked_paid_at = byHand.length ? Math.round(Math.min(...byHand)) : null;
   if (marked_paid_at) notes.add("payments: an admin marked it paid by hand");
-  if (isPaid && group.some((row) => row.status === "rejected")) {
-    notes.add("payments: rejected, look in Mollie if money must go back");
-  }
 
   const contact = SponsorInput.safeParse({
     gestures: ["-"],

@@ -17,22 +17,11 @@ export function literal(value: Value): string {
   return `CAST(x'${Buffer.from(value).toString("hex")}' AS TEXT)`;
 }
 
-/** As few statements as fit. `onConflict` says what to do with a row that is there. */
-export function insert(table: string, rows: Row[], onConflict: string) {
-  const [first] = rows;
-  if (!first) return "";
-  const columns = Object.keys(first);
-  const start = `INSERT INTO ${table} (${columns.join(", ")}) VALUES\n`;
-  const end = `\nON CONFLICT ${onConflict};\n`;
+/** As few statements as fit, each with `start` and `end` around its lines. */
+function fill(start: string, lines: string[], end: string) {
   const statements: string[][] = [];
   let size = Infinity;
-  for (const row of rows) {
-    const values = columns.map((column) => {
-      const value = row[column];
-      if (value === undefined) throw new Error(`${table} has no ${column}`);
-      return literal(value);
-    });
-    const line = `(${values.join(", ")})`;
+  for (const line of lines) {
     size += Buffer.byteLength(line) + 2;
     if (size > maxBytes) {
       statements.push([]);
@@ -40,5 +29,22 @@ export function insert(table: string, rows: Row[], onConflict: string) {
     }
     statements.at(-1)?.push(line);
   }
-  return statements.map((lines) => start + lines.join(",\n") + end).join("");
+  return statements.map((some) => start + some.join(",\n") + end).join("");
 }
+
+export function insert(table: string, rows: Row[], onConflict = "") {
+  const columns = Object.keys(rows[0] ?? {});
+  const lines = rows.map((row) => {
+    const values = columns.map((column) => {
+      const value = row[column];
+      if (value === undefined) throw new Error(`${table} has no ${column}`);
+      return literal(value);
+    });
+    return `(${values.join(", ")})`;
+  });
+  const start = `INSERT INTO ${table} (${columns.join(", ")}) VALUES\n`;
+  return fill(start, lines, `${onConflict && `\n${onConflict}`};\n`);
+}
+
+export const remove = (table: string, ids: string[]) =>
+  fill(`DELETE FROM ${table} WHERE id IN (\n`, ids.map(literal), "\n);\n");

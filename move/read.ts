@@ -3,6 +3,9 @@ import { join } from "node:path";
 
 // Reads the backup of the old database. A problem names a table and a field, never a value.
 
+/** An error that is safe to show. Every other one can hold personal data. */
+export class Stop extends Error {}
+
 /** What we did not expect, and how often. */
 export class Tally extends Map<string, number> {
   add(what: string, times = 1) {
@@ -127,11 +130,20 @@ const isType = {
     Array.isArray(value) && value.every(isType.text),
 };
 
-const readLines = (folder: string, table: string) =>
-  readFileSync(join(folder, table, "documents.jsonl"), "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as Record<string, unknown>);
+/** Without the text of a broken line: that can be anything. */
+function readLines(folder: string, table: string, problems: Tally) {
+  const lines = readFileSync(join(folder, table, "documents.jsonl"), "utf8");
+  return lines.split("\n").flatMap((line, index) => {
+    if (!line) return [];
+    try {
+      const row: unknown = JSON.parse(line);
+      if (row && typeof row === "object")
+        return [row as Record<string, unknown>];
+    } catch {}
+    problems.add(`${table}: line ${index + 1} is not JSON`);
+    return [];
+  });
+}
 
 function checkRow(
   table: string,
@@ -157,7 +169,7 @@ const byAge = (a: { _creationTime: number }, b: { _creationTime: number }) =>
 /** Every table, oldest row first. */
 export function readBackup(folder: string, problems: Tally): Backup {
   const tables = Object.entries(shapes).map(([table, shape]) => {
-    const rows = readLines(folder, table);
+    const rows = readLines(folder, table, problems);
     for (const row of rows) checkRow(table, shape, row, problems);
     problems.add(
       `${table}: double _id`,
@@ -165,7 +177,7 @@ export function readBackup(folder: string, problems: Tally): Backup {
     );
     return [table, (rows as { _creationTime: number }[]).sort(byAge)];
   });
-  const paidByHand = readLines(folder, "adminLogs")
+  const paidByHand = readLines(folder, "adminLogs", problems)
     .filter(({ action }) => action === "mark_paid_manually")
     .map(({ targetId, createdAt }) => [targetId, createdAt] as const);
   return { ...Object.fromEntries(tables), paidByHand: new Map(paidByHand) };
@@ -178,7 +190,7 @@ export function parseCsv(csv: string): Record<string, string>[] {
   const text = csv.replace(/^\uFEFF/, "").trimEnd();
   while (cell.lastIndex < text.length) {
     const found = cell.exec(text);
-    if (!found) throw new Error("The CSV file is broken");
+    if (!found) throw new Stop("The CSV file is broken.");
     const [, quoted, plain, end] = found;
     rows.at(-1)?.push(quoted?.replaceAll('""', '"') ?? plain ?? "");
     if (!end) break;
@@ -187,7 +199,7 @@ export function parseCsv(csv: string): Record<string, string>[] {
   }
   const [head = [], ...body] = rows;
   if (body.some((row) => row.length !== head.length)) {
-    throw new Error("The CSV file has a row that is too long or too short");
+    throw new Stop("The CSV file has a row that is too long or too short.");
   }
   return body.map((row) =>
     Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])),
