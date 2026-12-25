@@ -123,7 +123,7 @@ start it in `web/` with `bun run dev --host 127.0.0.1`, or the emulator cannot r
 ./gradlew installDebug -PsmogApi=http://10.0.2.2:5173
 ```
 
-Google and Apple open on the site, so add `-PsmogSite` with the same address to try those.
+Google and Apple need `https`, so try those with staging.
 
 Plain `http` only works in debug builds. To open a shared list:
 

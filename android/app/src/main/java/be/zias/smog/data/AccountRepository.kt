@@ -120,10 +120,8 @@ class AccountRepository(
     readDiskOnce() // The app can start with this.
     val verifier = onDisk { browser.verifier() }
     if (verifier == null || state.value.account != null) return false
-    if (code == null) {
-      onDisk { browser.clear() }
-      throw Refused(FAILED)
-    }
+    // This can be about an earlier try, so the newest one stays.
+    if (code == null) throw Refused(FAILED)
     // A code from an earlier try is refused. Then the newest one can still work.
     val signedIn = ask { api.signInFromBrowser(BrowserCode(code, verifier)) }
     if (onDisk { browser.verifier() } != verifier) return false

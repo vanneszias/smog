@@ -48,7 +48,8 @@ class BrowserSignIn(
   }
 
   private companion object {
-    val MAX_AGE = 15.minutes.inWholeMilliseconds
+    // The server waits 15 minutes. A bit longer here, so we can still say that it was too late.
+    val MAX_AGE = 20.minutes.inWholeMilliseconds
   }
 }
 

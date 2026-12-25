@@ -345,7 +345,7 @@ class AccountRepositoryTest {
     assertFalse(repository.finishSignIn("code"))
     assertFalse(repository.finishSignIn(null))
     repository.startSignIn(Provider.Apple, "nl")
-    now += 16 * 60 * 1000
+    now += 21 * 60 * 1000
     assertFalse(repository.finishSignIn("code"))
     assertFalse(folder.root.resolve("sign-in").exists())
     assertEquals(emptyList<String>(), api.calls)
@@ -356,8 +356,10 @@ class AccountRepositoryTest {
   fun failedInTheBrowser() = test {
     repository.startSignIn(Provider.Apple, "nl")
     assertEquals(FAILED, refused { repository.finishSignIn(null) })
-    assertNull(verifier)
     assertEquals(emptyList<String>(), api.calls)
+    // It could be about an older try, so the newest one still works.
+    api.onAccount = online
+    assertTrue(repository.finishSignIn("code"))
   }
 
   @Test
