@@ -50,6 +50,7 @@ function SignIn() {
       <h1>{t.signIn}</h1>
       {isSent ? (
         <form
+          key="code" // else React keeps the email address in the field
           method="post"
           onSubmit={(event) => {
             event.preventDefault();
@@ -84,6 +85,7 @@ function SignIn() {
         </form>
       ) : (
         <form
+          key="email"
           method="post"
           onSubmit={(event) => {
             event.preventDefault();
