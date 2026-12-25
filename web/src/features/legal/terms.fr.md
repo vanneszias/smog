@@ -27,7 +27,7 @@ Vous avez moins de 13 ans ? Demandez alors à votre parent ou tuteur de créer l
 
 Vous pouvez toujours supprimer votre compte, dans [votre compte](/account) ou dans l'application. Ce que nous faisons avec vos données se trouve dans notre [texte sur la vie privée](/privacy).
 
-## Utilisez SMOG honnêtement
+## Utilisez SMOG correctement
 
 Vous ne pouvez pas :
 
@@ -67,7 +67,7 @@ Vous êtes remboursé si :
 
 - nous refusons votre nom ou votre logo
 - un geste n'est plus libre au moment où vous payez
-- vous avez payé trop ou deux fois
+- vous avez trop payé, ou payé deux fois
 - vous avez payé une prolongation, mais nous arrêtons votre parrainage avant qu'elle commence
 - vous changez d'avis comme consommateur dans les 14 jours
 
@@ -77,9 +77,9 @@ Vous voulez arrêter plus tôt après ces 14 jours ? Nous ne remboursons alors p
 
 Ceci vaut si vous parrainez comme consommateur, donc pas pour votre travail ou votre entreprise. Cela vaut aussi quand vous prolongez.
 
-Vous pouvez changer d'avis jusqu'à 14 jours après le jour de votre paiement. Vous ne devez pas dire pourquoi. Envoyez-nous un message clair avant la fin de ce délai, par exemple un e-mail à [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
+Vous pouvez changer d'avis jusqu'à 14 jours après le jour de votre paiement. Vous n'avez pas à dire pourquoi. Envoyez-nous un message clair avant la fin de ce délai, par exemple un e-mail à [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
 
-Vous êtes remboursé de tout, même si votre nom est déjà en ligne. Nous le faisons dans les 14 jours après votre message, de la même façon que vous avez payé. Cela ne vous coûte rien.
+Nous vous remboursons tout, même si votre nom est déjà en ligne. Nous le faisons dans les 14 jours après votre message, de la même façon que vous avez payé. Cela ne vous coûte rien.
 
 ## Exemple d'un tel message
 
@@ -96,7 +96,7 @@ Vous pouvez copier ceci, mais ce n'est pas obligatoire.
 
 Nous faisons de notre mieux pour que tout soit correct et en ligne. Nous ne pouvons pas promettre qu'il n'y aura jamais d'erreur ou de panne. Les gestes peuvent aussi varier selon la région et la personne.
 
-Nous sommes responsables si nous causons un dommage exprès ou par une faute grave, et si nous n'exécutons pas un parrainage payé comme promis. Nous ne sommes pas responsables d'autres dommages, sauf si la loi dit que nous le sommes. Vos droits de consommateur restent toujours valables.
+Nous sommes responsables si nous causons un dommage volontairement ou par une faute grave, et si nous n'exécutons pas un parrainage payé comme promis. Nous ne sommes pas responsables d'autres dommages, sauf si la loi dit que nous le sommes. Vos droits de consommateur restent toujours valables.
 
 ## Si quelque chose change
 
