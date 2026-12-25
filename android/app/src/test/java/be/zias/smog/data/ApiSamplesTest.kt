@@ -75,6 +75,15 @@ class ApiSamplesTest {
   }
 
   @Test
+  fun guest() {
+    val old = sample<OldFavorites>("guest")
+    assertEquals(listOf("eten", "slapen", "aap"), old.favorites)
+    val list = SharedList("Aan tafel", "Voor thuis", listOf("eten", "aap", "mama"))
+    assertEquals(list, old.lists.first())
+    assertEquals("", old.lists.last().notes)
+  }
+
+  @Test
   fun lessons() {
     val (first, last) = sample<Lessons>("lessons").lessons
     assertEquals("Les 1", first.name)

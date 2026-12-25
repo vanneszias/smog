@@ -15,6 +15,7 @@ android {
     targetSdk = 37
     versionCode = 100
     versionName = "4.0.0"
+    testInstrumentationRunner = "android.test.InstrumentationTestRunner"
 
     val api = providers.gradleProperty("smogApi").get().trimEnd('/')
     buildConfigField("String", "API_URL", "\"$api/\"")
@@ -26,6 +27,10 @@ android {
     buildConfig = true
     compose = true
   }
+
+  // Part of Android itself. Enough for the few tests that need a real phone.
+  useLibrary("android.test.runner")
+  useLibrary("android.test.base")
 
   // Unit tests run without Android. This makes Log do nothing there.
   testOptions.unitTests.isReturnDefaultValues = true

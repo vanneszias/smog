@@ -193,5 +193,5 @@ private fun ListHeader(list: MyList, account: AccountViewModel, onBack: () -> Un
 @Composable
 fun ListTitle(name: String, notes: String?) {
   Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-  if (notes != null) Text(notes)
+  if (!notes.isNullOrEmpty()) Text(notes)
 }

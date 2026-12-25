@@ -55,6 +55,8 @@
   <string name="remove_favorite">Verwijder uit favorieten</string>
   <string name="my_lists">Mijn lijsten</string>
   <string name="lists_need_account">Met een account maak je lijsten van gebaren. Je vindt ze terug op al je toestellen.</string>
+  <string name="old_lists">Deze lijsten komen uit de vorige app. Log in, dan komen ze in je account.</string>
+  <string name="old_lists_wait">Deze lijsten komen uit de vorige app. Ze staan nog niet in je account.</string>
   <string name="lists_error">Je lijsten konden niet laden. Kijk of je internet hebt.</string>
   <string name="no_lists">Je hebt nog geen lijsten.</string>
   <string name="lessons">Lessen</string>

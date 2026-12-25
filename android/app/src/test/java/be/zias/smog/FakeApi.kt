@@ -10,6 +10,8 @@ import be.zias.smog.data.ListChanges
 import be.zias.smog.data.Lists
 import be.zias.smog.data.MyList
 import be.zias.smog.data.NewFavorites
+import be.zias.smog.data.OldFavorites
+import be.zias.smog.data.OldGuest
 import be.zias.smog.data.SearchResults
 import be.zias.smog.data.SharedList
 import be.zias.smog.data.SignInRequest
@@ -35,6 +37,7 @@ class FakeApi : SmogApi {
   /** Runs before each call about an account. */
   var onAccount: suspend (call: String) -> Unit = { throw IOException("offline") }
   var onLogo: () -> ResponseBody = { throw IOException("offline") }
+  var onOldGuest: suspend (id: String) -> OldFavorites = { throw IOException("offline") }
   var user = User("someone@example.com", locale = "nl")
   var lists = Lists(emptyList(), emptyList())
   var lessons = Lessons(emptyList())
@@ -106,6 +109,21 @@ class FakeApi : SmogApi {
     val answer = lists // as it was when the call came in
     account("lists")
     return answer
+  }
+
+  override suspend fun oldGuest(guest: OldGuest): OldFavorites {
+    calls += "oldGuest"
+    return onOldGuest(guest.guestId)
+  }
+
+  /** Doing it twice makes no doubles. */
+  override suspend fun joinOldLists(bearer: String, guest: OldGuest) {
+    account("joinOldLists ${guest.guestId}")
+    val old =
+      onOldGuest(guest.guestId).lists.map {
+        MyList(it.name, it.name, it.notes, it.gestures, updatedAt = "2026")
+      }
+    lists = lists.copy(lists = (old + lists.lists).distinctBy { it.id })
   }
 
   override suspend fun createList(bearer: String, list: ListChanges): MyList {
