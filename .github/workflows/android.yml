@@ -2,6 +2,7 @@ name: Android
 
 on:
   push:
+    branches: [rewrite]
     paths: ["android/**", "api/**", ".github/workflows/android.yml"]
   pull_request:
     paths: ["android/**", "api/**", ".github/workflows/android.yml"]
