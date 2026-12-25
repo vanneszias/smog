@@ -51,6 +51,12 @@ struct SampleTests {
     #expect(try sample("shared-list", as: SharedList.self).gestures == ["eten", "drinken"])
   }
 
+  @Test func oldGuest() throws {
+    let answer = try sample("guest", as: OldGuestAnswer.self)
+    #expect(!answer.favorites.isEmpty)
+    #expect(!answer.lists.isEmpty)
+  }
+
   @Test func lessons() throws {
     let lessons = try sample("lessons", as: Lessons.self).lessons
     #expect(lessons.map(\.gestures.count) == [2, 0])

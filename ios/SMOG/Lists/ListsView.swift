@@ -10,11 +10,20 @@ struct ListsView: View {
   var body: some View {
     NavigationStack(path: $path) {
       Group {
-        if account.isSignedIn { WithAccount { lists } } else { signedOut }
+        if account.isSignedIn {
+          WithAccount { lists }
+        } else if !account.oldLists.isEmpty {
+          List { oldLists }
+        } else {
+          signedOut
+        }
       }
       .navigationTitle("Mijn lijsten")
       .navigationDestination(for: MyList.ID.self) { ListView(id: $0) }
       .navigationDestination(for: Lesson.self) { LessonView(id: $0.id) }
+      .navigationDestination(for: OldList.self) {
+        ReadOnlyList(notes: $0.notes, slugs: $0.gestures).navigationTitle($0.name)
+      }
       .navigationDestination(for: SharedLink.self) { SharedListView(link: $0).id($0) }
       .navigationDestination(for: Gesture.self) { GestureView(gesture: $0) }
     }
@@ -36,11 +45,26 @@ struct ListsView: View {
     }
   }
 
+  /// Signed in you only see them when the server did not take them yet.
+  private var oldLists: some View {
+    Section("Uit de vorige app") {
+      // Two lists can be the same, so the place is the id.
+      ForEach(Array(account.oldLists.enumerated()), id: \.offset) { _, list in
+        NavigationLink(value: list) { row(list.name, list.gestures.count) }
+      }
+      if !account.isSignedIn {
+        Text("Log in, dan komen deze lijsten in je account.")
+        SignInButton()
+      }
+    }
+  }
+
   private var lists: some View {
     List {
       ForEach(account.lists) { list in
         NavigationLink(value: list.id) { row(list.name, list.gestures.count) }
       }
+      if !account.oldLists.isEmpty { oldLists }
       if let lessons = account.lessons {
         if account.lists.isEmpty { Text("Je hebt nog geen lijsten.") }
         Section("Lessen") {
@@ -53,7 +77,7 @@ struct ListsView: View {
     }
     .refreshable { await account.refresh() }
     .overlay {
-      if account.lists.isEmpty && account.lessons == nil {
+      if account.lists.isEmpty && account.oldLists.isEmpty && account.lessons == nil {
         ContentUnavailableView("Je hebt nog geen lijsten.", systemImage: "list.bullet")
       }
     }

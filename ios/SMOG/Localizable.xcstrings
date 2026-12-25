@@ -1093,6 +1093,28 @@
         }
       }
     },
+    "Log in, dan komen deze lijsten in je account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in and these lists join your account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous et ces listes rejoignent votre compte."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in, dan komen deze lijsten in je account."
+          }
+        }
+      }
+    },
     "Maak een link" : {
       "localizations" : {
         "en" : {
@@ -1463,6 +1485,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trefwoorden"
+          }
+        }
+      }
+    },
+    "Uit de vorige app" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the previous app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De l'ancienne application"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de vorige app"
           }
         }
       }

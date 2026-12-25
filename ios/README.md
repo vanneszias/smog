@@ -38,7 +38,7 @@ ios/
     SMOGApp.swift   RootView.swift   Disk.swift
     API/            addresses, calls, models, error texts
     Gestures/       catalogue, browse, search, detail, player
-    Account/        the account store, sign in, the account tab
+    Account/        the account store, sign in, the account tab, what the old app left
     Lists/          favorites, lists, a shared list, a lesson
     Localizable.xcstrings
   SMOGTests/        decodes ../api/samples/*.json, tests the copies on disk and the account
@@ -75,6 +75,19 @@ Is there no sponsor? Then a link opens the site. Nobody pays inside the app.
 - A gesture we do not know is skipped. When you reorder a list it keeps its place.
 
 `smog://lists/<token>` opens a shared list. Links with `https` work when the domain is set up, in step 6.
+
+## From the old app
+
+Someone without an account in 2.1.0 has a guest id on the phone, and favorites and lists on the server.
+`OldApp` finds the id, `Account.bringOver()` does the rest. It runs at launch and when the app comes back.
+
+- The id is in `Application Support/be.zias.smog/RCTAsyncLocalStorage_V1/manifest.json`, under `@smog_guest_id`.
+- The favorites go behind the ones on the phone. The lists you can only read, until you sign in.
+- Then `old-guest.json` says it is done, and the old id goes away. Nothing else in that folder changes.
+- Did the server know nothing? Then we do not ask again, but the old id stays.
+- After signing in the lists go to the account. The app only forgets them when the server said yes.
+- Does the server no longer know the guest then? The lists stay on the phone, and we ask once per start.
+- Did something fail? Then it stays as it was, without a message, and we try again the next time.
 
 ## Screens
 

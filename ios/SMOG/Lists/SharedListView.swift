@@ -65,7 +65,7 @@ struct ReadOnlyList: View {
     WithCatalogue { _ in
       List {
         let gestures = catalogue.find(slugs)
-        if let notes {
+        if let notes, !notes.isEmpty {
           Section("Notities") { Text(notes) }
         }
         Section("Gebaren") {
