@@ -29,3 +29,16 @@ export async function requireUser(): Promise<User> {
   if (!user) throw new Refused("signed_out");
   return user;
 }
+
+/** An admin can do everything a teacher can. */
+export async function requireTeacher(): Promise<User> {
+  const user = await requireUser();
+  if (user.role === "user") throw new Refused("not_allowed");
+  return user;
+}
+
+export async function requireAdmin(): Promise<User> {
+  const user = await requireUser();
+  if (user.role !== "admin") throw new Refused("not_allowed");
+  return user;
+}

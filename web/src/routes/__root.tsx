@@ -14,7 +14,7 @@ import { texts, useTexts } from "../texts";
 
 const loadVisitor = createServerFn().handler(async () => {
   const [locale, user] = await Promise.all([getLocale(), getUser()]);
-  return { locale, isSignedIn: Boolean(user) };
+  return { locale, role: user?.role };
 });
 
 export const Route = createRootRoute({
@@ -48,7 +48,8 @@ function Document({ children }: { children: ReactNode }) {
 }
 
 function Header() {
-  const { isSignedIn } = Route.useLoaderData();
+  const { role } = Route.useLoaderData();
+  const isSignedIn = Boolean(role);
   const t = useTexts();
   useJoinGuestFavorites(isSignedIn);
   return (

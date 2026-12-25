@@ -4,11 +4,11 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { bearer, emailOTP } from "better-auth/plugins";
-import { and, eq, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, exists, ne, notExists, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { z } from "zod";
 import * as schema from "../../db/schema";
-import { roles, user, verification } from "../../db/schema";
+import { list, roles, user, verification } from "../../db/schema";
 import { sendEmail } from "../../email";
 import { type Locale, locales } from "../../locales";
 import { logError } from "../../log";
@@ -179,11 +179,26 @@ export async function updateUser(
   return updated;
 }
 
-/** Favorites, lists, sessions and codes go too. The last admin stays. */
+/**
+ * Favorites, lists, sessions and codes go too. Lessons go to the first other admin.
+ * The last admin stays.
+ */
 export async function deleteAccount({ id, email, role }: User) {
   const db = drizzle(env.DB);
+  const otherAdmin = db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.role, "admin"), ne(user.id, id)))
+    .orderBy(asc(user.createdAt))
+    .limit(1);
   // One statement checks and deletes, so two admins cannot both leave.
-  const [deleted] = await db.batch([
+  const [, deleted] = await db.batch([
+    db
+      .update(list)
+      .set({ ownerId: sql`(${otherAdmin})` })
+      .where(
+        and(eq(list.ownerId, id), eq(list.forTeachers, 1), exists(otherAdmin)),
+      ),
     db
       .delete(user)
       .where(
