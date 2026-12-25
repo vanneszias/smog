@@ -1,5 +1,6 @@
 package be.zias.smog.gestures
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -48,6 +49,8 @@ class CatalogueViewModel(
     _state.update { it.copy(failed = false, refreshing = true) }
     locale?.let(::load)
   }
+
+  suspend fun logo(url: String): Bitmap? = repository.logo(url)
 
   private fun load(locale: String) {
     job?.cancel()

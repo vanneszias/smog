@@ -55,6 +55,7 @@ Resizing must not lose your place or restart the video.
 The app keeps one file per language with all gestures. It shows that file first, then asks the server for a new one.
 It asks again when you pull down, and when you come back after an hour. A broken or old file is ignored.
 Search and videos need internet. So does a list that someone shared with you.
+A sponsor is part of the saved gestures, so one that ended stays until the next new copy. The logo needs internet. Without it you see the name.
 
 ## Account
 
@@ -88,7 +89,7 @@ Run these in `android/`.
 ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug   # what CI runs
 ```
 
-The server address is `smogApi` in `gradle.properties`. `smogSite` is the site, for links that people share.
+The server address is `smogApi` in `gradle.properties`. `smogSite` is the site, for links that people share or that open in the browser.
 A release uses `-PsmogSite=https://app.smog.vlaanderen`. To use a server on this Mac from an emulator,
 start it in `web/` with `bun run dev --host 127.0.0.1`, or the emulator cannot reach it. Then:
 

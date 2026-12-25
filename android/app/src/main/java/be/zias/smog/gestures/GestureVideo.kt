@@ -1,9 +1,14 @@
 package be.zias.smog.gestures
 
 import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,17 +32,24 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.ContentFrame
 import be.zias.smog.R
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
-/** Loops without sound. The player only lives while the app is visible. */
+/**
+ * Loops without sound. The player only lives while the app is visible. [atEnd] lies over the end of
+ * each loop.
+ */
 @OptIn(UnstableApi::class)
 @Composable
-fun GestureVideo(playbackId: String, gestureName: String) {
+fun GestureVideo(playbackId: String, gestureName: String, atEnd: (@Composable () -> Unit)?) {
   val context = LocalContext.current
   val description = stringResource(R.string.video_description, gestureName)
   // Resizing keeps the player. This brings the position back when Android rebuilds the screen.
   var position by rememberSaveable(playbackId) { mutableLongStateOf(0L) }
   var player by remember { mutableStateOf<Player?>(null) }
   var failed by remember(playbackId) { mutableStateOf(false) }
+  var playing by remember { mutableStateOf(false) }
+  var showsEnd by remember(playbackId) { mutableStateOf(false) }
 
   LifecycleStartEffect(playbackId) {
     val exoPlayer =
@@ -45,6 +58,10 @@ fun GestureVideo(playbackId: String, gestureName: String) {
           object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
               failed = true
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+              playing = isPlaying
             }
           }
         )
@@ -59,7 +76,17 @@ fun GestureVideo(playbackId: String, gestureName: String) {
     onStopOrDispose {
       position = exoPlayer.currentPosition
       player = null
+      playing = false
       exoPlayer.release()
+    }
+  }
+
+  // The player does not tell where it is, so we look. Only while it plays.
+  val watched = player.takeIf { playing && atEnd != null }
+  LaunchedEffect(watched) {
+    while (watched != null) {
+      showsEnd = isAtEnd(watched.currentPosition, watched.duration)
+      delay(250.milliseconds)
     }
   }
 
@@ -71,11 +98,12 @@ fun GestureVideo(playbackId: String, gestureName: String) {
   } else {
     // The videos are portrait. All of it fits on the screen, also in landscape.
     val maxHeight = min(LocalWindowInfo.current.containerDpSize.height * 0.7f, 560.dp)
-    ContentFrame(
-      player,
-      Modifier.heightIn(max = maxHeight).aspectRatio(3f / 4f).semantics {
-        contentDescription = description
-      },
-    )
+    Box(Modifier.heightIn(max = maxHeight).aspectRatio(3f / 4f)) {
+      ContentFrame(player, Modifier.fillMaxSize().semantics { contentDescription = description })
+      if (atEnd != null && showsEnd) {
+        // Only to look at. TalkBack would find it again every loop, and the screen has it as text.
+        Surface(Modifier.fillMaxWidth().clearAndSetSemantics {}) { atEnd() }
+      }
+    }
   }
 }

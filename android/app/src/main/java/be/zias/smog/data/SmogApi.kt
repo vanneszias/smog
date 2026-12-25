@@ -5,6 +5,7 @@ import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import okhttp3.ResponseBody
 import retrofit2.HttpException
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -15,6 +16,8 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
+import retrofit2.http.Url
 
 interface SmogApi {
   @GET("api/gestures") suspend fun gestures(@Query("locale") locale: String): Catalogue
@@ -23,6 +26,9 @@ interface SmogApi {
   suspend fun search(@Query("q") words: String, @Query("locale") locale: String): SearchResults
 
   @GET("api/shared-lists/{token}") suspend fun sharedList(@Path("token") token: String): SharedList
+
+  /** The image itself, from the address in [Sponsor]. */
+  @Streaming @GET suspend fun logo(@Url url: String): ResponseBody
 
   @POST("api/sign-in/code") suspend fun sendCode(@Body request: CodeRequest)
 
@@ -113,7 +119,10 @@ data class Gesture(
   /** Slugs. The names are in the catalogue. */
   val categories: List<String> = emptyList(),
   val playbackId: String,
+  val sponsor: Sponsor? = null,
 )
+
+@Serializable data class Sponsor(val name: String, val logoUrl: String? = null)
 
 @Serializable data class Health(val ok: Boolean)
 
