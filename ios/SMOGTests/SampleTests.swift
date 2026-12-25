@@ -47,6 +47,12 @@ struct SampleTests {
     #expect(try sample("shared-list", as: SharedList.self).gestures == ["eten", "drinken"])
   }
 
+  @Test func lessons() throws {
+    let lessons = try sample("lessons", as: Lessons.self).lessons
+    #expect(lessons.map(\.gestures.count) == [2, 0])
+    #expect(lessons.map(\.notes) == ["Eten en drinken", nil])
+  }
+
   @Test func emptyFieldsAreLeftOutAndNewFieldsAreIgnored() throws {
     let json = """
       {"slug":"aap","name":"Aap","keywords":[],"categories":[],"playbackId":"a","new":1}

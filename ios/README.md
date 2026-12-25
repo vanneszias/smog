@@ -1,6 +1,6 @@
 # iOS
 
-One SwiftUI app for iPhone, iPad and Mac. For now it shows, searches and plays the gestures, and keeps favorites and lists. This file also says how we build the rest.
+One SwiftUI app for iPhone, iPad and Mac. For now it shows, searches and plays the gestures, keeps favorites and lists, and shows lessons to teachers. This file also says how we build the rest.
 
 It looks plain on purpose: system components, default look. The rebrand comes last.
 The app holds no business rules. It asks the server, shows the answer and keeps a copy.
@@ -39,7 +39,7 @@ ios/
     API/            addresses, calls, models, error texts
     Gestures/       catalogue, browse, search, detail, player
     Account/        the account store, sign in, the account tab
-    Lists/          favorites, lists, a shared list
+    Lists/          favorites, lists, a shared list, a lesson
     Localizable.xcstrings
   SMOGTests/        decodes ../api/samples/*.json, tests the copies on disk and the account
 ```
@@ -53,7 +53,7 @@ A broken or old file is ignored. Search and videos need internet.
 
 ## Account, favorites and lists
 
-`Account` holds the person, the favorites and the lists. The token is in the Keychain, on this device only.
+`Account` holds the person, the favorites, the lists and, for teachers, the lessons. The token is in the Keychain, on this device only.
 
 - It shows its copy on disk at once, and asks the server again at launch and when the app comes back.
 - Without an account, favorites are in `favorites.json`. After signing in they go to the server.
@@ -62,6 +62,7 @@ A broken or old file is ignored. Search and videos need internet.
 - Calls go one by one, so an old answer never hides a newer change.
 - Does the server no longer know the token? Then the app signs out and deletes the personal copy.
 - The Keychain outlives the app. No copy on disk means a new install, so the app drops an old token.
+- Only teachers and admins ask for lessons. Is the role gone? Then the app deletes them.
 - A gesture we do not know is skipped. When you reorder a list it keeps its place.
 
 `smog://lists/<token>` opens a shared list. Links with `https` work when the domain is set up, in step 6.

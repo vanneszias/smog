@@ -7,6 +7,8 @@ import Testing
 private final class FakeServer {
   var isDown = false
   var isSignedOut = false
+  var role = "user"
+  var lessonsError: (any Error)?
   var calls: [String] = []
 
   func answer(_ call: Call, _ token: String?) throws -> Data {
@@ -15,11 +17,23 @@ private final class FakeServer {
     if isSignedOut { throw APIError(code: "signed_out", message: "") }
     return switch call.path {
     case "sign-in": try sampleData("signed-in")
-    case "me": try sampleData("me")
+    case "me": try me()
+    case "lessons": try lessons()
     case "lists": try sampleData("lists")
     case "lists/list-1": try sampleData("list")
     default: Data()
     }
+  }
+
+  private func me() throws -> Data {
+    let user = try sample("me", as: User.self)
+    return try JSONEncoder().encode(
+      User(email: user.email, name: user.name, locale: user.locale, role: role))
+  }
+
+  private func lessons() throws -> Data {
+    if let lessonsError { throw lessonsError }
+    return try sampleData("lessons")
   }
 }
 
@@ -113,6 +127,84 @@ struct AccountTests {
     #expect(account.favorites == ["eten", "aap"])
     #expect(account.lists[0].gestures == ["eten", "drinken"])
     #expect(account.message != nil)
+  }
+
+  /// Signs in and loads everything.
+  private func openAsTeacher() async throws -> Account {
+    server.role = "teacher"
+    let account = open()
+    try await account.signIn(email: "a@example.com", code: "123456")
+    await account.refresh()
+    #expect(account.lessons?.map(\.name) == ["Les 1", "Les 2"])
+    return account
+  }
+
+  @Test func aTeacherReadsLessonsOffline() async throws {
+    _ = try await openAsTeacher()
+    #expect(open().lessons?.count == 2)
+  }
+
+  @Test(arguments: ["user", "new-role"])
+  func othersNeverAskForLessons(role: String) async throws {
+    server.role = role
+    let account = open()
+    try await account.signIn(email: "a@example.com", code: "123456")
+    await account.refresh()
+    #expect(account.user?.role == role)
+    #expect(account.lists.count == 2)
+    #expect(account.lessons == nil)
+    #expect(!server.calls.contains("GET lessons"))
+  }
+
+  @Test func aNewRoleRemovesLessons() async throws {
+    let account = try await openAsTeacher()
+    server.role = "user"
+    await account.refresh()
+    #expect(account.lessons == nil)
+    #expect(open().lessons == nil)
+  }
+
+  @Test func notAllowedRemovesLessons() async throws {
+    let account = try await openAsTeacher()
+    server.lessonsError = APIError(code: "not_allowed", message: "")
+    await account.refresh()
+    #expect(account.lessons == nil)
+    #expect(open().lessons == nil)
+    #expect(account.lists.count == 2)
+  }
+
+  @Test func failingLessonsKeepTheRest() async throws {
+    let account = try await openAsTeacher()
+    server.lessonsError = URLError(.badServerResponse)
+    await account.refresh()
+    #expect(!account.failed)
+    #expect(account.favorites == ["eten", "aap"])
+    #expect(account.lists.count == 2)
+    #expect(account.lessons?.count == 2)
+  }
+
+  @Test func signingOutRemovesLessons() async throws {
+    let account = try await openAsTeacher()
+    await account.signOut()
+    #expect(account.lessons == nil)
+    #expect(!copyExists)
+  }
+
+  @Test func opensACopyFromBeforeLessons() throws {
+    let json = """
+      {"user":{"email":"a@example.com","name":"Alex","locale":"nl","role":"teacher"},
+      "mine":{"favorites":["aap"],"lists":[]}}
+      """
+    let file = folder.appending(path: "account/copy.json")
+    try FileManager.default.createDirectory(
+      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(json.utf8).write(to: file)
+    tokens.write("token")
+
+    let account = open()
+    #expect(account.user?.name == "Alex")
+    #expect(account.favorites == ["aap"])
+    #expect(account.lessons == nil)
   }
 
   @Test func anUnknownGestureKeepsItsPlace() {

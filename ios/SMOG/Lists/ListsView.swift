@@ -14,6 +14,7 @@ struct ListsView: View {
       }
       .navigationTitle("Mijn lijsten")
       .navigationDestination(for: MyList.ID.self) { ListView(id: $0) }
+      .navigationDestination(for: Lesson.self) { LessonView(id: $0.id) }
       .navigationDestination(for: SharedLink.self) { SharedListView(link: $0).id($0) }
       .navigationDestination(for: Gesture.self) { GestureView(gesture: $0) }
     }
@@ -36,17 +37,23 @@ struct ListsView: View {
   }
 
   private var lists: some View {
-    List(account.lists) { list in
-      NavigationLink(value: list.id) {
-        VStack(alignment: .leading) {
-          Text(list.name)
-          Text("\(list.gestures.count) gebaren").foregroundStyle(.secondary)
+    List {
+      ForEach(account.lists) { list in
+        NavigationLink(value: list.id) { row(list.name, list.gestures.count) }
+      }
+      if let lessons = account.lessons {
+        if account.lists.isEmpty { Text("Je hebt nog geen lijsten.") }
+        Section("Lessen") {
+          if lessons.isEmpty { Text("Er zijn nog geen lessen.") }
+          ForEach(lessons) { lesson in
+            NavigationLink(value: lesson) { row(lesson.name, lesson.gestures.count) }
+          }
         }
       }
     }
     .refreshable { await account.refresh() }
     .overlay {
-      if account.lists.isEmpty {
+      if account.lists.isEmpty && account.lessons == nil {
         ContentUnavailableView("Je hebt nog geen lijsten.", systemImage: "list.bullet")
       }
     }
@@ -54,6 +61,13 @@ struct ListsView: View {
       Button("Nieuwe lijst", systemImage: "plus") { makesList = true }
     }
     .sheet(isPresented: $makesList) { ListForm() }
+  }
+
+  private func row(_ name: String, _ count: Int) -> some View {
+    VStack(alignment: .leading) {
+      Text(name)
+      Text("\(count) gebaren").foregroundStyle(.secondary)
+    }
   }
 }
 

@@ -17,7 +17,6 @@ struct SharedLink: Hashable {
 struct SharedListView: View {
   let link: SharedLink
 
-  @Environment(Catalogue.self) private var catalogue
   @State private var list: SharedList?
   @State private var failure: (any Error)?
   @State private var attempt = 0
@@ -31,18 +30,7 @@ struct SharedListView: View {
 
   @ViewBuilder private var content: some View {
     if let list {
-      WithCatalogue { _ in
-        List {
-          let gestures = catalogue.find(list.gestures)
-          if let notes = list.notes {
-            Section("Notities") { Text(notes) }
-          }
-          Section("Gebaren") {
-            if gestures.isEmpty { Text("Deze lijst is nog leeg.") }
-            ForEach(gestures) { NavigationLink($0.name, value: $0) }
-          }
-        }
-      }
+      ReadOnlyList(notes: list.notes, slugs: list.gestures)
     } else if (failure as? APIError)?.code == "not_found" {
       ContentUnavailableView("Dit bestaat niet meer.", systemImage: "list.bullet")
     } else if failure != nil {
@@ -62,6 +50,29 @@ struct SharedListView: View {
       list = try await API.get(.sharedList(link.token))
     } catch {
       if !Task.isCancelled { failure = error }
+    }
+  }
+}
+
+/// The notes and gestures of a shared list or a lesson.
+struct ReadOnlyList: View {
+  let notes: String?
+  let slugs: [String]
+
+  @Environment(Catalogue.self) private var catalogue
+
+  var body: some View {
+    WithCatalogue { _ in
+      List {
+        let gestures = catalogue.find(slugs)
+        if let notes {
+          Section("Notities") { Text(notes) }
+        }
+        Section("Gebaren") {
+          if gestures.isEmpty { Text("Deze lijst is nog leeg.") }
+          ForEach(gestures) { NavigationLink($0.name, value: $0) }
+        }
+      }
     }
   }
 }

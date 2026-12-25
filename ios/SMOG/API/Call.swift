@@ -58,6 +58,8 @@ extension Call {
 // Favorites and lists
 extension Call {
   static var lists: Call { Call(path: "lists") }
+  /// Only for teachers and admins.
+  static var lessons: Call { Call(path: "lessons") }
 
   /// The newest first.
   static func addFavorites(_ slugs: [String]) -> Call {
