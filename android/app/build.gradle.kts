@@ -14,7 +14,7 @@ android {
     minSdk = 26
     targetSdk = 37
     versionCode = 100
-    versionName = "4.0.0"
+    versionName = "3.0.0"
     testInstrumentationRunner = "android.test.InstrumentationTestRunner"
 
     val api = providers.gradleProperty("smogApi").get().trimEnd('/')
