@@ -44,7 +44,7 @@ export const texts: Record<Locale, Texts> = {
       cancelled: "Je bent niet ingelogd, want je stopte halverwege.",
       failed: "Inloggen lukte niet. Probeer het opnieuw, of vraag een code.",
       no_email:
-        "We kregen geen bevestigd e-mailadres van Google of Apple. Vraag hier een code.",
+        "Google of Apple kon je e-mailadres niet bevestigen. Vraag hier een code.",
     },
     signOut: "Uitloggen",
     email: "E-mailadres",
@@ -181,7 +181,7 @@ export const texts: Record<Locale, Texts> = {
       cancelled: "You are not signed in, because you stopped halfway.",
       failed: "Signing in did not work. Try again, or ask for a code.",
       no_email:
-        "Google or Apple gave us no verified email address. Ask for a code here.",
+        "Google or Apple could not confirm your email address. Ask for a code here.",
     },
     signOut: "Sign out",
     email: "Email address",
@@ -312,7 +312,7 @@ export const texts: Record<Locale, Texts> = {
         "Vous n'êtes pas connecté, car vous vous êtes arrêté en chemin.",
       failed: "La connexion a échoué. Réessayez ou demandez un code.",
       no_email:
-        "Google ou Apple ne nous a pas donné d'adresse e-mail vérifiée. Demandez un code ici.",
+        "Google ou Apple n'a pas pu confirmer votre adresse e-mail. Demandez un code ici.",
     },
     signOut: "Se déconnecter",
     email: "Adresse e-mail",
