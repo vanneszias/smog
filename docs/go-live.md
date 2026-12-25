@@ -17,6 +17,8 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 - [ ] The keys of Google and Apple, and the check in WorkOS. See [keys](keys.md).
 - [ ] App icons.
 - [ ] Turn on Associated Domains for `be.zias.smog` at developer.apple.com (team `96XKP6MU2A`), and build with new profiles.
+- [ ] Turn off "Email preview" at Cloudflare for the domain that sends our email. Else it keeps our emails for about 7 days, codes included.
+- [ ] Tell sponsors who came along without a payment, or whose gesture is hidden, that their year ends. They get no email from us.
 - [ ] The Android upload key from EAS.
 - [ ] The live key of Mollie. It starts with `live_`.
 
@@ -25,8 +27,9 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 - [ ] Try signing in with Google and Apple on staging, on the site and in both apps.
 - [ ] A button to withdraw from a sponsorship within 14 days, and that right in the email after paying. Belgian law asks for both when a consumer pays online.
 - [ ] Delete requests that were never paid, and old sponsor data when we no longer have to keep it.
+- [ ] Let the apps for the stores use the production server and `https://app.smog.vlaanderen`: in `API.swift`, and with `-PsmogApi` and `-PsmogSite`.
 - [ ] Check if Apple wants a `PrivacyInfo.xcprivacy` file in the iPhone app.
-- [ ] Production: its own database and storage (both in the EU, you can only choose that when you make them), and `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
+- [ ] Production: its own database and storage (both in the EU, you can only choose that when you make them), `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
 - [ ] The KV for guests. In `web/`: `bunx wrangler kv namespace create smog-web-guests`, and put the id in `wrangler.jsonc`. Let `move/options.ts` know production. The guests must be in KV before the apps are released.
 - [ ] `/.well-known/assetlinks.json`, so links open in the Android app. It needs the fingerprint of Play's signing key, from the Play Console. Compare it with the old file: `git show old-app:apps/site/public/.well-known/assetlinks.json`.
 - [ ] The address that sends our email, and a higher daily limit at Cloudflare. Sign-in codes depend on it.

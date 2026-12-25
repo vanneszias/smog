@@ -31,13 +31,13 @@ You can sign in with a code we email you, with Google or with Apple. We keep:
 - when your account was made and changed
 - when you signed in, so you stay signed in
 
-Do you sign in with Google or Apple? Then we also keep the number of your account there. We do not ask for a photo. For Apple we keep a key. We only use it to end the link with Apple when you delete your account.
+Do you sign in with Google or Apple? Then we also keep the number of your account there. We do not keep a photo. For Apple we keep a key. We only use it to end the link with Apple when you delete your account.
 
 We cannot make an account without an email address. You do not have to fill in your name. We have no passwords.
 
 ## Favorites and lists
 
-Without an account your favorites stay on your own device. Does your phone make a backup? Then they can be in it.
+Without an account your favorites stay on your own device. Does your phone make a backup? Then they can be in it, just like your lists from the old app.
 
 With an account we keep your favorites and lists with us. That way you see them on all your devices. Please do not put sensitive data in the name or the notes of a list, like the name of a child.
 
@@ -62,13 +62,13 @@ Everyone can see the name and logo that go with the video. Only our admins see t
 
 You pay at Mollie. Your card number or account number does not come into our database. Our admins can see some details of your payment in Mollie.
 
-Without these data you cannot become a sponsor. Your company, a logo and an invoice are optional.
+Without this data you cannot become a sponsor. Your company, a logo and an invoice are optional.
 
 ## Technology and safety
 
 Your device always sends an IP address. That is the address of your internet connection. We use it to stop abuse, like someone who asks for a lot of codes. For that we count the tries for each network and each email address. We then only keep those addresses scrambled.
 
-Our server also keeps a short technical log. It says which page was asked for, when, with which browser or app and from which IP address. A search word can be in it too. We only use it to find errors and abuse.
+Our server also keeps a short technical log. It says which page was asked for, when, with which browser or app and from which IP address. A search word or the link of a shared list can be in it too. We only use it to find errors and abuse.
 
 ## Cookies and storage on your device
 
@@ -78,7 +78,7 @@ We only use what is needed. That is why we do not ask for consent.
 - `locale`: remembers the language you picked, 1 year
 - `__Host-sign-in`: only if you sign in with Google or Apple, to finish that safely, at most 15 minutes
 
-Your browser also keeps your favorites without an account, and where you were on a page. The app keeps the gestures, your favorites and your lists, so you can read them without internet. When you sign out, the data of your account leaves your device.
+Your browser also keeps your favorites without an account, and where you were on a page. The app keeps the gestures, your favorites, your lists and your lessons, so you can read them without internet. It also keeps your name, your email address and a key to stay signed in. When you sign out, the data of your account leaves your device.
 
 ## Why are we allowed to do this?
 
@@ -109,18 +109,19 @@ Google, Apple, Mollie and Mux can also use data outside the European Union. Thei
 
 - Your account, favorites and lists: until you delete them.
 - A lesson: it stays, also when you delete your account. An admin gets it then.
+- A drawing and the name of its maker: until a teacher or admin removes them, also when you delete your account. Email us if your name must go.
 - Staying signed in: 90 days after your last visit.
-- A code to sign in: it works for 5 minutes. It is gone the next night.
+- A code to sign in, with your email address: the code works for 5 minutes. All of it is gone the next night.
 - Counting tries: 10 minutes, or 1 day for a sponsorship. It is gone the next night.
 - The technical log: at most 7 days.
 - What admins did: 3 years.
 - Sponsorship, payment and invoice: 7 years after the end of the financial year, as the law on bookkeeping asks. We delete a request you did not pay for when you ask us.
 
-Do you delete your account? Then your account, favorites and lists go at once. Links to your lists stop working. They stay in a backup of the database for at most 30 days. Data about a sponsorship stays, because the law makes us keep it.
+Do you delete your account? Then your account, favorites and lists go at once. Links to your lists stop working, except for a list you shared without an account in the old app. Your data stays in a backup of the database for at most 30 days. Data about a sponsorship stays, because the law makes us keep it.
 
 ## From the old app to the new one
 
-Did you have an account in the old app? Then we brought along your email address, name, role, favorites and lists.
+Did you have an account in the old app? Then we brought along your email address, name, role, favorites and lists. Were you a sponsor? Then we also brought along the data of your sponsorship and payment.
 
 Did you have no account? Then we keep a copy of your favorites and lists under a scrambled code. That way the new app puts them back on your phone. After 1 year at most that copy is gone.
 

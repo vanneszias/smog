@@ -31,13 +31,13 @@ Vous pouvez vous connecter avec un code envoyé par e-mail, avec Google ou avec 
 - quand votre compte a été créé et modifié
 - quand vous vous êtes connecté, pour que vous restiez connecté
 
-Vous vous connectez avec Google ou Apple ? Nous gardons alors aussi le numéro de votre compte chez eux. Nous ne demandons pas de photo. Pour Apple, nous gardons une clé. Elle sert seulement à couper le lien avec Apple quand vous supprimez votre compte.
+Vous vous connectez avec Google ou Apple ? Nous gardons alors aussi le numéro de votre compte chez eux. Nous ne gardons pas de photo. Pour Apple, nous gardons une clé. Elle sert seulement à couper le lien avec Apple quand vous supprimez votre compte.
 
 Sans adresse e-mail, nous ne pouvons pas créer de compte. Vous n'êtes pas obligé de remplir votre nom. Nous n'avons pas de mots de passe.
 
 ## Favoris et listes
 
-Sans compte, vos favoris restent sur votre propre appareil. Votre téléphone fait une sauvegarde ? Ils peuvent alors s'y trouver.
+Sans compte, vos favoris restent sur votre propre appareil. Votre téléphone fait une sauvegarde ? Ils peuvent alors s'y trouver, tout comme vos listes de l'ancienne application.
 
 Avec un compte, nous gardons vos favoris et vos listes chez nous. Vous les voyez ainsi sur tous vos appareils. Évitez de mettre des données sensibles dans le nom ou les notes d'une liste, comme le nom d'un enfant.
 
@@ -68,7 +68,7 @@ Sans ces données, vous ne pouvez pas devenir sponsor. L'entreprise, le logo et 
 
 Votre appareil envoie toujours une adresse IP. C'est l'adresse de votre connexion internet. Nous l'utilisons pour arrêter les abus, comme quelqu'un qui demande énormément de codes. Pour cela, nous comptons les essais par réseau et par adresse e-mail. Nous gardons alors ces adresses seulement sous une forme illisible.
 
-Notre serveur tient aussi un petit journal technique. Il indique quelle page a été demandée, quand, avec quel navigateur ou quelle application et depuis quelle adresse IP. Un mot de recherche peut aussi s'y trouver. Nous l'utilisons seulement pour trouver des erreurs et des abus.
+Notre serveur tient aussi un petit journal technique. Il indique quelle page a été demandée, quand, avec quel navigateur ou quelle application et depuis quelle adresse IP. Un mot de recherche ou le lien d'une liste partagée peut aussi s'y trouver. Nous l'utilisons seulement pour trouver des erreurs et des abus.
 
 ## Cookies et stockage sur votre appareil
 
@@ -78,7 +78,7 @@ Nous utilisons seulement ce qui est nécessaire. C'est pourquoi nous ne demandon
 - `locale` : retient la langue que vous avez choisie, 1 an
 - `__Host-sign-in` : seulement si vous vous connectez avec Google ou Apple, pour terminer en toute sécurité, au maximum 15 minutes
 
-Votre navigateur garde aussi vos favoris sans compte, et l'endroit où vous étiez sur une page. L'application garde les gestes, vos favoris et vos listes, pour que vous puissiez les lire sans internet. Quand vous vous déconnectez, les données de votre compte quittent votre appareil.
+Votre navigateur garde aussi vos favoris sans compte, et l'endroit où vous étiez sur une page. L'application garde les gestes, vos favoris, vos listes et vos leçons, pour que vous puissiez les lire sans internet. Elle garde aussi votre nom, votre adresse e-mail et une clé pour rester connecté. Quand vous vous déconnectez, les données de votre compte quittent votre appareil.
 
 ## Pourquoi pouvons-nous faire cela ?
 
@@ -109,18 +109,19 @@ Google, Apple, Mollie et Mux peuvent aussi utiliser des données en dehors de l'
 
 - Votre compte, vos favoris et vos listes : jusqu'à ce que vous les supprimiez.
 - Une leçon : elle reste, même si vous supprimez votre compte. Un administrateur la reçoit alors.
+- Un dessin et le nom de son auteur : jusqu'à ce qu'un enseignant ou un administrateur les retire, même si vous supprimez votre compte. Écrivez-nous si votre nom doit disparaître.
 - Rester connecté : 90 jours après votre dernière visite.
-- Un code de connexion : il fonctionne 5 minutes. La nuit suivante, il a disparu.
+- Un code de connexion, avec votre adresse e-mail : le code fonctionne 5 minutes. La nuit suivante, tout a disparu.
 - Le comptage des essais : 10 minutes, ou 1 jour pour un parrainage. La nuit suivante, il a disparu.
 - Le journal technique : au maximum 7 jours.
 - Ce que les administrateurs ont fait : 3 ans.
 - Parrainage, paiement et facture : 7 ans après la fin de l'exercice comptable, comme la loi sur la comptabilité le demande. Nous supprimons une demande que vous n'avez pas payée quand vous nous le demandez.
 
-Vous supprimez votre compte ? Votre compte, vos favoris et vos listes disparaissent alors tout de suite. Les liens vers vos listes ne fonctionnent plus. Ils restent encore au maximum 30 jours dans une copie de réserve de la base de données. Les données d'un parrainage restent, car la loi nous oblige à les garder.
+Vous supprimez votre compte ? Votre compte, vos favoris et vos listes disparaissent alors tout de suite. Les liens vers vos listes ne fonctionnent plus, sauf pour une liste partagée sans compte dans l'ancienne application. Vos données restent encore au maximum 30 jours dans une copie de sauvegarde de la base de données. Les données d'un parrainage restent, car la loi nous oblige à les garder.
 
 ## De l'ancienne application à la nouvelle
 
-Vous aviez déjà un compte dans l'ancienne application ? Nous avons alors repris votre adresse e-mail, votre nom, votre rôle, vos favoris et vos listes.
+Vous aviez déjà un compte dans l'ancienne application ? Nous avons alors repris votre adresse e-mail, votre nom, votre rôle, vos favoris et vos listes. Vous étiez sponsor ? Nous avons alors aussi repris les données de votre parrainage et de votre paiement.
 
 Vous n'aviez pas de compte ? Nous gardons alors une copie de vos favoris et de vos listes sous un code illisible. La nouvelle application les remet ainsi sur votre téléphone. Après 1 an au maximum, cette copie disparaît.
 

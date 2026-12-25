@@ -29,13 +29,13 @@ Je kunt inloggen met een code die we je mailen, met Google of met Apple. We bewa
 - wanneer je account gemaakt en veranderd is
 - wanneer je inlogde, zodat je ingelogd blijft
 
-Log je in met Google of Apple? Dan bewaren we ook het nummer van je account daar. Een foto vragen we niet. Bij Apple bewaren we een sleutel. Die gebruiken we alleen om de band met Apple te verbreken als je je account verwijdert.
+Log je in met Google of Apple? Dan bewaren we ook het nummer van je account daar. Een foto bewaren we niet. Bij Apple bewaren we een sleutel. Die gebruiken we alleen om de band met Apple te verbreken als je je account verwijdert.
 
 Zonder e-mailadres kunnen we geen account maken. Je naam hoef je niet in te vullen. We hebben geen wachtwoorden.
 
 ## Favorieten en lijsten
 
-Zonder account blijven je favorieten op je eigen toestel. Maakt je telefoon een back-up? Dan kunnen ze daarin zitten.
+Zonder account blijven je favorieten op je eigen toestel. Maakt je telefoon een back-up? Dan kunnen ze daarin zitten, net als je lijsten uit de oude app.
 
 Met een account bewaren we je favorieten en lijsten bij ons. Zo zie je ze op al je toestellen. Zet liever geen gevoelige gegevens in de naam of de notities van een lijst, zoals de naam van een kind.
 
@@ -66,7 +66,7 @@ Zonder deze gegevens kun je geen sponsor worden. Je bedrijf, je logo en een fact
 
 Je toestel stuurt altijd een IP-adres mee. Dat is het adres van je internetverbinding. We gebruiken het om misbruik te stoppen, zoals iemand die heel veel codes vraagt. Daarvoor tellen we de pogingen per netwerk en per e-mailadres. We bewaren die adressen dan alleen onleesbaar gemaakt.
 
-Onze server houdt ook een kort technisch logboek bij. Daarin staat welke pagina gevraagd werd, wanneer, met welke browser of app en vanaf welk IP-adres. Een zoekwoord kan er ook in staan. We gebruiken het alleen om fouten en misbruik te vinden.
+Onze server houdt ook een kort technisch logboek bij. Daarin staat welke pagina gevraagd werd, wanneer, met welke browser of app en vanaf welk IP-adres. Een zoekwoord of de link van een gedeelde lijst kan er ook in staan. We gebruiken het alleen om fouten en misbruik te vinden.
 
 ## Cookies en opslag op je toestel
 
@@ -76,7 +76,7 @@ We gebruiken alleen wat nodig is. Daarom vragen we geen toestemming.
 - `locale`: onthoudt de taal die je koos, 1 jaar
 - `__Host-sign-in`: alleen als je inlogt met Google of Apple, om dat veilig af te ronden, hoogstens 15 minuten
 
-Je browser bewaart ook je favorieten zonder account, en waar je op een pagina was. De app bewaart de gebaren, je favorieten en je lijsten, zodat je ze zonder internet kunt lezen. Log je uit, dan verdwijnen de gegevens van je account van je toestel.
+Je browser bewaart ook je favorieten zonder account, en waar je op een pagina was. De app bewaart de gebaren, je favorieten, je lijsten en je lessen, zodat je ze zonder internet kunt lezen. Ze bewaart ook je naam, je e-mailadres en een sleutel om ingelogd te blijven. Log je uit, dan verdwijnen de gegevens van je account van je toestel.
 
 ## Waarom mogen we dit?
 
@@ -107,18 +107,19 @@ Ook Google, Apple, Mollie en Mux kunnen gegevens buiten de Europese Unie gebruik
 
 - Je account, favorieten en lijsten: tot je ze verwijdert.
 - Een les: die blijft, ook als je je account verwijdert. Een beheerder krijgt ze dan.
+- Een tekening en de naam van de maker: tot een leerkracht of beheerder ze weghaalt, ook als je je account verwijdert. Mail ons als je naam weg moet.
 - Ingelogd blijven: 90 dagen na je laatste bezoek.
-- Een code om in te loggen: hij werkt 5 minuten. De nacht erna is hij weg.
+- Een code om in te loggen, met je e-mailadres: de code werkt 5 minuten. De nacht erna is alles weg.
 - Het tellen van pogingen: 10 minuten, of 1 dag bij een sponsoring. De nacht erna is het weg.
 - Het technische logboek: hoogstens 7 dagen.
 - Wat beheerders deden: 3 jaar.
 - Sponsoring, betaling en factuur: 7 jaar na het einde van het boekjaar, zoals de wet voor boekhouding vraagt. Een aanvraag die je niet betaalde, wissen we als je dat vraagt.
 
-Verwijder je je account? Dan gaan je account, favorieten en lijsten meteen weg. Links naar je lijsten werken niet meer. In een reservekopie van de database staan ze nog hoogstens 30 dagen. Gegevens over een sponsoring blijven, want die moeten we van de wet bewaren.
+Verwijder je je account? Dan gaan je account, favorieten en lijsten meteen weg. Links naar je lijsten werken niet meer, behalve van een lijst die je zonder account deelde in de oude app. Je gegevens staan nog hoogstens 30 dagen in een reservekopie van de database. Gegevens over een sponsoring blijven, want die moeten we van de wet bewaren.
 
 ## Van de oude app naar de nieuwe
 
-Had je al een account in de oude app? Dan namen we je e-mailadres, naam, rol, favorieten en lijsten mee.
+Had je al een account in de oude app? Dan namen we je e-mailadres, naam, rol, favorieten en lijsten mee. Was je sponsor? Dan namen we ook de gegevens van je sponsoring en je betaling mee.
 
 Had je geen account? Dan bewaren we een kopie van je favorieten en lijsten onder een onleesbare code. Zo zet de nieuwe app ze terug op je telefoon. Na hoogstens 1 jaar is die kopie weg.
 

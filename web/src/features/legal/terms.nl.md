@@ -52,9 +52,9 @@ Iedereen met de link kan je gedeelde lijst bekijken, maar niet veranderen. Zet e
 Je sponsort een gebaar een jaar lang. Je naam staat dan bij het gebaar en aan het einde van de video. Kies je een logo, dan staat dat er ook.
 
 - Een gebaar kost 50 euro per jaar. Met een logo is dat 60 euro. Je ziet het hele bedrag voor je betaalt.
-- Je betaalt een keer, via Mollie.
+- Je betaalt één keer, via Mollie.
 - Na je betaling kijken wij je naam en je logo na. Keuren we ze goed, dan start je jaar van 365 dagen. Je krijgt dan een e-mail.
-- We weigeren een naam of logo dat verboden, misleidend of kwetsend is, of dat we niet kunnen tonen.
+- We weigeren een naam of een logo als die verboden, misleidend of kwetsend zijn, of als we ze niet kunnen tonen.
 - Je belooft dat je de naam en het logo mag gebruiken. Wij mogen ze tonen zolang je sponsort.
 - Je sponsoring stopt vanzelf na een jaar. We verlengen nooit automatisch.
 - Ongeveer 30 dagen voor het einde mailen we je. Met de link in die e-mail kun je een jaar bijbetalen. Dat jaar begint als het vorige stopt.
@@ -98,7 +98,7 @@ We zijn aansprakelijk als we met opzet of door een zware fout schade veroorzaken
 
 ## Als er iets verandert
 
-We kunnen SMOG aanpassen of er iets uit halen. Loopt er dan nog een sponsoring, dan zoeken we een eerlijke oplossing.
+We kunnen SMOG aanpassen of er iets uithalen. Loopt er dan nog een sponsoring, dan zoeken we een eerlijke oplossing.
 
 We kunnen ook deze tekst aanpassen. Dan zie je bovenaan een nieuwe datum. Een grote verandering melden we op de site. Voor een sponsoring die al betaald is, blijven de afspraken van toen gelden.
 

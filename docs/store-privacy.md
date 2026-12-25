@@ -20,9 +20,9 @@ Checked in the code on 25 December 2026.
 | Name | yes | yes | Not required. Can come from Google or Apple |
 | Email address | yes | yes | To sign in |
 | User ID | yes | yes | The number of the account, here and at Google or Apple |
-| Other user content | yes | yes | Favorites, and lists with their names and notes. Only with an account |
+| Other user content | yes | yes | Favorites, and lists with their names and notes. With an account. After an update from 2.1.0 the app also sends the old guest id, to get favorites and lists back |
 | Other diagnostic data | yes | yes | The log of the server, at most 7 days. It has an IP address, so we say yes to be safe |
-| Search history | no | | The server answers and keeps nothing. The log leaves out the search words |
+| Search history | no | | The server answers and keeps nothing. The app sends them in the query, and the log leaves that out |
 | Everything else | no | | |
 
 ## Google Play
@@ -45,6 +45,6 @@ Checked in the code on 25 December 2026.
 
 ## Look at this again before you send it
 
-- The log of the server leaves out search words because of `redact_query_string` in `web/wrangler.jsonc`. Look at one real line on staging.
+- The log leaves out the query because of `redact_query_string` in `web/wrangler.jsonc`. On the site a search word can still be in the `Referer` header. Look at one real line on staging.
 - Google Play also asks for which ages the app is. Pick an age under 13, and stricter rules for children count.
 - Apple wants a file `PrivacyInfo.xcprivacy` in the app, because `API.swift` reads `UserDefaults`. It is not there yet.
