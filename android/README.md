@@ -22,7 +22,7 @@ The app holds no business rules. It asks the server, shows the answer and keeps 
 | Storage | JSON files | No database or extra library needed |
 | Token | A file locked with an Android Keystore key, in `Vault.kt` | About 80 lines. DataStore cannot encrypt by itself |
 | Video | Media3, looping | Plays the plain MP4 from the API |
-| Sign-in | Emailed code. Google with Credential Manager comes later | No Apple button at first |
+| Sign-in | Emailed code, or Google and Apple in the browser | One way for both, and the app needs no library |
 | Format and lint | Spotless with ktfmt, Android Lint | Automatic |
 
 ## Folders
@@ -66,6 +66,8 @@ A sponsor is part of the saved gestures, so one that ended stays until the next 
 
 - The token and that copy are one locked file. It never goes in a backup or to a new phone. Signing out deletes it, also offline. So does a `signed_out` answer.
 - Offline, signing out cannot tell the server. The token is gone from the phone, but works until it runs out.
+- Google and Apple open in a Custom Tab: a normal link with one extra, so it needs no library. Never use a WebView, Google refuses it.
+- The browser ends at `smog://sign-in`. The code in it only works with our verifier, a file that stays off backups. It goes away after signing in, or after 15 minutes. We ignore a link that nobody asked for.
 - Without an account, favorites are slugs in `favorites.json`. After signing in they go to the server. The file is only emptied when the server says yes.
 - Calls with the token wait for each other, so an old answer never replaces a new one.
 - A favorite changes at once, and changes back when the call fails. A list changes when the server answers.
@@ -121,6 +123,8 @@ start it in `web/` with `bun run dev --host 127.0.0.1`, or the emulator cannot r
 ./gradlew installDebug -PsmogApi=http://10.0.2.2:5173
 ```
 
+Google and Apple open on the site, so add `-PsmogSite` with the same address to try those.
+
 Plain `http` only works in debug builds. To open a shared list:
 
 ```sh
@@ -138,6 +142,5 @@ Kotlin, the Android plugin and Gradle must fit together. Check the
 - Keep package `be.zias.smog`. The version code must be above 80.
 - We need the current upload key from Expo (EAS). Get it before the first release.
 - App links only work with Play's signing key in `assetlinks.json`, not the upload key.
-- No Apple sign-in at first. Someone who used Apple with a hidden email cannot get in with their own address. Solve this before launch.
 - Test with a real ChromeBook. An emulator is not enough.
 - Test the update from a real 2.1.0. See [moving](../docs/moving.md).

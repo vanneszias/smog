@@ -37,6 +37,8 @@
   <string name="email">E-mailadres</string>
   <string name="sign_in_intro">We mailen je een code. Heb je nog geen account? Dan maken we er een.</string>
   <string name="send_code">Stuur me een code</string>
+  <string name="continue_with_google">Ga door met Google</string>
+  <string name="continue_with_apple">Ga door met Apple</string>
   <string name="code_sent">We stuurden een code naar %1$s. Hij werkt 5 minuten.</string>
   <string name="code">Code van 6 cijfers</string>
   <string name="other_email">Nieuwe code of ander e-mailadres</string>
@@ -45,6 +47,8 @@
   <string name="name">Naam</string>
   <string name="language">Taal</string>
   <string name="language_help">Voor de site. De app volgt de taal van je toestel.</string>
+  <string name="privacy">Privacy</string>
+  <string name="terms">Voorwaarden</string>
   <string name="delete_account">Account verwijderen</string>
   <string name="delete_account_help">Je account, favorieten en lijsten verdwijnen voor altijd. Links naar je lijsten werken niet meer.</string>
   <string name="delete_account_sure">Ja, verwijder mijn account</string>

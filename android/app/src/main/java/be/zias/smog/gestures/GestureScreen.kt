@@ -149,7 +149,7 @@ private fun CourseTip() {
 
 /** Opens in the browser. */
 @Composable
-private fun TextLink(text: String, url: String) {
+fun TextLink(text: String, url: String) {
   val linkStyle =
     SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
   Text(

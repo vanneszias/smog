@@ -1,6 +1,7 @@
 package be.zias.smog
 
 import be.zias.smog.data.AccountChanges
+import be.zias.smog.data.BrowserCode
 import be.zias.smog.data.Catalogue
 import be.zias.smog.data.Category
 import be.zias.smog.data.CodeRequest
@@ -78,6 +79,11 @@ class FakeApi : SmogApi {
 
   override suspend fun signIn(request: SignInRequest): SignedIn {
     account("signIn")
+    return SignedIn("token", user)
+  }
+
+  override suspend fun signInFromBrowser(request: BrowserCode): SignedIn {
+    account("signInFromBrowser ${request.code} ${request.verifier}")
     return SignedIn("token", user)
   }
 

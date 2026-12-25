@@ -21,6 +21,16 @@ class LinkTest {
   }
 
   @Test
+  fun signIn() {
+    assertEquals(Link.SignIn("a-b_c"), linkFrom("smog://sign-in?code=a-b_c"))
+    assertEquals(Link.SignIn(null, cancelled = true), linkFrom("smog://sign-in?error=cancelled"))
+    assertEquals(Link.SignIn(null), linkFrom("smog://sign-in?error=failed"))
+    for (address in listOf("smog://sign-in", "smog://sign-in?code=", "$site/sign-in?code=abc")) {
+      assertNull(address, linkFrom(address))
+    }
+  }
+
+  @Test
   fun otherAddressesOpenNothing() {
     val addresses =
       listOf(site, "$site/gestures/", "$site/sponsor/aap", "$site/gestures/a/b", "smog://lists") +

@@ -15,10 +15,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.zias.smog.BuildConfig
 import be.zias.smog.R
 import be.zias.smog.data.User
 import be.zias.smog.gestures.ChoiceMenu
 import be.zias.smog.gestures.Loading
+import be.zias.smog.gestures.TextLink
 
 /** The same length as on the server. */
 const val MAX_NAME = 80
@@ -69,6 +71,7 @@ private fun SignedInScreen(viewModel: AccountViewModel, user: User) {
     }
     TextButton({ viewModel.act { signOut() } }) { Text(stringResource(R.string.sign_out)) }
     TextButton({ deleting = true }) { Text(stringResource(R.string.delete_account)) }
+    LegalLinks()
   }
 
   if (deleting) {
@@ -83,4 +86,11 @@ private fun SignedInScreen(viewModel: AccountViewModel, user: User) {
       Text(stringResource(R.string.delete_account_help))
     }
   }
+}
+
+/** Both stores want these in the app. The site shows them in the language of the browser. */
+@Composable
+fun LegalLinks() {
+  TextLink(stringResource(R.string.privacy), "${BuildConfig.SITE_URL}/privacy")
+  TextLink(stringResource(R.string.terms), "${BuildConfig.SITE_URL}/terms")
 }

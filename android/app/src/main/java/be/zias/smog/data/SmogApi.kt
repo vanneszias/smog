@@ -41,6 +41,9 @@ interface SmogApi {
   /** What someone without an account saved in the old app. */
   @POST("api/guest") suspend fun oldGuest(@Body guest: OldGuest): OldFavorites
 
+  /** After Google or Apple, with the code that the browser gave us. */
+  @POST("api/sign-in/app") suspend fun signInFromBrowser(@Body request: BrowserCode): SignedIn
+
   // The calls below need an account. Each one gets the token by hand, so it goes nowhere else.
 
   @POST("api/sign-out") suspend fun signOut(@Header("Authorization") bearer: String)
@@ -143,6 +146,8 @@ data class Gesture(
 @Serializable data class CodeRequest(val email: String, val locale: String)
 
 @Serializable data class SignInRequest(val email: String, val code: String, val locale: String)
+
+@Serializable data class BrowserCode(val code: String, val verifier: String)
 
 @Serializable data class SignedIn(val token: String, val user: User)
 
