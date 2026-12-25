@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b00bbf45-0aec-47d2-9e54-07b6e5b395f9",
+  "id": "280414f0-d219-43e0-8b5a-79934b0ac47e",
   "prevId": "39421459-0507-489c-8ddf-655065a2de65",
   "tables": {
     "account": {
@@ -808,6 +808,14 @@
           "autoincrement": false,
           "default": 0
         },
+        "refunded_cents": {
+          "name": "refunded_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
         "charged_back_cents": {
           "name": "charged_back_cents",
           "type": "integer",
@@ -823,7 +831,7 @@
           "notNull": true,
           "autoincrement": false,
           "generated": {
-            "as": "(max(0, owed_cents - charged_back_cents))",
+            "as": "(max(0, owed_cents - refunded_cents - charged_back_cents))",
             "type": "virtual"
           }
         },
@@ -843,13 +851,6 @@
         },
         "marked_paid_at": {
           "name": "marked_paid_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "charged_back_at": {
-          "name": "charged_back_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -891,7 +892,7 @@
         },
         "payment_refund": {
           "name": "payment_refund",
-          "value": "owed_cents >= 0 AND charged_back_cents >= 0"
+          "value": "owed_cents >= 0 AND refunded_cents >= 0 AND charged_back_cents >= 0"
         },
         "payment_refund_needed": {
           "name": "payment_refund_needed",

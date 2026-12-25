@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { logError } from "../../log";
-import { getMolliePayment, MollieId, type MolliePayment } from "./mollie";
+import { getMolliePayment, MollieId } from "./mollie";
 import { settle } from "./settle";
 
 /**
@@ -12,13 +12,12 @@ export async function answerWebhook(request: Request): Promise<Response> {
   const id = MollieId.safeParse(body.get("id"));
   if (!id.success) return new Response(null, { status: 200 });
 
-  let mollie: MolliePayment | undefined;
   try {
-    mollie = await getMolliePayment(id.data);
+    const mollie = await getMolliePayment(id.data);
+    if (mollie) await settle(env.DB, mollie);
   } catch (error) {
-    logError("[mollie] Failed to read a payment:", error);
+    logError("[mollie] Failed to settle a payment:", error);
     return new Response(null, { status: 503 });
   }
-  if (mollie) await settle(env.DB, mollie);
   return new Response(null, { status: 200 });
 }

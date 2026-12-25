@@ -53,7 +53,9 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 | Admin rejects it after a chargeback | The same, but only refund what the bank left. |
 | Admin stops it | Gestures are free again. Mark `refund_needed` for a paid renewal that waits. |
 
-- `owed_cents` is what must go back, `charged_back_cents` is what the bank took. `refund_cents` is the difference: what an admin gives back now. After that it is 0. It can be more than the price, when someone paid too much or twice. An admin does the refund in Mollie, and looks there how much was really paid.
+- We store facts. `owed_cents`: must go back in total, it never goes down. `refunded_cents`: went back. `charged_back_cents`: the bank took it. `refund_cents` is what is left, and the status follows from it. It can be more than the price, when someone paid too much or twice.
+- An admin gives money back in Mollie. Mollie tells us, so that closes it. Another way? Then the admin marks it as refunded.
+- An answer of Mollie can be old. Is the chargeback not what we have? Then we ask again before we write.
 - An admin marks it as paid? Then we ask Mollie first, and stop the payment there.
 - A sponsor also gets the email "payment received" when we give some or all of it back.
 - Copy from: `server/settle.ts`, `apps/site/src/server/mollie-webhook.ts`. The tests in `packages/testing/workers/sponsorships/service/settle.test.ts` show every case.

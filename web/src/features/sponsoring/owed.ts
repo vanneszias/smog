@@ -1,13 +1,13 @@
 /**
- * What must go back to the payer. `owed_cents` is all of it that we did not pay back
- * yet. The bank can take money back too, and the database subtracts that:
- * `refund_cents` is what is left for an admin to do. This is the SET of an UPDATE, so
- * that the status always fits. Only for a payment that is paid.
+ * The SET of an UPDATE for a payment that is paid. We only write down facts: what must
+ * go back in total, what went back, and what the bank took. The database computes
+ * `refund_cents`, what is left for an admin. The status here follows the same sum.
  */
-export const setOwed = (
-  owed: string,
+export const setOwed = ({
+  owed = "owed_cents",
+  refunded = "refunded_cents",
   chargedBack = "charged_back_cents",
-  isOver = "status = 'refunded'",
-) => `owed_cents = ${owed}, charged_back_cents = ${chargedBack},
-  status = CASE WHEN ${owed} > ${chargedBack} THEN 'refund_needed'
-    WHEN ${owed} > 0 OR ${isOver} THEN 'refunded' ELSE 'paid' END`;
+}) => `owed_cents = ${owed}, refunded_cents = ${refunded},
+  charged_back_cents = ${chargedBack},
+  status = CASE WHEN ${owed} > ${refunded} + ${chargedBack} THEN 'refund_needed'
+    WHEN ${owed} > 0 THEN 'refunded' ELSE 'paid' END`;

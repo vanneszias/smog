@@ -9,6 +9,7 @@ type Payment = Record<string, unknown> & { id: string; status: string };
 export const mollie = {
   payments: new Map<string, Payment>(),
   isDown: false,
+  onGet: undefined as (() => Promise<unknown>) | undefined,
   calls: [] as { method: string; path: string; key: string | null }[],
 };
 
@@ -17,7 +18,7 @@ const euro = (cents: number) => ({
   value: (cents / 100).toFixed(2),
 });
 
-function answer(input: unknown, init?: RequestInit): Response {
+async function answer(input: unknown, init?: RequestInit): Promise<Response> {
   const url = new URL(String(input));
   if (url.origin !== "https://api.mollie.com") throw new Error(`Not ${url}`);
   const method = init?.method ?? "GET";
@@ -38,6 +39,7 @@ function answer(input: unknown, init?: RequestInit): Response {
   }
   const payment = mollie.payments.get(url.pathname.split("/").at(-1) ?? "");
   if (!payment) return new Response(null, { status: 404 });
+  if (method === "GET") await mollie.onGet?.();
   if (method === "DELETE") {
     if (!payment.isCancelable) return new Response(null, { status: 422 });
     Object.assign(payment, { status: "canceled", isCancelable: false });
@@ -50,6 +52,7 @@ export function startMollie() {
   mollie.payments.clear();
   mollie.calls.length = 0;
   mollie.isDown = false;
+  mollie.onGet = undefined;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =>
     answer(input, init),
   );

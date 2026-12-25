@@ -16,7 +16,7 @@ type SponsorAdminTexts = {
   noPayment: string;
   paid: string;
   byHand: string;
-  chargedBack: (money: string, date: string) => string;
+  chargedBack: (money: string) => string;
   refund: (money: string) => string;
   refundHelp: string;
   markRefunded: string;
@@ -71,11 +71,11 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     noPayment: "Oude sponsoring, zonder betaling",
     paid: "Betaling",
     byHand: "door een beheerder op betaald gezet",
-    chargedBack: (money, date) =>
-      `De bank haalde ${money} terug op ${date}. Dat telt al mee in wat je nog moet terugbetalen.`,
+    chargedBack: (money) =>
+      `De bank haalde ${money} terug. Dat telt al mee in wat je nog moet terugbetalen.`,
     refund: (money) => `Terug te betalen: ${money}`,
     refundHelp:
-      "Betaal eerst terug in Mollie. Kijk daar ook hoeveel er echt betaald is. Het kan meer zijn dan de prijs, als iemand te veel of twee keer betaalde.",
+      "Betaal het terug in Mollie, dan is dit vanzelf in orde. Betaalde je op een andere manier terug, of blijft dit staan? Klik dan hier. Kijk in Mollie ook hoeveel er echt betaald is. Het kan meer zijn dan de prijs, als iemand te veel of twee keer betaalde.",
     markRefunded: "Dit is terugbetaald",
     notPaid: "Zelf op betaald zetten",
     markPaidHelp:
@@ -128,11 +128,11 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     noPayment: "Old sponsorship, without a payment",
     paid: "Payment",
     byHand: "marked as paid by an admin",
-    chargedBack: (money, date) =>
-      `The bank took ${money} back on ${date}. What you still have to refund counts that already.`,
+    chargedBack: (money) =>
+      `The bank took ${money} back. What you still have to refund counts that already.`,
     refund: (money) => `To refund: ${money}`,
     refundHelp:
-      "Refund it in Mollie first. Also check there how much was really paid. It can be more than the price, when someone paid too much or twice.",
+      "Refund it in Mollie, then this is done by itself. Did you refund it in another way, or does this stay here? Then click here. Also check in Mollie how much was really paid. It can be more than the price, when someone paid too much or twice.",
     markRefunded: "This is refunded",
     notPaid: "Mark as paid yourself",
     markPaidHelp:
@@ -185,11 +185,11 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     noPayment: "Ancien parrainage, sans paiement",
     paid: "Paiement",
     byHand: "marqué comme payé par un administrateur",
-    chargedBack: (money, date) =>
-      `La banque a repris ${money} le ${date}. Le montant à rembourser en tient déjà compte.`,
+    chargedBack: (money) =>
+      `La banque a repris ${money}. Le montant à rembourser en tient déjà compte.`,
     refund: (money) => `À rembourser : ${money}`,
     refundHelp:
-      "Remboursez d'abord dans Mollie. Vérifiez-y aussi combien a vraiment été payé. Ce peut être plus que le prix, si quelqu'un a payé trop ou deux fois.",
+      "Remboursez dans Mollie, et c'est réglé tout seul. Vous avez remboursé autrement, ou ceci reste affiché ? Cliquez alors ici. Vérifiez aussi dans Mollie combien a vraiment été payé. Ce peut être plus que le prix, si quelqu'un a payé trop ou deux fois.",
     markRefunded: "C'est remboursé",
     notPaid: "Marquer vous-même comme payé",
     markPaidHelp:

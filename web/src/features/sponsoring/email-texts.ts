@@ -70,7 +70,7 @@ export const emailTexts: Record<Locale, EmailTexts> = {
       `${name} betaalde ${money} om een jaar te verlengen: ${gestures}. Je hoeft niets na te kijken, maar maak wel een factuur.`,
     refundSubject: (money) => `Terugbetaling nodig: ${money}`,
     refund: (money, name) =>
-      `Betaal ${money} terug aan ${name}. Dat doe je in Mollie. Zet het daarna op terugbetaald in het beheer:`,
+      `Betaal ${money} terug aan ${name}. Doe je dat in Mollie, dan is het vanzelf in orde. Betaal je op een andere manier terug? Zet het dan op terugbetaald in het beheer:`,
     refundHow:
       "Kijk eerst in Mollie hoeveel er echt betaald is, en of er al iets terug is. Het kan meer zijn dan de prijs, als iemand te veel of twee keer betaalde.",
     chargebackSubject: (name) => `De bank haalde geld terug: ${name}`,
@@ -115,7 +115,7 @@ export const emailTexts: Record<Locale, EmailTexts> = {
       `${name} paid ${money} to renew for a year: ${gestures}. There is nothing to check, but please make an invoice.`,
     refundSubject: (money) => `Refund needed: ${money}`,
     refund: (money, name) =>
-      `Give ${money} back to ${name}. You do that in Mollie. After that, mark it as refunded in the admin:`,
+      `Give ${money} back to ${name}. Do it in Mollie, then it is done by itself. Do you refund it in another way? Then mark it as refunded in the admin:`,
     refundHow:
       "First check in Mollie how much was really paid, and if some of it is already back. It can be more than the price, when someone paid too much or twice.",
     chargebackSubject: (name) => `The bank took money back: ${name}`,
@@ -160,7 +160,7 @@ export const emailTexts: Record<Locale, EmailTexts> = {
       `${name} a payé ${money} pour prolonger d'un an : ${gestures}. Il n'y a rien à vérifier, mais préparez une facture.`,
     refundSubject: (money) => `Remboursement nécessaire : ${money}`,
     refund: (money, name) =>
-      `Remboursez ${money} à ${name}. Cela se fait dans Mollie. Marquez ensuite le paiement comme remboursé dans l'administration :`,
+      `Remboursez ${money} à ${name}. Faites-le dans Mollie, et c'est réglé tout seul. Vous remboursez autrement ? Marquez alors le paiement comme remboursé dans l'administration :`,
     refundHow:
       "Vérifiez d'abord dans Mollie combien a vraiment été payé, et si une partie est déjà remboursée. Ce peut être plus que le prix, si quelqu'un a payé trop ou deux fois.",
     chargebackSubject: (name) => `La banque a repris de l'argent : ${name}`,
