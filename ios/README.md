@@ -51,6 +51,12 @@ It shows that file at once and then asks the server for a new one.
 It asks again when you pull down, or when the app comes back after an hour.
 A broken or old file is ignored. Search and videos need internet.
 
+## Sponsors
+
+The gesture screen says who sponsors it. The player also shows the name and logo at the end of each loop.
+`isAtEnd` knows when. Offline you see only the name, also when the sponsorship just ended: a refresh fixes that.
+Is there no sponsor? Then a link opens the site. Nobody pays inside the app.
+
 ## Account, favorites and lists
 
 `Account` holds the person, the favorites, the lists and, for teachers, the lessons. The token is in the Keychain, on this device only.

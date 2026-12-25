@@ -1137,6 +1137,28 @@
         }
       }
     },
+    "Mogelijk gemaakt door %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made possible by %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendu possible grâce à %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mogelijk gemaakt door %@"
+          }
+        }
+      }
+    },
     "Naam" : {
       "localizations" : {
         "en" : {
@@ -1309,6 +1331,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SMOG-gebaren"
+          }
+        }
+      }
+    },
+    "Sponsor dit gebaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsor this gesture"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parrainer ce geste"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsor dit gebaar"
           }
         }
       }

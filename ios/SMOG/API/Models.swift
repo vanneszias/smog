@@ -13,8 +13,15 @@ nonisolated struct Gesture: Codable, Hashable, Identifiable {
   /// Category slugs.
   let categories: [String]
   let playbackId: String
+  let sponsor: Sponsor?
 
   var id: String { slug }
+}
+
+nonisolated struct Sponsor: Codable, Hashable {
+  let name: String
+  /// Text, not a `URL`: one bad address must not break the whole catalogue.
+  let logoUrl: String?
 }
 
 nonisolated struct Category: Codable, Hashable, Identifiable {

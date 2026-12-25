@@ -10,6 +10,12 @@ enum API {
   /// The site in shared links. The release uses https://app.smog.vlaanderen
   static let site = URL(string: "https://smog-web-staging.zias.workers.dev")!
 
+  /// Sponsoring happens on the site, never in the app.
+  static func sponsorPage(for gesture: Gesture) -> URL {
+    site.appending(path: "sponsor")
+      .appending(queryItems: [URLQueryItem(name: "gesture", value: gesture.slug)])
+  }
+
   static let courses = URL(string: "https://smog.vlaanderen/volg-een-cursus")!
 
   /// nl, en or fr: the language the app itself shows. Falls back to nl.
