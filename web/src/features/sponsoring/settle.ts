@@ -15,12 +15,24 @@ async function findOurs(db: D1Database, mollie: MolliePayment) {
     .prepare(
       `UPDATE payment SET mollie_id = ?1
       WHERE mollie_id = ?1 OR (id = ?2 AND mollie_id IS NULL)
-      RETURNING id, amount_cents AS amountCents, charged_back_cents AS chargedBackCents`,
+      RETURNING id, amount_cents AS amountCents`,
     )
     .bind(mollie.id, typeof paymentId === "string" ? paymentId : null)
-    .first<{ id: string; amountCents: number; chargedBackCents: number }>();
+    .first<{ id: string; amountCents: number }>();
   return found ?? undefined;
 }
+
+/** What Mollie says about the money. All of these are totals. */
+const moneyOf = ({
+  amount,
+  amountRefunded,
+  amountChargedBack,
+}: MolliePayment) => ({
+  paid: centsOf(amount),
+  refunded: centsOf(amountRefunded),
+  chargedBack: centsOf(amountChargedBack),
+});
+type Money = ReturnType<typeof moneyOf>;
 
 /**
  * The money is in. Every gesture that is still free goes to review, and a renewal
@@ -30,13 +42,10 @@ async function findOurs(db: D1Database, mollie: MolliePayment) {
 export async function takePayment(
   db: D1Database,
   id: string,
-  {
-    wrong,
-    adminId,
-  }: { wrong?: { owed: number; chargedBack: number }; adminId?: string },
+  { wrong, adminId }: { wrong?: Money; adminId?: string },
 ): Promise<boolean> {
   const now = Date.now();
-  const owed = wrong?.owed ?? null;
+  const wrongCents = wrong?.paid ?? null;
   const waits =
     "(SELECT status FROM payment WHERE id = ?1) IN ('open', 'failed')";
   const toOwe = `coalesce(?2,
@@ -69,7 +78,7 @@ export async function takePayment(
               AND other.status <> 'ended' AND other.id <> mine.id)
           AND (slot = 'current' OR EXISTS (SELECT 1 ${runs}))`,
       )
-      .bind(id, owed),
+      .bind(id, wrongCents),
     db
       .prepare(
         `UPDATE sponsorship SET status = 'ended', end_reason = 'unpaid'
@@ -79,14 +88,22 @@ export async function takePayment(
     db
       .prepare(
         `UPDATE payment SET paid_at = ?3, marked_paid_at = ?4,
-          ${setOwed(toOwe, "?5", "?2 IS NOT NULL")}
+          ${setOwed({ owed: toOwe, refunded: "?5", chargedBack: "?6" })}
         WHERE id = ?1 AND status IN ('open', 'failed') RETURNING id`,
       )
-      .bind(id, owed, now, adminId ? now : null, wrong?.chargedBack ?? 0),
+      .bind(
+        id,
+        wrongCents,
+        now,
+        adminId ? now : null,
+        wrong?.refunded ?? 0,
+        wrong?.chargedBack ?? 0,
+      ),
     ...(adminId ? [logChange(db, adminId, "payment.paid", id)] : []),
   ]);
   if (!taken?.results.length) return false;
   await mailPaymentTaken(db, id);
+  if (wrong?.chargedBack) await mailChargeback(db, id);
   return true;
 }
 
@@ -109,46 +126,57 @@ export async function dropPayment(db: D1Database, id: string) {
 }
 
 /** An admin marked it paid, and now Mollie has money too. After this `paid_at` differs. */
-async function refundDouble(
-  db: D1Database,
-  id: string,
-  { owed, chargedBack }: { owed: number; chargedBack: number },
-) {
+async function refundDouble(db: D1Database, id: string, money: Money) {
+  const set = setOwed({
+    owed: "owed_cents + ?3",
+    refunded: "refunded_cents + ?4", // until now, all of it was outside Mollie
+    chargedBack: "?5",
+  });
   const changed = await db
     .prepare(
-      `UPDATE payment SET paid_at = max(?3, paid_at + 1), ${setOwed("owed_cents + ?2", "?4")}
-      WHERE id = ?1 AND marked_paid_at = paid_at RETURNING refund_cents AS cents`,
+      `UPDATE payment SET paid_at = max(?2, paid_at + 1), ${set}
+      WHERE id = ?1 AND marked_paid_at = paid_at RETURNING refund_cents AS toRefund`,
     )
-    .bind(id, owed, Date.now(), chargedBack)
-    .first<{ cents: number }>();
-  if (changed?.cents) await mailRefundNeeded(db, id);
+    .bind(id, Date.now(), money.paid, money.refunded, money.chargedBack)
+    .first<{ toRefund: number }>();
+  if (changed?.toRefund) await mailRefundNeeded(db, id);
+  if (changed && money.chargedBack) await mailChargeback(db, id);
 }
 
 /**
- * What the bank took back in total, so the same message twice changes nothing. It can
- * also go down, when the bank reverses it. That only counts when nobody changed what we
- * had `seen`, because an answer of Mollie can be old.
+ * Writes down what went back since. A refund only grows, so there the highest is right.
+ * A chargeback can also be reversed, and an answer of Mollie can be old. So we look what
+ * we have, ask Mollie after that, and only write when we still have the same.
  */
-async function noteChargeback(
-  db: D1Database,
-  id: string,
-  cents: number,
-  seen: number,
-) {
-  const changed = await db
-    .prepare(
-      `UPDATE payment SET ${setOwed("owed_cents", "?2")},
-        charged_back_at = CASE WHEN ?2 > 0 THEN coalesce(charged_back_at, ?4) END
-      WHERE id = ?1 AND paid_at IS NOT NULL
-        AND (?2 >= charged_back_cents OR charged_back_cents = ?3)
-        AND (?2 <> charged_back_cents OR (?2 > 0) = (charged_back_at IS NULL))
-      RETURNING refund_cents AS toRefund`,
-    )
-    .bind(id, cents, seen, Date.now())
-    .first<{ toRefund: number }>();
-  if (!changed) return;
-  if (cents >= seen) await mailChargeback(db, id);
-  else if (changed.toRefund) await mailRefundNeeded(db, id);
+async function followMoney(db: D1Database, id: string, mollie: MolliePayment) {
+  let latest: MolliePayment | undefined = mollie;
+  for (let tries = 0; tries < 4; tries++) {
+    const seen = await db
+      .prepare(
+        "SELECT charged_back_cents AS cents FROM payment WHERE id = ?1 AND paid_at IS NOT NULL",
+      )
+      .bind(id)
+      .first<number>("cents");
+    if (seen === null) return; // not paid yet
+    if (tries > 0 || moneyOf(latest).chargedBack !== seen) {
+      latest = await getMolliePayment(mollie.id);
+      if (!latest) return;
+    }
+    const { refunded, chargedBack } = moneyOf(latest);
+    const changed = await db
+      .prepare(
+        `UPDATE payment SET
+          ${setOwed({ refunded: "max(refunded_cents, ?2)", chargedBack: "?3" })}
+        WHERE id = ?1 AND charged_back_cents = ?4 RETURNING refund_cents AS toRefund`,
+      )
+      .bind(id, refunded, chargedBack, seen)
+      .first<{ toRefund: number }>();
+    if (!changed) continue;
+    if (chargedBack > seen) await mailChargeback(db, id);
+    if (chargedBack < seen && changed.toRefund) await mailRefundNeeded(db, id);
+    return;
+  }
+  throw new Error("This payment keeps changing"); // Mollie tells us again
 }
 
 /** Does what the money docs say for a payment that we just read from Mollie. */
@@ -158,27 +186,17 @@ export async function settle(db: D1Database, mollie: MolliePayment) {
     logError("[mollie] Not a payment of ours:", mollie.id);
     return;
   }
-  const { id, amountCents, chargedBackCents: seen } = ours;
-  let chargedBack = centsOf(mollie.amountChargedBack);
-
+  const { id, amountCents } = ours;
   if (mollie.status === "paid") {
-    const paid = centsOf(mollie.amount);
-    const refunded = centsOf(mollie.amountRefunded);
+    const money = moneyOf(mollie);
     const isRight =
       mollie.amount.currency === "EUR" &&
-      paid === amountCents &&
-      refunded + chargedBack === 0;
-    const wrong = { owed: Math.max(0, paid - refunded), chargedBack };
-    const isTaken = await takePayment(db, id, isRight ? {} : { wrong });
-    if (!isTaken) await refundDouble(db, id, wrong);
+      money.paid === amountCents &&
+      money.refunded + money.chargedBack === 0;
+    const isTaken = await takePayment(db, id, isRight ? {} : { wrong: money });
+    if (!isTaken) await refundDouble(db, id, money);
   } else if (["failed", "canceled", "expired"].includes(mollie.status)) {
     await dropPayment(db, id);
   }
-  if (chargedBack < seen) {
-    // Did the bank reverse it, or is this an old answer? So we ask again.
-    const fresh = await getMolliePayment(mollie.id);
-    if (!fresh) return;
-    chargedBack = centsOf(fresh.amountChargedBack);
-  }
-  await noteChargeback(db, id, chargedBack, seen);
+  await followMoney(db, id, mollie);
 }

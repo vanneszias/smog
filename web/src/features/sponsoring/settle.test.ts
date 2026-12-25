@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { actionsOn, makeUser } from "../admin/test-admin";
 import { finishOldPayments } from "./jobs";
-import { approve, markPaid, reject } from "./review";
+import { approve, markPaid, markRefunded, reject } from "./review";
 import { settle } from "./settle";
 import {
   back,
@@ -295,7 +295,7 @@ test("a chargeback after a reject: the bank gave it back, so we do not", async (
   expect(await paymentOf(id)).toMatchObject({
     status: "refund_needed",
     refund_cents: 10000,
-    charged_back_at: null,
+    charged_back_cents: 0,
   });
   expect(mail.subjects()).toEqual([refund("100,00")]);
 });
@@ -315,11 +315,11 @@ test("a reversed chargeback is forgotten, so a reject pays back", async () => {
   const { id, mollieId } = await checkout(["aap"]);
   await pay(mollieId);
   await pay(mollieId, back.chargedBack(5000));
-  expect((await paymentOf(id))?.charged_back_at).not.toBeNull();
+  expect(await paymentOf(id)).toMatchObject({ charged_back_cents: 5000 });
   await pay(mollieId, back.chargedBack(0));
   expect(await paymentOf(id)).toMatchObject({
     status: "paid",
-    charged_back_at: null,
+    charged_back_cents: 0,
   });
   await reject(DB, admin, id, "Nee");
   expect(await paymentOf(id)).toMatchObject({
@@ -328,14 +328,146 @@ test("a reversed chargeback is forgotten, so a reject pays back", async () => {
   });
 });
 
-test("an old answer of Mollie does not undo a newer chargeback", async () => {
+test("an old answer of Mollie never wins, also not a higher one", async () => {
   const { id, mollieId } = await checkout(["aap"]);
   await pay(mollieId);
-  const old = structuredClone(mollie.payments.get(mollieId));
+  const before = structuredClone(mollie.payments.get(mollieId));
   await pay(mollieId, back.chargedBack(5000));
-  await settle(DB, old as never);
-  expect((await paymentOf(id))?.charged_back_at).not.toBeNull();
+  const during = structuredClone(mollie.payments.get(mollieId));
+  await settle(DB, before as never);
+  expect(await paymentOf(id)).toMatchObject({ charged_back_cents: 5000 });
+  await pay(mollieId, back.chargedBack(0));
+  mail.subjects();
+  await settle(DB, during as never);
+  expect(await paymentOf(id)).toMatchObject({ charged_back_cents: 0 });
+  expect(mail.subjects()).toEqual([]);
 });
+
+/** Rejected, so 50 euro must go back. */
+async function owing50() {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId);
+  await reject(DB, admin, id, "Nee");
+  mail.subjects();
+  return { id, mollieId };
+}
+const done = { status: "refunded", refund_cents: 0 };
+
+test("a refund in Mollie closes it, with a click before, after or never", async () => {
+  const never = await owing50();
+  await pay(never.mollieId, back.refunded(2000));
+  expect(await paymentOf(never.id)).toMatchObject({
+    status: "refund_needed",
+    refund_cents: 3000,
+  });
+  await pay(never.mollieId, back.refunded(5000));
+  expect(await paymentOf(never.id)).toMatchObject(done);
+  await expect(markRefunded(DB, admin, never.id, 3000)).rejects.toThrow();
+
+  const before = await owing50();
+  await markRefunded(DB, admin, before.id, 5000);
+  await pay(before.mollieId, back.refunded(5000));
+  expect(await paymentOf(before.id)).toMatchObject({
+    ...done,
+    refunded_cents: 5000,
+  });
+});
+
+test.each([5000, 2000])(
+  "refunded, then %i cents charged back and reversed: we do not pay twice",
+  async (cents) => {
+    const { id, mollieId } = await owing50();
+    change(mollieId, back.refunded(5000)); // and the admin did not click yet
+    await pay(mollieId, back.chargedBack(cents));
+    expect(await paymentOf(id)).toMatchObject(done);
+    await pay(mollieId, back.chargedBack(0));
+    expect(await paymentOf(id)).toMatchObject(done);
+    expect(mail.subjects()).toEqual([
+      toAdmin("De bank haalde geld terug: Jan Peeters"),
+    ]);
+  },
+);
+
+test("a refund for a sponsorship that owes nothing is only written down", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId);
+  await approve(DB, admin, id);
+  await pay(mollieId, back.refunded(5000));
+  expect(await paymentOf(id)).toMatchObject({
+    status: "paid",
+    refund_cents: 0,
+  });
+  expect(await statesOf(id)).toEqual({ aap: "approved" });
+});
+
+test("a payment that keeps changing: Mollie must tell us again", async () => {
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  let cents = 1;
+  // Each time we ask, another webhook was just before us.
+  mollie.onGet = () =>
+    DB.prepare("UPDATE payment SET charged_back_cents = ?1")
+      .bind(cents++)
+      .run();
+  change(mollieId, back.chargedBack(5000));
+  expect((await webhook(mollieId)).status).toBe(503);
+  mollie.onGet = undefined;
+  expect((await webhook(mollieId)).status).toBe(200);
+  expect(await paymentOf(id)).toMatchObject({ charged_back_cents: 5000 });
+});
+
+test("in any order, what is left to refund is right", async () => {
+  let seed = 7;
+  const random = (max: number) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % max;
+  };
+  for (let round = 0; round < 200; round++) {
+    await DB.batch([
+      DB.prepare("DELETE FROM sponsorship"),
+      DB.prepare("DELETE FROM payment"),
+    ]);
+    const { id, mollieId } = await checkout(["aap"]);
+    await pay(mollieId);
+    let [owed, refunded, chargedBack] = [0, 0, 0];
+    const answers = [structuredClone(mollie.payments.get(mollieId))];
+    const steps = [
+      async () => {
+        if (!owed) await reject(DB, admin, id, "Nee");
+        owed = 5000;
+      },
+      async () => {
+        chargedBack = random(6) * 1000;
+      },
+      async () => {
+        await webhook(mollieId);
+        const shown = Number((await paymentOf(id))?.refund_cents);
+        const part = random(2) ? shown : Math.floor(shown / 2);
+        refunded += part;
+        if (part && part === shown && random(2)) {
+          await markRefunded(DB, admin, id, shown);
+        }
+      },
+      () => Promise.all([webhook(mollieId), webhook(mollieId)]),
+      () => settle(DB, answers[random(answers.length)] as never),
+    ];
+    for (let step = 0; step < 8; step++) {
+      await steps[random(steps.length)]?.();
+      change(mollieId, {
+        ...back.refunded(refunded),
+        ...back.chargedBack(chargedBack),
+      });
+      answers.push(structuredClone(mollie.payments.get(mollieId)));
+    }
+    await webhook(mollieId);
+    const left = Math.max(0, owed - refunded - chargedBack);
+    expect(await paymentOf(id), `round ${round}`).toMatchObject({
+      refund_cents: left,
+      status: left ? "refund_needed" : owed ? "refunded" : "paid",
+    });
+  }
+}, 30_000);
 
 test("rejecting twice at once gives back one time the price", async () => {
   const { id, mollieId } = await checkout(["aap", "eten"]);

@@ -98,8 +98,7 @@ function PaymentInfo({
   actions,
 }: Props & { payment: Payment }) {
   const s = useSponsorAdminTexts();
-  const { id, status, mollieId, refundCents, chargedBackAt, chargedBackCents } =
-    payment;
+  const { id, status, mollieId, refundCents, chargedBackCents } = payment;
   return (
     <>
       <p>
@@ -125,13 +124,10 @@ function PaymentInfo({
           {payment.vatNumber}
         </p>
       )}
-      {chargedBackAt && (
+      {chargedBackCents > 0 && (
         <p>
           <strong>
-            {s.chargedBack(
-              formatMoney(chargedBackCents, locale),
-              formatDate(chargedBackAt, locale),
-            )}
+            {s.chargedBack(formatMoney(chargedBackCents, locale))}
           </strong>
         </p>
       )}

@@ -37,7 +37,7 @@ const owePrice = (db: D1Database, id: string, which: string) => {
     / (SELECT count(*) FROM sponsorship WHERE payment_id = payment.id)`;
   return db
     .prepare(
-      `UPDATE payment SET ${setOwed(`owed_cents + ${price}`)}
+      `UPDATE payment SET ${setOwed({ owed: `owed_cents + ${price}` })}
       WHERE id IN (SELECT payment_id FROM sponsorship AS mine WHERE ${which})
       RETURNING id, min(${price}, refund_cents) AS cents`,
     )
@@ -176,7 +176,8 @@ export async function markRefunded(
   const [changed] = await db.batch([
     db
       .prepare(
-        `UPDATE payment SET status = 'refunded', owed_cents = charged_back_cents
+        `UPDATE payment SET status = 'refunded',
+          refunded_cents = refunded_cents + refund_cents
         WHERE id = ?1 AND status = 'refund_needed' AND refund_cents = ?2`,
       )
       .bind(id, seenCents),
