@@ -60,7 +60,7 @@ struct AccountView: View {
 }
 
 /// Both stores want these in the app. The site shows them in the language of the browser.
-private struct LegalLinks: View {
+struct LegalLinks: View {
   var body: some View {
     Link("Privacy", destination: API.privacy)
     Link("Voorwaarden", destination: API.terms)
