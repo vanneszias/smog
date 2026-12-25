@@ -58,14 +58,14 @@ Search and videos need internet. So does a list that someone shared with you.
 
 ## Account
 
-`AccountRepository` holds the user, favorites and lists. It shows the copy on disk first, and asks the server each time the app comes to the front.
+`AccountRepository` holds the user, favorites, lists and, for teachers, lessons. It shows the copy on disk first, and asks the server each time the app comes to the front.
 
 - The token and that copy are one locked file. It never goes in a backup or to a new phone. Signing out deletes it, also offline. So does a `signed_out` answer.
 - Offline, signing out cannot tell the server. The token is gone from the phone, but works until it runs out.
 - Without an account, favorites are slugs in `favorites.json`. After signing in they go to the server. The file is only emptied when the server says yes.
 - Calls with the token wait for each other, so an old answer never replaces a new one.
 - A favorite changes at once, and changes back when the call fails. A list changes when the server answers.
-- You can read lists offline, not change them.
+- You can read lists and lessons offline, not change them.
 
 ## Setup
 

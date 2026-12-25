@@ -5,6 +5,7 @@ import be.zias.smog.data.Catalogue
 import be.zias.smog.data.Category
 import be.zias.smog.data.CodeRequest
 import be.zias.smog.data.Gesture
+import be.zias.smog.data.Lessons
 import be.zias.smog.data.ListChanges
 import be.zias.smog.data.Lists
 import be.zias.smog.data.MyList
@@ -28,6 +29,7 @@ class FakeApi : SmogApi {
   var onAccount: suspend (call: String) -> Unit = { throw IOException("offline") }
   var user = User("someone@example.com", locale = "nl")
   var lists = Lists(emptyList(), emptyList())
+  var lessons = Lessons(emptyList())
   val calls = mutableListOf<String>()
 
   private suspend fun account(call: String) {
@@ -83,6 +85,11 @@ class FakeApi : SmogApi {
   override suspend fun removeFavorite(bearer: String, slug: String) {
     account("removeFavorite $slug")
     lists = lists.copy(favorites = lists.favorites - slug)
+  }
+
+  override suspend fun lessons(bearer: String): Lessons {
+    account("lessons")
+    return lessons
   }
 
   override suspend fun lists(bearer: String): Lists {

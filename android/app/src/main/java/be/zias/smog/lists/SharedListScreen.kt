@@ -3,6 +3,7 @@ package be.zias.smog.lists
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -15,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.zias.smog.R
 import be.zias.smog.account.problemText
+import be.zias.smog.data.Catalogue
 import be.zias.smog.data.Gesture
+import be.zias.smog.data.SharedList
 import be.zias.smog.gestures.CatalogueViewModel
 import be.zias.smog.gestures.Centered
 import be.zias.smog.gestures.ErrorMessage
@@ -41,19 +44,29 @@ fun SharedListScreen(
       val list = state.list
       val problem = state.problem
       when {
-        list != null ->
-          GestureList(all.pick(list.gestures), listState, onOpen) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-              ListTitle(list.name, list.notes)
-              if (list.gestures.isEmpty()) Text(stringResource(R.string.empty_list))
-            }
-          }
+        list != null -> ReadOnlyList(list, all, listState, onOpen)
         // Trying again does not bring it back.
         problem == "not_found" -> Centered { Message(stringResource(R.string.not_found)) }
         problem != null ->
           Centered { ErrorMessage(stringResource(problemText(problem)), viewModel::load) }
         else -> Loading()
       }
+    }
+  }
+}
+
+/** Also for a lesson. */
+@Composable
+fun ReadOnlyList(
+  list: SharedList,
+  all: Catalogue,
+  listState: LazyListState,
+  onOpen: (Gesture) -> Unit,
+) {
+  GestureList(all.pick(list.gestures), listState, onOpen) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+      ListTitle(list.name, list.notes)
+      if (list.gestures.isEmpty()) Text(stringResource(R.string.empty_list))
     }
   }
 }

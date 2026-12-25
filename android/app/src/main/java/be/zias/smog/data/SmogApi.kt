@@ -48,6 +48,9 @@ interface SmogApi {
   @DELETE("api/favorites/{slug}")
   suspend fun removeFavorite(@Header("Authorization") bearer: String, @Path("slug") slug: String)
 
+  /** Only for teachers. The server refuses everyone else. */
+  @GET("api/lessons") suspend fun lessons(@Header("Authorization") bearer: String): Lessons
+
   @GET("api/lists") suspend fun lists(@Header("Authorization") bearer: String): Lists
 
   @POST("api/lists")
@@ -122,7 +125,17 @@ data class Gesture(
 
 @Serializable data class SignedIn(val token: String, val user: User)
 
-@Serializable data class User(val email: String, val name: String? = null, val locale: String)
+/** A role we do not know counts as a normal user. */
+@Serializable
+data class User(
+  val email: String,
+  val name: String? = null,
+  val locale: String,
+  val role: String = "user",
+) {
+  val isTeacher: Boolean
+    get() = role == "teacher" || role == "admin"
+}
 
 /** An empty name removes it. */
 @Serializable data class AccountChanges(val name: String, val locale: String)
@@ -140,6 +153,9 @@ data class MyList(
   val shareUrl: String? = null,
   val updatedAt: String,
 )
+
+/** A lesson is a list that every teacher can see. */
+@Serializable data class Lessons(val lessons: List<MyList>)
 
 @Serializable
 data class SharedList(val name: String, val notes: String? = null, val gestures: List<String>)

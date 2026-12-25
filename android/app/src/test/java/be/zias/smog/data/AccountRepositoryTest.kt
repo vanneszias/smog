@@ -205,4 +205,85 @@ class AccountRepositoryTest {
     assertEquals("list_changed", code)
     assertEquals(api.lists, repository.state.value.account?.lists)
   }
+
+  private suspend fun signInAsTeacher() {
+    api.user = api.user.copy(role = "teacher")
+    api.lists = Lists(listOf("aap"), listOf(list("a", "aap")))
+    api.lessons = Lessons(listOf(list("les", "eten")))
+    signIn()
+    assertEquals(api.lessons.lessons, repository.state.value.account?.lessons)
+  }
+
+  @Test
+  fun teacherReadsLessonsOffline() = test {
+    signInAsTeacher()
+    api.onAccount = offline
+    val again = start()
+    again.refresh()
+    assertEquals(listOf("eten"), again.state.value.lesson("les")?.gestures)
+  }
+
+  @Test
+  fun onlyTeachersAskForLessons() = test {
+    signIn()
+    api.user = api.user.copy(role = "addedLater")
+    repository.refresh()
+    assertNull(repository.state.value.account?.lessons)
+    assertTrue("lessons" !in api.calls)
+    api.user = api.user.copy(role = "admin")
+    repository.refresh()
+    assertTrue("lessons" in api.calls)
+  }
+
+  @Test
+  fun newRoleRemovesLessons() = test {
+    signInAsTeacher()
+    api.user = api.user.copy(role = "user")
+    api.calls.clear()
+    repository.refresh()
+    assertNull(repository.state.value.account?.lessons)
+    assertTrue("les\"" !in vault.text!!)
+    assertTrue("lessons" !in api.calls)
+  }
+
+  @Test
+  fun notAllowedRemovesLessons() = test {
+    signInAsTeacher()
+    api.onAccount = { if (it == "lessons") refuse(403, "not_allowed") }
+    repository.refresh()
+    assertNull(repository.state.value.account?.lessons)
+    assertTrue("les\"" !in vault.text!!)
+    assertEquals(api.lists, repository.state.value.account?.lists)
+  }
+
+  @Test
+  fun failingLessonsKeepTheRest() = test {
+    signInAsTeacher()
+    api.lists = Lists(listOf("eten"), listOf(list("b", "eten")))
+    api.onAccount = { if (it == "lessons") refuse(500, "failed") }
+    repository.refresh()
+    assertEquals(api.lists, repository.state.value.account?.lists)
+    assertEquals(api.lessons.lessons, repository.state.value.account?.lessons)
+  }
+
+  @Test
+  fun signingOutWipesLessons() = test {
+    signInAsTeacher()
+    repository.signOut()
+    assertNull(repository.state.value.lesson("les"))
+    assertNull(vault.text)
+    // Someone else on the same phone.
+    api.user = User("other@example.com", locale = "nl")
+    signIn()
+    assertNull(repository.state.value.account?.lessons)
+  }
+
+  @Test
+  fun oldFileWithoutLessonsStillOpens() = test {
+    vault.text =
+      """{"token":"token","user":{"email":"someone@example.com","locale":"nl"},"lists":{"favorites":["aap"],"lists":[]}}"""
+    repository.refresh()
+    assertEquals(listOf("aap"), repository.state.value.favorites)
+    assertNull(repository.state.value.account?.lessons)
+  }
 }

@@ -54,6 +54,8 @@
   <string name="lists_need_account">Avec un compte, vous créez des listes de gestes. Vous les retrouvez sur tous vos appareils.</string>
   <string name="lists_error">Vos listes n’ont pas pu se charger. Vérifiez votre connexion internet.</string>
   <string name="no_lists">Vous n’avez pas encore de listes.</string>
+  <string name="lessons">Leçons</string>
+  <string name="no_lessons">Il n’y a pas encore de leçons.</string>
   <string name="new_list">Nouvelle liste</string>
   <string name="create_list">Créer la liste</string>
   <string name="notes">Notes</string>
