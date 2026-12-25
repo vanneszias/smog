@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -37,21 +38,29 @@ import kotlinx.coroutines.delay
 
 /**
  * Loops without sound. The player only lives while the app is visible. [atEnd] lies over the end of
- * each loop.
+ * each loop. [findNewUrl] runs when the video does not load. When it finds one, this gets the new
+ * [videoUrl]. Otherwise there is an error, and [onRetry] runs when someone taps "try again".
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun GestureVideo(playbackId: String, gestureName: String, atEnd: (@Composable () -> Unit)?) {
+fun GestureVideo(
+  videoUrl: String,
+  gestureName: String,
+  findNewUrl: suspend () -> Boolean,
+  onRetry: () -> Unit,
+  atEnd: (@Composable () -> Unit)?,
+) {
   val context = LocalContext.current
   val description = stringResource(R.string.video_description, gestureName)
   // Resizing keeps the player. This brings the position back when Android rebuilds the screen.
-  var position by rememberSaveable(playbackId) { mutableLongStateOf(0L) }
+  var position by rememberSaveable(videoUrl) { mutableLongStateOf(0L) }
   var player by remember { mutableStateOf<Player?>(null) }
-  var failed by remember(playbackId) { mutableStateOf(false) }
+  var failed by remember(videoUrl) { mutableStateOf(false) }
+  var showsError by remember(videoUrl) { mutableStateOf(false) }
   var playing by remember { mutableStateOf(false) }
-  var showsEnd by remember(playbackId) { mutableStateOf(false) }
+  var showsEnd by remember(videoUrl) { mutableStateOf(false) }
 
-  LifecycleStartEffect(playbackId) {
+  LifecycleStartEffect(videoUrl) {
     val exoPlayer =
       ExoPlayer.Builder(context).build().apply {
         addListener(
@@ -65,13 +74,18 @@ fun GestureVideo(playbackId: String, gestureName: String, atEnd: (@Composable ()
             }
           }
         )
-        setMediaItem(MediaItem.fromUri("https://stream.mux.com/$playbackId.m3u8"), position)
+        setMediaItem(MediaItem.fromUri(videoUrl), position)
         repeatMode = Player.REPEAT_MODE_ONE
-        volume = 0f
+        trackSelectionParameters =
+          trackSelectionParameters
+            .buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .build()
         playWhenReady = true
         prepare()
       }
     failed = false
+    showsError = false
     player = exoPlayer
     onStopOrDispose {
       position = exoPlayer.currentPosition
@@ -80,6 +94,8 @@ fun GestureVideo(playbackId: String, gestureName: String, atEnd: (@Composable ()
       exoPlayer.release()
     }
   }
+
+  LaunchedEffect(videoUrl, failed) { if (failed) showsError = !findNewUrl() }
 
   // The player does not tell where it is, so we look. Only while it plays.
   val watched = player.takeIf { playing && atEnd != null }
@@ -90,9 +106,11 @@ fun GestureVideo(playbackId: String, gestureName: String, atEnd: (@Composable ()
     }
   }
 
-  if (failed) {
+  if (showsError) {
     ErrorMessage(stringResource(R.string.video_error)) {
+      onRetry()
       failed = false
+      showsError = false
       player?.prepare()
     }
   } else {

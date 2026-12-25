@@ -19,7 +19,13 @@ import be.zias.smog.data.User
 import java.io.IOException
 import okhttp3.ResponseBody
 
-val aap = Gesture("aap", "Aap", categories = listOf("dieren"), playbackId = "video")
+val aap =
+  Gesture(
+    "aap",
+    "Aap",
+    categories = listOf("dieren"),
+    videoUrl = "https://example.com/videos/aap.mp4",
+  )
 val catalogue = Catalogue(listOf(aap), listOf(Category("dieren", "dieren")))
 
 /** Offline until a test says what to answer. */

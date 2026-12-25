@@ -61,6 +61,23 @@ class CatalogueViewModelTest {
   }
 
   @Test
+  fun copyWithoutVideoUrlsLoadsAgain() {
+    // What the app saved when the videos were still at Mux.
+    val old = """{"gestures":[{"slug":"aap","name":"Aap","playbackId":"video"}],"categories":[]}"""
+    folder.root.resolve("gestures-nl.json").writeText(old)
+    api.onGestures = { catalogue }
+    val viewModel = start()
+    viewModel.show("nl")
+    assertEquals(CatalogueState(catalogue), viewModel.state.value)
+
+    // The new copy took its place.
+    api.onGestures = FakeApi().onGestures
+    val offline = start()
+    offline.show("nl")
+    assertEquals(CatalogueState(catalogue), offline.state.value)
+  }
+
+  @Test
   fun retryAfterNoInternet() {
     val viewModel = start()
     viewModel.show("nl")
