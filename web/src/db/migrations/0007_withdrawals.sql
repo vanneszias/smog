@@ -13,4 +13,5 @@ CREATE TABLE `withdrawal` (
 	CONSTRAINT "withdrawal_handled" CHECK(refunded = 0 OR (handled_at IS NOT NULL AND payment_id IS NOT NULL))
 ) STRICT;
 --> statement-breakpoint
-CREATE INDEX `withdrawal_payment` ON `withdrawal` (`payment_id`);
+CREATE INDEX `withdrawal_payment` ON `withdrawal` (`payment_id`);--> statement-breakpoint
+ALTER TABLE `payment` ADD `refunded_by_hand_cents` integer DEFAULT 0 NOT NULL;

@@ -256,7 +256,9 @@ export const payment = sqliteTable(
     vatNumber: text("vat_number"),
     locale: text({ enum: locales }).notNull(),
     owedCents: integer("owed_cents").notNull().default(0), // must go back in total, never goes down
-    refundedCents: integer("refunded_cents").notNull().default(0), // went back
+    refundedCents: integer("refunded_cents").notNull().default(0), // went back, in Mollie and by hand together
+    // The part of it that an admin gave back another way. Mollie does not know that part.
+    refundedByHandCents: integer("refunded_by_hand_cents").notNull().default(0),
     chargedBackCents: integer("charged_back_cents").notNull().default(0), // the bank did it
     // What is left for an admin to give back. Can be more than the price, when someone paid twice.
     refundCents: integer("refund_cents")

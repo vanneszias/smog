@@ -57,6 +57,6 @@ The same rules count when an admin deletes a user.
 ## Jobs (UTC)
 - Every hour: payments open for over 24 hours. Ask Mollie first, then settle or cancel.
 - 00:00: end what ran out and start the waiting renewal, both or neither.
-- 03:15: delete expired sessions and codes, log entries older than 3 years, requests that were never paid after 30 days (see [money](money.md)), withdrawals without a payment 30 days after an admin handled them, drawings that no note uses, logos that no sponsorship uses, videos that no gesture uses, and uploads that broke off. A file younger than a day stays. A video copied from Mux always stays: its name does not start with `smog-`.
+- 03:15: delete expired sessions and codes, log entries older than 3 years, requests that were never paid after 30 days, when Mollie says so too (see [money](money.md)), withdrawals without a payment 30 days after an admin handled them, drawings that no note uses, logos that no sponsorship uses, videos that no gesture uses, and uploads that broke off. A file younger than a day stays. A video copied from Mux always stays: its name does not start with `smog-`.
 - 08:00: send reminders.
 - Copy from: `packages/jobs/src/cron.ts`, `packages/db/src/retention.ts`

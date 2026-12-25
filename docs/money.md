@@ -36,15 +36,18 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 - A consumer can withdraw until 14 days after the day of payment, also from a renewal. The law gives the words: "Hier de overeenkomst herroepen" and "Herroeping bevestigen" (Code of Economic Law, VI.61/2).
 - The page `/sponsor/withdraw` is in the footer of every page, and needs no account. The email after paying has a signed link that knows the payment. That key never works for a renewal, or the other way around.
 - Without the link we take what they type, and never look if it exists. So the answer cannot tell. An admin picks the payment.
-- Everyone gets a confirmation at once, with what they sent and when. The admins get a notice. The same link and address count once.
+- Everyone gets a confirmation at once, with what they sent and when. The admins get a notice. The same link and address count once: a second time only sends the confirmation again, with the first time in it. Closed without a refund? Then it is a new one.
+- What they type cannot hold a link (`://` or `www.`), because it goes in an email to any address.
 - Nothing stops by itself: only a consumer has this right. An admin sees if it was in time and if there is a VAT number, and then:
   - stops all of that payment, also when it runs, with a renewal that waits. All money that did not go back yet gets `refund_needed`. Once per payment, and never more than came in.
+  - An imported, rejected one: we do not know if the old app gave the money back. Then nothing changes here. The admin looks in Mollie and closes it.
   - or closes it without a refund, for example for a company. Then the admin emails them why.
-- Per day: 10 withdrawals per network, 3 per typed address, 5 per link.
+- Per day: 10 withdrawals per network, 5 per link, and 3 confirmations per typed address. Above those 3 it still counts, but no email goes out and the page says so.
+- The admin sees at most 100 open ones, those with a payment first, and the total.
 
 ## Never paid (new)
 - 30 days after it was made, a request that was never paid is deleted, with its payment. Only a `failed` payment without any money, and gestures that all ended as `unpaid` or `cancelled` (an unpaid renewal that an admin stopped).
-- We ask Mollie first. Paid there after all? Then it counts as a late payment. Still open there? Then we wait. Mollie is down? Then tomorrow again.
+- We ask Mollie first. Paid there after all? Then it counts as a late payment. Still open there? Then we wait. Mollie is down? Then tomorrow again. Mollie does not know it? Then we may have another key, so we keep it, and one line in the log says how many.
 - A webhook for a deleted payment gets 200, and a line in the log.
 
 ## Mollie
@@ -68,8 +71,8 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 | Admin rejects it after a chargeback | The same, but only refund what the bank left. |
 | Admin stops it | Gestures are free again. Mark `refund_needed` for a paid renewal that waits. |
 
-- We store facts. `owed_cents`: must go back in total, it never goes down. `refunded_cents`: went back. `charged_back_cents`: the bank took it. `refund_cents` is what is left, and the status follows from it. It can be more than the price, when someone paid too much or twice.
-- An admin gives money back in Mollie. Mollie tells us, so that closes it. Another way? Then the admin marks it as refunded.
+- We store facts. `owed_cents`: must go back in total, it never goes down. `refunded_cents`: went back. `refunded_by_hand_cents`: the part of it that did not go through Mollie, so Mollie's own total comes on top. `charged_back_cents`: the bank took it. `refund_cents` is what is left, and the status follows from it. It can be more than the price, when someone paid too much or twice.
+- An admin gives money back in Mollie. Mollie tells us, so that closes it. Another way? Then the admin marks it as refunded. We ask Mollie first, and only what is left after that is by hand. Mollie is down? Then try later.
 - An answer of Mollie can be old. Is the chargeback not what we have? Then we ask again before we write.
 - An admin marks it as paid? Then we ask Mollie first, and stop the payment there.
 - A sponsor also gets the email "payment received" when we give some or all of it back.

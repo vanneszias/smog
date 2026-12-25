@@ -3,7 +3,12 @@ import type { Locale } from "../../locales";
 import { logChange } from "../admin/log";
 import { checkLimits, networkOf } from "../limits";
 import { Refused } from "../refused";
-import { mailRefundNeeded, mailWithdrawal } from "./emails";
+import {
+  mailRefundNeeded,
+  mailWithdrawal,
+  mailWithdrawn,
+  type Withdrawn,
+} from "./emails";
 import { type Found, ofPayment } from "./find";
 import { formatDate, formatMoney } from "./format";
 import { isPaymentKey } from "./payment-links";
@@ -50,16 +55,31 @@ export async function getWithdrawal(
   };
 }
 
+/** An email to someone else must not carry a link of a stranger. */
+const hasLink = (text: string) => /:\/\/|www\./i.test(text);
+
+/** Someone can use up the emails to an address of someone else, but never their right. */
+async function canMail(email: string) {
+  try {
+    await checkLimits({ [`withdrawals to ${email}`]: maxPerAddress }, 24 * 60);
+    return true;
+  } catch (error) {
+    if (error instanceof Refused) return false;
+    throw error;
+  }
+}
+
 /**
  * Without a link we never look if the address or the payment exists, so the answer
- * cannot tell. With the same link and address it counts once.
+ * cannot tell. With the same link and address it counts once, until an admin closes it
+ * without a refund. They always get a confirmation again: the first can have failed.
  */
 export async function sendWithdrawal(
   db: D1Database,
   typed: { name: string; email: string; about?: string; link?: WithdrawLink },
   locale: Locale,
   ip: string,
-): Promise<{ sentAt: number; mail: "sent" | "failed" | "before" }> {
+): Promise<{ sentAt: number; mail: "sent" | "failed" | "none" }> {
   const { data: input } = WithdrawalInput.safeParse(typed);
   if (!input) throw new Refused("bad_form");
   const { name, email } = input;
@@ -69,69 +89,77 @@ export async function sendWithdrawal(
   }
   const about = link ? null : input.about;
   if (about === undefined) throw new Refused("bad_form");
+  if (about !== null && (hasLink(name) || hasLink(about))) {
+    throw new Refused("no_links");
+  }
 
-  // A link has its own count, so nobody can use up the tries of someone else.
   await checkLimits(
     {
       [`withdrawals ${networkOf(ip)}`]: maxPerNetwork,
-      ...(link
-        ? { [`withdrawals of ${link.id}`]: maxPerLink }
-        : { [`withdrawals to ${email}`]: maxPerAddress }),
+      ...(link && { [`withdrawals of ${link.id}`]: maxPerLink }),
     },
     24 * 60,
     "too_many_withdrawals",
   );
+  const mayMail = Boolean(link) || (await canMail(email));
 
-  const id = crypto.randomUUID();
   const now = Date.now();
-  const made = await db
-    .prepare(
-      `INSERT INTO withdrawal (id, payment_id, name, email, about, created_at)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE NOT EXISTS (
-        SELECT 1 FROM withdrawal
-        WHERE payment_id = ?2 AND email = ?4 AND about IS NULL)`,
-    )
-    .bind(id, link?.id ?? null, name, email, about, now)
-    .run();
-  if (!made.meta.changes) {
-    const sentAt = await db
+  const paymentId = link?.id ?? null;
+  const isSame = `payment_id = ?1 AND email = ?2 AND about IS NULL
+    AND (handled_at IS NULL OR refunded = 1)`;
+  const [made, first] = await db.batch<Withdrawn>([
+    db
       .prepare(
-        "SELECT created_at FROM withdrawal WHERE payment_id = ?1 AND email = ?2 AND about IS NULL",
+        `INSERT INTO withdrawal (id, payment_id, name, email, about, created_at)
+        SELECT ?3, ?1, ?4, ?2, ?5, ?6
+        WHERE NOT EXISTS (SELECT 1 FROM withdrawal WHERE ${isSame})`,
       )
-      .bind(link?.id, email)
-      .first<number>("created_at");
-    return { sentAt: sentAt ?? now, mail: "before" };
-  }
-  const isMailed = await mailWithdrawal(
-    db,
-    { name, email, about, paymentId: link?.id ?? null, createdAt: now },
-    locale,
-  );
-  return { sentAt: now, mail: isMailed ? "sent" : "failed" };
+      .bind(paymentId, email, crypto.randomUUID(), name, about, now),
+    // Only finds one with a link. Then it is the one we just made, or the first.
+    db
+      .prepare(
+        `SELECT name, email, about, payment_id AS paymentId, created_at AS createdAt
+        FROM withdrawal WHERE ${isSame} ORDER BY created_at DESC LIMIT 1`,
+      )
+      .bind(paymentId, email),
+  ]);
+  const sent = first?.results[0] ?? {
+    ...{ name, email, about, paymentId },
+    createdAt: now,
+  };
+  const isMailed = mayMail && (await mailWithdrawn(db, sent, locale));
+  if (made?.meta.changes) await mailWithdrawal(db, sent);
+  const mail = isMailed ? "sent" : mayMail ? "failed" : "none";
+  return { sentAt: sent.createdAt, mail };
 }
 
 // From here only for admins. The pages check that.
 
 export type OpenWithdrawal = Withdrawal & { rows: Found[] };
 
-/** What an admin still has to do, the oldest first. */
+/**
+ * What an admin still has to do. Those with a payment first, because anyone can send one
+ * without. Then the oldest. At most 100, so `total` can be more.
+ */
 export async function findOpenWithdrawals(
   db: D1Database,
   locale: Locale,
-): Promise<OpenWithdrawal[]> {
+): Promise<{ open: OpenWithdrawal[]; total: number }> {
   const { results } = await db
     .prepare(
       `SELECT id, payment_id AS paymentId, name, email, about, created_at AS createdAt,
-        handled_at AS handledAt, refunded
-      FROM withdrawal WHERE handled_at IS NULL ORDER BY created_at LIMIT 100`,
+        handled_at AS handledAt, refunded, count(*) OVER () AS total
+      FROM withdrawal WHERE handled_at IS NULL
+      ORDER BY payment_id IS NULL, created_at LIMIT 100`,
     )
-    .all<Withdrawal>();
-  return Promise.all(
+    .all<Withdrawal & { total: number }>();
+  const open = await Promise.all(
     results.map(async (row) => ({
       ...row,
       rows: row.paymentId ? await ofPayment(db, row.paymentId, locale) : [],
     })),
   );
+  return { open, total: results[0]?.total ?? 0 };
 }
 
 /** Someone came without a link, and the admin found the payment. */
@@ -154,10 +182,18 @@ export async function linkWithdrawal(
   if (!changed?.meta.changes) throw new Refused("changed");
 }
 
+/**
+ * The import does not know if the old app gave the money of a rejected one back. We
+ * always write that down in `owed_cents`, so without it an admin must look in Mollie.
+ */
+const isUnknown = `EXISTS (SELECT 1 FROM payment WHERE id = ?1 AND owed_cents < amount_cents
+    * (SELECT count(*) FROM sponsorship WHERE payment_id = ?1 AND end_reason = 'rejected')
+    / (SELECT count(*) FROM sponsorship WHERE payment_id = ?1))`;
 // One time for each payment, also when it has two withdrawals or gets two clicks.
 const canRefund = `EXISTS (SELECT 1 FROM withdrawal
     WHERE payment_id = ?1 AND handled_at IS NULL)
-  AND NOT EXISTS (SELECT 1 FROM withdrawal WHERE payment_id = ?1 AND refunded = 1)`;
+  AND NOT EXISTS (SELECT 1 FROM withdrawal WHERE payment_id = ?1 AND refunded = 1)
+  AND NOT ${isUnknown}`;
 /**
  * What we did not give back yet. A gesture that was rejected or never went on is in
  * `owed_cents` already, and so is a renewal that was stopped before its year.
@@ -190,12 +226,21 @@ export async function refundWithdrawal(
     db
       .prepare(
         `UPDATE withdrawal SET handled_at = ?2, refunded = 1
-        WHERE payment_id = ?1 AND handled_at IS NULL`,
+        WHERE payment_id = ?1 AND handled_at IS NULL AND NOT ${isUnknown}`,
       )
       .bind(paymentId, Date.now()),
     logChange(db, adminId, "withdrawal.refund", paymentId),
   ]);
-  if (!changed?.meta.changes) throw new Refused("changed");
+  if (!changed?.meta.changes) {
+    const mustLook = await db
+      .prepare(
+        `SELECT 1 FROM withdrawal
+        WHERE payment_id = ?1 AND handled_at IS NULL AND ${isUnknown}`,
+      )
+      .bind(paymentId)
+      .first();
+    throw new Refused(mustLook ? "look_in_mollie" : "changed");
+  }
   for (const refund of refunds?.results ?? []) {
     if (refund.cents) await mailRefundNeeded(db, refund.id);
   }

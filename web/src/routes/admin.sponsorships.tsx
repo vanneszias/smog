@@ -175,10 +175,13 @@ function Sponsorships() {
       <p role="status" ref={status} tabIndex={-1}>
         {action.message}
       </p>
-      {withdrawals.length > 0 && (
+      {withdrawals.total > 0 && (
         <section aria-labelledby="withdrawals">
-          <h2 id="withdrawals">{s.withdrawals}</h2>
-          {withdrawals.map((withdrawal) => (
+          <h2 id="withdrawals">{s.withdrawals(withdrawals.total)}</h2>
+          {withdrawals.total > withdrawals.open.length && (
+            <p>{s.moreWithdrawals}</p>
+          )}
+          {withdrawals.open.map((withdrawal) => (
             <WithdrawalCard
               key={withdrawal.id}
               withdrawal={withdrawal}

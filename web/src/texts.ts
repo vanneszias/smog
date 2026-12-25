@@ -134,6 +134,12 @@ export const texts: Record<Locale, Texts> = {
         "Kies een PNG, JPEG of WebP tot 2 MB en 2000 pixels breed of hoog.",
       too_many_checkouts:
         "Er zijn vandaag te veel sponsoringen gestart. Probeer het morgen opnieuw.",
+      no_links:
+        "Laat links weg, zoals www. of https://. Schrijf alleen je naam en welke gebaren.",
+      look_in_mollie:
+        "Dit komt uit de oude app, dus hier valt niets terug te betalen. Kijk in Mollie wat er al terug is en betaal daar de rest terug. Sluit de herroeping dan zelf.",
+      ask_mollie_later:
+        "Mollie antwoordt nu niet, dus we weten niet wat daar al terugbetaald is. Er is niets veranderd. Probeer het later opnieuw.",
       too_many_withdrawals:
         "Dit formulier werd vandaag te vaak verstuurd. Mail je herroeping naar info@smog.vlaanderen, dat telt ook.",
       gesture_taken:
@@ -267,6 +273,12 @@ export const texts: Record<Locale, Texts> = {
         "Pick a PNG, JPEG or WebP up to 2 MB and 2000 pixels wide or high.",
       too_many_checkouts:
         "Too many sponsorships were started today. Try again tomorrow.",
+      no_links:
+        "Leave out links, like www. or https://. Only write your name and which gestures.",
+      look_in_mollie:
+        "This came from the old app, so there is nothing we can mark to refund here. Look in Mollie what went back already and refund the rest there. Then close the withdrawal yourself.",
+      ask_mollie_later:
+        "Mollie does not answer right now, so we do not know what was refunded there already. Nothing has changed. Try again later.",
       too_many_withdrawals:
         "This form was sent too often today. Email your withdrawal to info@smog.vlaanderen, that counts too.",
       gesture_taken:
@@ -409,6 +421,12 @@ export const texts: Record<Locale, Texts> = {
         "Choisissez un PNG, JPEG ou WebP de 2 Mo et 2000 pixels de large ou de haut au maximum.",
       too_many_checkouts:
         "Trop de parrainages ont été commencés aujourd'hui. Réessayez demain.",
+      no_links:
+        "Laissez les liens de côté, comme www. ou https://. Écrivez seulement votre nom et quels gestes.",
+      look_in_mollie:
+        "Ceci vient de l'ancienne application, donc rien n'est à rembourser ici. Regardez dans Mollie ce qui est déjà remboursé et remboursez-y le reste. Clôturez ensuite vous-même la rétractation.",
+      ask_mollie_later:
+        "Mollie ne répond pas pour le moment, nous ne savons donc pas ce qui y est déjà remboursé. Rien n'a changé. Réessayez plus tard.",
       too_many_withdrawals:
         "Ce formulaire a été envoyé trop souvent aujourd'hui. Envoyez votre rétractation à info@smog.vlaanderen, cela compte aussi.",
       gesture_taken:

@@ -39,7 +39,8 @@ type SponsorAdminTexts = {
   fix: (name: string) => string;
   newLogo: string;
   dropLogo: string;
-  withdrawals: string;
+  withdrawals: (total: number) => string;
+  moreWithdrawals: string;
   wrote: string;
   inTime: (days: number) => string;
   tooLate: (days: number) => string;
@@ -118,7 +119,9 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Verander naam of logo van ${name}`,
     newLogo: "Nieuw logo (PNG, JPEG of WebP, tot 2 MB en 2000 pixels)",
     dropLogo: "Haal het logo weg",
-    withdrawals: "Herroepingen",
+    withdrawals: (total) => `Herroepingen (${total})`,
+    moreWithdrawals:
+      "Je ziet er 100. Handel er eerst een paar af, dan komen de andere.",
     wrote: "Schreef",
     inTime: (days) =>
       `Op tijd: ${days === 1 ? "1 dag" : `${days} dagen`} na de dag van betaling.`,
@@ -132,13 +135,14 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     refundAllHelp:
       "De naam verdwijnt meteen en de gebaren zijn weer vrij. Een verlenging die wacht, stopt ook. De betaling komt bij Terug te betalen. Betaal ze daar terug in Mollie, binnen 14 dagen na de herroeping. De sponsor krijgt geen e-mail.",
     refundAllSure: "Ja, stop en betaal terug",
-    refundAllDone: "Alles is gestopt. Het geld staat nu bij Terug te betalen.",
+    refundAllDone:
+      "Alles is gestopt. Moet er nog geld terug, dan staat het bij Terug te betalen.",
     noMatch: "Verstuurd zonder onze link. Zoek eerst de betaling.",
     pickPayment: "Betaling",
     sameEmail: "Zelfde e-mailadres",
     close: (name) => `Sluit de herroeping van ${name} zonder terugbetaling`,
     closeHelp:
-      "Bijvoorbeeld voor een bedrijf, of als het te laat is. De sponsoring loopt door. Mail zelf waarom, want dat doen wij niet.",
+      "Bijvoorbeeld voor een bedrijf, of als het te laat is. Een sponsoring die loopt, loopt door. Mail zelf waarom, want dat doen wij niet.",
     closeSure: "Ja, dit is afgehandeld",
     closed: "Afgehandeld",
   },
@@ -198,7 +202,9 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Change the name or logo of ${name}`,
     newLogo: "New logo (PNG, JPEG or WebP, up to 2 MB and 2000 pixels)",
     dropLogo: "Remove the logo",
-    withdrawals: "Withdrawals",
+    withdrawals: (total) => `Withdrawals (${total})`,
+    moreWithdrawals:
+      "You see 100 of them. Handle some first, then the others come.",
     wrote: "Wrote",
     inTime: (days) =>
       `In time: ${days === 1 ? "1 day" : `${days} days`} after the day of payment.`,
@@ -212,13 +218,14 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     refundAllHelp:
       "The name goes away right now and the gestures are free again. A renewal that waits stops too. The payment moves to To refund. Refund it there in Mollie, within 14 days after the withdrawal. The sponsor gets no email.",
     refundAllSure: "Yes, stop and refund",
-    refundAllDone: "Everything is stopped. The money is now under To refund.",
+    refundAllDone:
+      "Everything is stopped. Is there money to give back? Then it is under To refund.",
     noMatch: "Sent without our link. Find the payment first.",
     pickPayment: "Payment",
     sameEmail: "Same email address",
     close: (name) => `Close the withdrawal of ${name} without a refund`,
     closeHelp:
-      "For example for a company, or when it is too late. The sponsorship goes on. Email them why yourself, because we do not.",
+      "For example for a company, or when it is too late. A sponsorship that runs goes on. Email them why yourself, because we do not.",
     closeSure: "Yes, this is handled",
     closed: "Handled",
   },
@@ -278,7 +285,9 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
     fix: (name) => `Modifier le nom ou le logo de ${name}`,
     newLogo: "Nouveau logo (PNG, JPEG ou WebP, jusqu'à 2 Mo et 2000 pixels)",
     dropLogo: "Enlever le logo",
-    withdrawals: "Rétractations",
+    withdrawals: (total) => `Rétractations (${total})`,
+    moreWithdrawals:
+      "Vous en voyez 100. Traitez-en d'abord quelques-unes, puis les autres viennent.",
     wrote: "A écrit",
     inTime: (days) =>
       `Dans les temps : ${days < 2 ? `${days} jour` : `${days} jours`} après le jour du paiement.`,
@@ -295,13 +304,13 @@ export const sponsorAdminTexts: Record<Locale, SponsorAdminTexts> = {
       "Le nom disparaît tout de suite et les gestes sont de nouveau libres. Une prolongation qui attend s'arrête aussi. Le paiement passe sous À rembourser. Remboursez-le là dans Mollie, dans les 14 jours après la rétractation. Le parrain ne reçoit pas d'e-mail.",
     refundAllSure: "Oui, arrêter et rembourser",
     refundAllDone:
-      "Tout est arrêté. L'argent se trouve maintenant sous À rembourser.",
+      "Tout est arrêté. S'il reste de l'argent à rembourser, il se trouve sous À rembourser.",
     noMatch: "Envoyée sans notre lien. Cherchez d'abord le paiement.",
     pickPayment: "Paiement",
     sameEmail: "Même adresse e-mail",
     close: (name) => `Clôturer la rétractation de ${name} sans remboursement`,
     closeHelp:
-      "Par exemple pour une entreprise, ou si c'est trop tard. Le parrainage continue. Écrivez-leur vous-même pourquoi, car nous ne le faisons pas.",
+      "Par exemple pour une entreprise, ou si c'est trop tard. Un parrainage en cours continue. Écrivez-leur vous-même pourquoi, car nous ne le faisons pas.",
     closeSure: "Oui, c'est traité",
     closed: "Traitée",
   },

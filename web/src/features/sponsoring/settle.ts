@@ -145,6 +145,7 @@ async function refundDouble(db: D1Database, id: string, money: Money) {
 
 /**
  * Writes down what went back since. A refund only grows, so there the highest is right.
+ * Mollie only knows its own part, so what went back by hand comes on top.
  * A chargeback can also be reversed, and an answer of Mollie can be old. So we look what
  * we have, ask Mollie after that, and only write when we still have the same.
  */
@@ -166,7 +167,7 @@ async function followMoney(db: D1Database, id: string, mollie: MolliePayment) {
     const changed = await db
       .prepare(
         `UPDATE payment SET
-          ${setOwed({ refunded: "max(refunded_cents, ?2)", chargedBack: "?3" })}
+          ${setOwed({ refunded: "max(refunded_cents, ?2 + refunded_by_hand_cents)", chargedBack: "?3" })}
         WHERE id = ?1 AND charged_back_cents = ?4 RETURNING refund_cents AS toRefund`,
       )
       .bind(id, refunded, chargedBack, seen)

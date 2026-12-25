@@ -116,7 +116,7 @@ Ook Google, Apple, Mollie en Mux kunnen gegevens buiten de Europese Unie gebruik
 - Het technische logboek: hoogstens 7 dagen.
 - Wat beheerders deden: 3 jaar.
 - Sponsoring, betaling en factuur: 7 jaar na het einde van het boekjaar, zoals de wet voor boekhouding vraagt. Een herroeping blijft even lang als de betaling waar ze bij hoort.
-- Een aanvraag die je nooit betaalde: 30 dagen. Kan de betaling dan nog binnenkomen, dan wachten we tot dat voorbij is.
+- Een aanvraag die je nooit betaalde: 30 dagen. Weten we van Mollie nog niet zeker dat er geen geld meer komt, dan wachten we daarop.
 - Een herroeping waar we geen betaling bij vinden: tot 30 dagen nadat we ze afhandelden.
 
 Verwijder je je account? Dan gaan je account, favorieten en lijsten meteen weg. Links naar je lijsten werken niet meer, behalve van een lijst die je zonder account deelde in de oude app. Je gegevens staan nog hoogstens 30 dagen in een reservekopie van de database. Gegevens over een sponsoring blijven, want die moeten we van de wet bewaren.

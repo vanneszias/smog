@@ -57,21 +57,28 @@ const wasNeverPaid = `payment.status = 'failed' AND payment.paid_at IS NULL
 
 /**
  * Every night: what was not paid 30 days after it was made goes. We ask Mollie first. Is
- * it paid there after all? Then that counts. Can it still be paid? Then we wait.
+ * it paid there after all? Then that counts. Can it still be paid? Then we wait. Does
+ * Mollie not know it? Then we may have the wrong key, so we keep it. In random order, so
+ * the ones that stay never block the others.
  */
 export async function deleteNeverPaid(db: D1Database) {
   const before = Date.now() - 30 * day;
   const { results } = await db
     .prepare(
       `SELECT id, mollie_id AS mollieId FROM payment
-      WHERE ${wasNeverPaid} ORDER BY created_at LIMIT 100`,
+      WHERE ${wasNeverPaid} ORDER BY random() LIMIT 100`,
     )
     .bind(before)
     .all<{ id: string; mollieId: string | null }>();
   if (!results.length || !canPay()) return;
+  let unknown = 0;
   for (const { id, mollieId } of results) {
     try {
       const mollie = mollieId && (await getMolliePayment(mollieId));
+      if (mollie === undefined) {
+        unknown++;
+        continue;
+      }
       if (mollie && !isOver(mollie)) {
         await settle(db, mollie);
         continue;
@@ -90,6 +97,9 @@ export async function deleteNeverPaid(db: D1Database) {
     } catch (error) {
       logError("[sponsoring] Failed to delete a payment:", error); // tomorrow again
     }
+  }
+  if (unknown) {
+    logError("[sponsoring] Never paid, but not known at Mollie:", unknown);
   }
 }
 

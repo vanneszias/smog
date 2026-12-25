@@ -39,7 +39,13 @@ test("0005 moves the videos to R2 and loses nothing", async () => {
   const before = await Promise.all(children.map(readAll));
   expect(before.map((rows) => rows.length)).toEqual([2, 2, 2, 1, 1]);
 
+  await EMPTY_DB.exec(
+    "INSERT INTO payment (id, status, amount_cents, email, name, locale, owed_cents, refunded_cents, created_at, paid_at) VALUES ('p', 'refunded', 5000, 'x', 'x', 'nl', 5000, 5000, 0, 1)",
+  );
   await applyD1Migrations(EMPTY_DB, TEST_MIGRATIONS);
+  expect(await readAll("payment")).toMatchObject([
+    { refunded_cents: 5000, refunded_by_hand_cents: 0, refund_cents: 0 },
+  ]);
   expect(await Promise.all(children.map(readAll))).toEqual(before);
   expect(await readAll("gesture")).toEqual([
     {

@@ -673,6 +673,11 @@ test("every old status gets its new one", async () => {
   expect(
     all("SELECT paid_at, marked_paid_at FROM payment WHERE mollie_id = 'tr_c'"),
   ).toEqual([{ paid_at: start + 7, marked_paid_at: start + 7 }]);
+  // We never make up what went back. Mollie tells that later.
+  expect(
+    all(`SELECT DISTINCT owed_cents, refunded_cents, refunded_by_hand_cents
+      FROM payment`),
+  ).toEqual([{ owed_cents: 0, refunded_cents: 0, refunded_by_hand_cents: 0 }]);
 });
 
 // The mask

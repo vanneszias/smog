@@ -275,7 +275,7 @@ export async function mailReminder(
   return isSent;
 }
 
-type Sent = {
+export type Withdrawn = {
   name: string;
   email: string;
   about: string | null;
@@ -283,55 +283,66 @@ type Sent = {
   createdAt: number;
 };
 
-/**
- * The proof for who withdraws, and work for the admins. Gives true when the proof went
- * out. Never says if we found a payment: the address can be of someone else.
- */
-export async function mailWithdrawal(
+/** What they wrote, or what they sponsor when they used our link. */
+async function contractOf(
   db: D1Database,
-  { name, email, about, paymentId, createdAt }: Sent,
+  { about, paymentId }: Withdrawn,
+  locale: Locale,
+) {
+  if (!paymentId) return { about: about ?? "", contact: [] };
+  const { payment, rows } = await paymentRows(db, paymentId, locale);
+  return {
+    about: emailTexts[locale].withdrawnPayment(
+      names(rows),
+      formatDate(payment.paidAt ?? 0, locale),
+      formatMoney(payment.amountCents, locale),
+    ),
+    contact: contactLines(payment, locale),
+  };
+}
+
+/**
+ * The proof for who withdraws. Gives true when it went out. Never says if we found a
+ * payment: the address can be of someone else.
+ */
+export async function mailWithdrawn(
+  db: D1Database,
+  withdrawn: Withdrawn,
   locale: Locale,
 ): Promise<boolean> {
-  /** What they wrote, or what they sponsor when they used our link. */
-  const contract = async (locale: Locale) => {
-    if (!paymentId) return { about: about ?? "", contact: [] };
-    const { payment, rows } = await paymentRows(db, paymentId, locale);
-    return {
-      about: emailTexts[locale].withdrawnPayment(
-        names(rows),
-        formatDate(payment.paidAt ?? 0, locale),
-        formatMoney(payment.amountCents, locale),
-      ),
-      contact: contactLines(payment, locale),
-    };
-  };
+  const { name, email, createdAt } = withdrawn;
   let isSent = false;
   await safely(async () => {
     const t = emailTexts[locale];
+    const { about } = await contractOf(db, withdrawn, locale);
     isSent = await send(email, locale, t.withdrawnSubject, [
       t.hello(name),
       t.withdrawn(formatDateTime(createdAt, locale)),
-      t.withdrawnContract((await contract(locale)).about),
+      t.withdrawnContract(about),
       t.withdrawnBy(name, email),
       t.withdrawnNext,
       t.withdrawnNotYou,
     ]);
   });
-  await safely(() =>
+  return isSent;
+}
+
+/** The notice for the admins. */
+export const mailWithdrawal = (db: D1Database, withdrawn: Withdrawn) =>
+  safely(() =>
     sendAdmins(db, async (locale) => {
       const t = emailTexts[locale];
-      const found = await contract(locale);
+      const { name, email, createdAt } = withdrawn;
+      const { about, contact } = await contractOf(db, withdrawn, locale);
       return [
         t.withdrawalSubject(name),
         [
           t.withdrawal(name, email, formatDateTime(createdAt, locale)),
-          t.withdrawalContract(found.about),
+          t.withdrawalContract(about),
           t.withdrawalHow,
           adminUrl(),
-          ...found.contact,
+          ...contact,
         ],
       ];
     }),
   );
-  return isSent;
-}

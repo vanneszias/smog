@@ -38,10 +38,12 @@ Sign in with any address, like `me@example.com`. No email goes out: the code is 
 Make yourself an admin, after you signed in once:
 
 ```bash
-bunx wrangler d1 execute smog-web --local --config wrangler.jsonc --command "UPDATE user SET role = 'admin' WHERE email = 'me@example.com'"
+bunx wrangler d1 execute smog-web-local --local --config wrangler.jsonc --command "UPDATE user SET role = 'admin' WHERE email = 'me@example.com'"
 ```
 
 On staging, use `smog-web-staging --env staging --remote`. After that, admins give others a role on `/admin/users`.
+
+Your own database and bucket are called `smog-web-local`. `smog-web` is production, so never use that name here.
 
 Before you push:
 

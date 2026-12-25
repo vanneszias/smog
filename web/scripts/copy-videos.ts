@@ -13,7 +13,7 @@ const run = promisify(execFile);
 
 const [listFile, ...where] = process.argv.slice(2);
 const target = {
-  "--local": ["smog-web", "--local"],
+  "--local": ["smog-web-local", "--local"],
   "--env staging": ["smog-web-staging", "--remote"],
   "--env production": ["smog-web", "--remote", "--jurisdiction", "eu"],
 }[where.join(" ")];

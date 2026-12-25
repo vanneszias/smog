@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // The top is for your own computer. Staging and production are below, and each needs everything again.
+  // Names here end in "-local": Wrangler can find a database online by its name, and "smog-web" is production.
   "name": "smog-web-local",
   "main": "src/server.ts",
   "compatibility_date": "2026-12-01",
@@ -26,7 +27,7 @@
     "crons": ["0 * * * *", "0 0 * * *", "15 3 * * *", "0 8 * * *"]
   },
   // Videos, drawings of teachers and logos of sponsors. Private: only our own code reads it.
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "smog-web-local" }],
   // What people without an account saved in the old app. See move/README.md.
   "kv_namespaces": [{ "binding": "GUESTS" }],
   // "media" only works online and wants a Cloudflare account, so it is not here: without it a video on your own computer stays as it is.
@@ -35,7 +36,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "smog-web",
+      "database_name": "smog-web-local",
       "migrations_dir": "src/db/migrations"
     }
   ],

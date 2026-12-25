@@ -115,7 +115,8 @@ CREATE TABLE payment (
   vat_number TEXT,
   locale TEXT NOT NULL CHECK (locale IN ('nl','en','fr')),
   owed_cents INTEGER NOT NULL DEFAULT 0 CHECK (owed_cents >= 0), -- must go back in total, never goes down
-  refunded_cents INTEGER NOT NULL DEFAULT 0 CHECK (refunded_cents >= 0), -- went back
+  refunded_cents INTEGER NOT NULL DEFAULT 0 CHECK (refunded_cents >= 0), -- went back, in Mollie and by hand together
+  refunded_by_hand_cents INTEGER NOT NULL DEFAULT 0, -- the part that did not go through Mollie
   charged_back_cents INTEGER NOT NULL DEFAULT 0 CHECK (charged_back_cents >= 0), -- the bank did it
   refund_cents INTEGER NOT NULL AS (max(0, owed_cents - refunded_cents - charged_back_cents)), -- left for an admin to give back, can be more than the price
   created_at INTEGER NOT NULL,

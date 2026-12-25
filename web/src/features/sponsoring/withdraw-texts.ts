@@ -16,7 +16,7 @@ type WithdrawTexts = {
   received: (time: string) => string;
   mail: {
     sent: (email: string) => string;
-    before: string;
+    none: string;
     failed: string;
   };
   after: string;
@@ -42,7 +42,7 @@ export const withdrawTexts: Record<Locale, WithdrawTexts> = {
     received: (time) => `We kregen je herroeping op ${time}.`,
     mail: {
       sent: (email) => `We mailden een bevestiging naar ${email}.`,
-      before: "Je had ze al gestuurd, en één keer is genoeg.",
+      none: "We sturen hiervoor geen e-mail. Maak een foto van deze pagina als bewijs. Je herroeping telt.",
       failed:
         "De bevestiging mailen lukte niet. Maak een foto van deze pagina, of mail naar info@smog.vlaanderen. Je herroeping telt.",
     },
@@ -66,7 +66,7 @@ export const withdrawTexts: Record<Locale, WithdrawTexts> = {
     received: (time) => `We received your withdrawal on ${time}.`,
     mail: {
       sent: (email) => `We emailed a confirmation to ${email}.`,
-      before: "You had sent it already, and once is enough.",
+      none: "We do not send an email for this one. Take a picture of this page as proof. Your withdrawal counts.",
       failed:
         "We could not email the confirmation. Take a picture of this page, or email info@smog.vlaanderen. Your withdrawal counts.",
     },
@@ -91,7 +91,7 @@ export const withdrawTexts: Record<Locale, WithdrawTexts> = {
     received: (time) => `Nous avons reçu votre rétractation le ${time}.`,
     mail: {
       sent: (email) => `Nous avons envoyé une confirmation à ${email}.`,
-      before: "Vous l'aviez déjà envoyée, et une fois suffit.",
+      none: "Nous n'envoyons pas d'e-mail pour celle-ci. Prenez une photo de cette page comme preuve. Votre rétractation compte.",
       failed:
         "La confirmation par e-mail n'a pas pu partir. Prenez une photo de cette page, ou écrivez à info@smog.vlaanderen. Votre rétractation compte.",
     },

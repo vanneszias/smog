@@ -118,7 +118,7 @@ Google, Apple, Mollie and Mux can also use data outside the European Union. Thei
 - The technical log: at most 7 days.
 - What admins did: 3 years.
 - Sponsorship, payment and invoice: 7 years after the end of the financial year, as the law on bookkeeping asks. A withdrawal stays as long as the payment it belongs to.
-- A request that you never paid for: 30 days. Can the payment still come in then? Then we wait until that is over.
+- A request that you never paid for: 30 days. Do we not know for sure from Mollie that no money will come? Then we wait for that.
 - A withdrawal that fits no payment: until 30 days after we handled it.
 
 Do you delete your account? Then your account, favorites and lists go at once. Links to your lists stop working, except for a list you shared without an account in the old app. Your data stays in a backup of the database for at most 30 days. Data about a sponsorship stays, because the law makes us keep it.

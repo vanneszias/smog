@@ -29,7 +29,7 @@ export function readPlace(typed: Place) {
   return typed.env && database
     ? { database, where: ["--remote", "--env", typed.env] }
     : {
-        database: "smog-web",
+        database: "smog-web-local",
         where: [
           "--local",
           ...(typed["persist-to"] ? ["--persist-to", typed["persist-to"]] : []),

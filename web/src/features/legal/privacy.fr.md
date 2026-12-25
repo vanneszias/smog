@@ -118,7 +118,7 @@ Google, Apple, Mollie et Mux peuvent aussi utiliser des données en dehors de l'
 - Le journal technique : au maximum 7 jours.
 - Ce que les administrateurs ont fait : 3 ans.
 - Parrainage, paiement et facture : 7 ans après la fin de l'exercice comptable, comme la loi sur la comptabilité le demande. Une rétractation reste aussi longtemps que le paiement auquel elle appartient.
-- Une demande que vous n'avez jamais payée : 30 jours. Le paiement peut encore arriver à ce moment-là ? Nous attendons alors que ce soit terminé.
+- Une demande que vous n'avez jamais payée : 30 jours. Mollie ne nous confirme pas encore qu'aucun argent n'arrivera ? Nous attendons alors cette certitude.
 - Une rétractation pour laquelle nous ne trouvons pas de paiement : jusqu'à 30 jours après l'avoir traitée.
 
 Vous supprimez votre compte ? Votre compte, vos favoris et vos listes disparaissent alors tout de suite. Les liens vers vos listes ne fonctionnent plus, sauf pour une liste partagée sans compte dans l'ancienne application. Vos données restent encore au maximum 30 jours dans une copie de sauvegarde de la base de données. Les données d'un parrainage restent, car la loi nous oblige à les garder.

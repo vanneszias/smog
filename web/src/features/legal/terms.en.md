@@ -79,7 +79,7 @@ This is for you if you sponsor as a consumer, so not for your work or your compa
 
 You can change your mind until 14 days after the day you paid. You do not have to say why. Do it before that time is over, in one of these ways:
 
-- On the page [Withdraw from the contract here](/sponsor/withdraw). You do not need an account. Click "Confirm withdrawal" there and we email you a confirmation at once, with what you sent and when. The link is also at the bottom of every page and in the email after your payment.
+- On the page [Withdraw from the contract here](/sponsor/withdraw). You do not need an account. Click "Confirm withdrawal" there and we email you a confirmation at once, with what you sent and when. If we cannot send an email, the page tells you. The link is also at the bottom of every page and in the email after your payment.
 - With a clear message, for example an email to [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
 
 You get everything back, also when your name is online already. We do that within 14 days after your message, in the same way as you paid. It costs you nothing.

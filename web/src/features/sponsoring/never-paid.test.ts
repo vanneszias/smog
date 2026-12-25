@@ -77,10 +77,38 @@ test("a webhook for a deleted payment ends quietly", async () => {
   expect(await isGone(id)).toBe(true);
 });
 
-test("Mollie does not know it, or never made it: deleted too", async () => {
-  const imported = await checkout(["aap"]); // like the masked ones on staging
+test("Mollie does not know it: it stays, and one line says how many", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const unknown = [await checkout(["aap"]), await checkout(["eten"])];
+  for (const { mollieId } of unknown) {
+    await pay(mollieId, { status: "expired" });
+    mollie.payments.delete(mollieId);
+  }
+  clock += 31 * day;
+  await deleteNeverPaid(DB);
+  for (const { id } of unknown) expect(await isGone(id)).toBe(false);
+  expect(error.mock.calls).toEqual([[expect.any(String), 2]]);
+});
+
+test("those that stay do not block the others", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { id, mollieId } = await checkout(["aap"]);
+  await pay(mollieId, { status: "expired" });
+  await DB.prepare(
+    `INSERT INTO payment (id, mollie_id, status, amount_cents, email, name, locale, created_at)
+    SELECT 'old-' || value, 'tr_old' || value, 'failed', 5000, 'x', 'x', 'nl', value
+    FROM json_each(?1)`,
+  )
+    .bind(JSON.stringify([...Array(120).keys()]))
+    .run();
+  clock += 31 * day;
+  // 100 of the 121 each night, in random order.
+  for (let i = 0; i < 20 && !(await isGone(id)); i++) await deleteNeverPaid(DB);
+  expect(await isGone(id)).toBe(true);
+});
+
+test("never made at Mollie: deleted too", async () => {
   const lost = await checkout(["eten"]);
-  mollie.payments.delete(imported.mollieId);
   await DB.exec("UPDATE payment SET status = 'failed'");
   await DB.exec(
     "UPDATE sponsorship SET status = 'ended', end_reason = 'unpaid'",
@@ -90,7 +118,6 @@ test("Mollie does not know it, or never made it: deleted too", async () => {
     .run();
   clock += 31 * day;
   await deleteNeverPaid(DB);
-  expect(await isGone(imported.id)).toBe(true);
   expect(await isGone(lost.id)).toBe(true);
 });
 

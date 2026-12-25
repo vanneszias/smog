@@ -166,21 +166,42 @@ export async function markPaid(db: D1Database, adminId: string, id: string) {
   );
 }
 
-/** `seenCents` is what the admin gave back. Did it grow since? Then they look again. */
+/**
+ * For money that went back another way. `seenCents` is what the admin saw. First we ask
+ * Mollie, because it can tell us late about a refund there. Only what is left after that
+ * went back by hand. Is there more to give back than they saw? Then they look again.
+ */
 export async function markRefunded(
   db: D1Database,
   adminId: string,
   id: string,
   seenCents: number,
 ) {
+  const seen = await getPayment(db, id);
+  if (!seenCents || seen?.refundCents !== seenCents) {
+    throw new Refused("changed");
+  }
+  if (seen.mollieId) {
+    try {
+      const mollie = await getMolliePayment(seen.mollieId);
+      if (mollie) await settle(db, mollie);
+    } catch (error) {
+      logError("[sponsoring] Failed to ask Mollie:", error);
+      throw new Refused("ask_mollie_later");
+    }
+    const now = await getPayment(db, id);
+    if (now?.refundCents === 0) return; // it was all in Mollie
+  }
   const [changed] = await db.batch([
     db
       .prepare(
         `UPDATE payment SET status = 'refunded',
-          refunded_cents = refunded_cents + refund_cents
-        WHERE id = ?1 AND status = 'refund_needed' AND refund_cents = ?2`,
+          refunded_cents = refunded_cents + refund_cents,
+          refunded_by_hand_cents = refunded_by_hand_cents + refund_cents
+        WHERE id = ?1 AND status = 'refund_needed' AND refund_cents <= ?2
+          AND owed_cents = ?3`,
       )
-      .bind(id, seenCents),
+      .bind(id, seenCents, seen.owedCents),
     logChange(db, adminId, "payment.refunded", id),
   ]);
   if (!changed?.meta.changes) throw new Refused("changed");

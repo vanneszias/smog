@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { getLog } from "../admin/log";
 import { actionsOn, makeUser, refuses } from "../admin/test-admin";
 import { cleanUp } from "../cleanup";
-import { daysBetween } from "./format";
+import { daysBetween, formatDateTime } from "./format";
 import { endAndRenew } from "./jobs";
 import { isPaymentKey, paymentUrl } from "./payment-links";
 import { startRenewal } from "./renew";
@@ -56,7 +56,7 @@ const withdraw = (id: string, more = {}) =>
   sendWithdrawal(DB, { ...jan, link: linkOf(id), ...more }, "nl", "1.2.3.4");
 const type = (more = {}, ip = "1.2.3.4") =>
   sendWithdrawal(DB, { ...jan, about: "Aap", ...more }, "nl", ip);
-const open = () => findOpenWithdrawals(DB, "nl");
+const open = async () => (await findOpenWithdrawals(DB, "nl")).open;
 
 async function makePaid(slugs = ["aap"], more?: Record<string, string>) {
   const made = await checkout(slugs, more);
@@ -137,21 +137,21 @@ test("a link only works for its own payment and its own use", async () => {
   expect(await getWithdrawal(DB, linkOf(unpaid.id), "nl")).toBeNull();
 });
 
-test("with the link: one row and one confirmation, also when sent twice", async () => {
+test("with the link: one row and one notice, also when sent twice", async () => {
   const { id } = await makePaid(["aap", "eten"]);
-  const [first, second] = await Promise.all([withdraw(id), withdraw(id)]);
-  expect([first.mail, second.mail].sort()).toEqual(["before", "sent"]);
+  await Promise.all([withdraw(id), withdraw(id)]);
   expect(mail.texts()).toContain("sponsoring van Aap, Eten, betaald op");
   expect(mail.texts()).toMatch(/We kregen je herroeping op .+ \d\d:\d\d/);
   expect(mail.subjects()).toEqual(
     [
       `${admin}@example.com: Herroeping van Jan Peeters`,
       "jan@example.com: We kregen je herroeping",
+      "jan@example.com: We kregen je herroeping",
     ].sort(),
   );
   clock += day;
-  expect(await withdraw(id)).toEqual({ sentAt: start, mail: "before" });
-  expect(mail.subjects()).toEqual([]);
+  expect(await withdraw(id)).toEqual({ sentAt: start, mail: "sent" });
+  expect(mail.subjects()).toEqual(["jan@example.com: We kregen je herroeping"]);
   expect(await open()).toMatchObject([{ paymentId: id, ...jan, about: null }]);
 
   // Nothing stops by itself.
@@ -201,7 +201,7 @@ test("what someone typed is text in the email, never HTML or a link", async () =
   vi.spyOn(email, "sendEmail").mockImplementation(async (mail) => {
     sent.push(mail);
   });
-  await type({ name: "<b>Jan</b>", about: "https://x.example <img src=x>" });
+  await type({ name: "<b>Jan</b>", about: "<img src=x>" });
   expect(sent).toHaveLength(2);
   for (const { html } of sent) {
     expect(html).toContain("&lt;b&gt;Jan&lt;/b&gt;");
@@ -209,10 +209,15 @@ test("what someone typed is text in the email, never HTML or a link", async () =
   }
 });
 
-test("limits: 3 a day to one address, 10 from one network", async () => {
+test("limits: 3 emails a day to a typed address, 10 withdrawals from one network", async () => {
   for (let i = 0; i < 3; i++) await type({}, `10.0.0.${i}`);
-  await refuses(type({}, "10.0.0.9"), "too_many_withdrawals");
-  // Nobody can use up the link of someone else that way.
+  mail.subjects();
+  // Nobody can take the right of someone else that way: it counts, without an email.
+  expect((await type({}, "10.0.0.9")).mail).toBe("none");
+  expect(mail.subjects()).toEqual([
+    `${admin}@example.com: Herroeping van Jan Peeters`,
+  ]);
+  expect(await open()).toHaveLength(4);
   const { id } = await makePaid();
   expect((await withdraw(id)).mail).toBe("sent");
 
@@ -238,6 +243,93 @@ test("no confirmation went out: the page says so, and we still have it", async (
   });
   expect((await type()).mail).toBe("failed");
   expect(await open()).toHaveLength(1);
+});
+
+test("the confirmation failed: sending it again mails the first time", async () => {
+  const { id } = await makePaid();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {
+    throw new Error("no email today");
+  });
+  expect((await withdraw(id)).mail).toBe("failed");
+  mail = catchMail();
+  mail.subjects();
+  clock += day;
+  expect(await withdraw(id)).toEqual({ sentAt: start, mail: "sent" });
+  expect(mail.texts()).toContain(formatDateTime(start, "nl"));
+  expect(mail.subjects()).toEqual(["jan@example.com: We kregen je herroeping"]);
+  expect(await open()).toHaveLength(1);
+});
+
+test("a typed one cannot carry a link", async () => {
+  for (const more of [
+    { name: "https://x.example" },
+    { name: "WWW.x.example" },
+    { about: "kijk op HTTP://x.example" },
+    { about: "www.x.example" },
+  ]) {
+    await refuses(type(more), "no_links");
+  }
+  expect(await open()).toEqual([]);
+  expect(mail.subjects()).toEqual([]);
+});
+
+test("closed without a refund: the same link makes a new one", async () => {
+  const { id } = await makePaid();
+  await withdraw(id);
+  await closeWithdrawal(DB, admin, String((await open())[0]?.id));
+  mail.subjects();
+  clock += day;
+  expect((await withdraw(id)).sentAt).toBe(clock);
+  expect(mail.subjects()).toHaveLength(2); // the person and the admin
+  expect(await open()).toHaveLength(1);
+
+  await refundWithdrawal(DB, admin, id);
+  mail.subjects();
+  const sentAt = clock;
+  clock += day;
+  expect((await withdraw(id)).sentAt).toBe(sentAt); // that one is done
+  expect(mail.subjects()).toHaveLength(1);
+  expect(await open()).toEqual([]);
+});
+
+test("many without a payment do not hide one with a payment", async () => {
+  await DB.prepare(
+    `INSERT INTO withdrawal (id, name, email, about, created_at)
+    SELECT 'junk-' || value, 'x', 'x@example.com', 'x', value FROM json_each(?1)`,
+  )
+    .bind(JSON.stringify([...Array(120).keys()]))
+    .run();
+  const { id } = await makePaid();
+  await withdraw(id);
+  const found = await findOpenWithdrawals(DB, "nl");
+  expect(found.open[0]).toMatchObject({ paymentId: id });
+  expect([found.open.length, found.total]).toEqual([100, 121]);
+  await DB.exec("DELETE FROM withdrawal");
+  expect(await findOpenWithdrawals(DB, "nl")).toEqual({ open: [], total: 0 });
+});
+
+test("an imported, rejected one: we do not know, so an admin looks in Mollie", async () => {
+  const { id } = await makePaid(["aap", "eten"]);
+  await DB.exec(
+    "UPDATE sponsorship SET status = 'ended', end_reason = 'rejected'",
+  );
+  await withdraw(id);
+  const before = await paymentOf(id);
+  await refuses(refundWithdrawal(DB, admin, id), "look_in_mollie");
+  expect(await paymentOf(id)).toEqual(before);
+  expect(await actionsOn(id)).toEqual([]);
+
+  // Also when only a part was rejected: then nothing happens halfway.
+  await DB.exec(
+    "UPDATE sponsorship SET status = 'review', end_reason = NULL WHERE gesture_id = (SELECT id FROM gesture WHERE slug = 'aap')",
+  );
+  await refuses(refundWithdrawal(DB, admin, id), "look_in_mollie");
+  expect(await statesOf(id)).toEqual({ aap: "review", eten: "ended rejected" });
+
+  const [found] = await open();
+  await closeWithdrawal(DB, admin, String(found?.id));
+  expect(await open()).toEqual([]);
 });
 
 test("a running sponsorship stops, and all money must go back, once", async () => {

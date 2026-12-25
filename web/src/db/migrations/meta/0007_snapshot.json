@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0833b95c-2c90-49ff-90d4-5e43487900bc",
+  "id": "c2233760-0194-4727-9324-518e852856a5",
   "prevId": "1d09e2ed-68b7-404f-8c9f-9f1ff308d4e7",
   "tables": {
     "account": {
@@ -849,6 +849,14 @@
         },
         "refunded_cents": {
           "name": "refunded_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "refunded_by_hand_cents": {
+          "name": "refunded_by_hand_cents",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
