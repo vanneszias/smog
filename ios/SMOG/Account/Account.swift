@@ -5,10 +5,14 @@ import Observation
 /// holds favorites. Shows the copy on disk at once, then asks the server for a new one.
 @Observable
 final class Account {
-  /// The last answers of the server. Lists are nil until they loaded once.
+  /// The last answers of the server. Lists and lessons are nil until they loaded once.
   private struct Copy: Codable {
-    var user: User?
+    var user: User? {
+      didSet { if user?.isTeacher != true { lessons = nil } }
+    }
     var mine: MyLists?
+    /// Only for teachers.
+    var lessons: [Lesson]?
   }
 
   /// A change the server did not answer yet.
@@ -62,6 +66,8 @@ final class Account {
   var isLoaded: Bool { !isSignedIn || copy.mine != nil }
   var user: User? { copy.user }
   var lists: [MyList] { shown.lists }
+  /// Nil for who is not a teacher.
+  var lessons: [Lesson]? { copy.lessons }
   /// Slugs, the newest first.
   var favorites: [String] { shown.favorites }
 
@@ -130,7 +136,20 @@ final class Account {
       copy.mine = try decode(await ask(.lists).value)
     } catch {
       failed = isSignedIn
+      return
     }
+    await refreshLessons()
+  }
+
+  /// Did it fail? Then the saved lessons stay, unless the person is no longer a teacher.
+  private func refreshLessons() async {
+    guard user?.isTeacher == true else { return }
+    do {
+      let answer: Lessons = try decode(await ask(.lessons).value)
+      copy.lessons = answer.lessons
+    } catch let error as APIError where error.code == "not_allowed" {
+      copy.lessons = nil
+    } catch {}
   }
 
   /// Only forgets them here when the server said yes. The next refresh tries again.

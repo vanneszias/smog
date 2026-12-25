@@ -37,7 +37,10 @@ nonisolated struct User: Codable, Hashable {
   let email: String
   let name: String?
   let locale: String
+  /// user, teacher or admin. One we do not know counts as user.
   let role: String
+
+  var isTeacher: Bool { ["teacher", "admin"].contains(role) }
 }
 
 nonisolated struct SignedIn: Decodable {
@@ -68,6 +71,20 @@ nonisolated struct SharedList: Decodable {
   let name: String
   let notes: String?
   let gestures: [String]
+}
+
+/// A list that every teacher can see.
+nonisolated struct Lesson: Codable, Hashable, Identifiable {
+  let id: String
+  let name: String
+  let notes: String?
+  /// Slugs, in order.
+  let gestures: [String]
+}
+
+nonisolated struct Lessons: Decodable {
+  /// The newest change first.
+  let lessons: [Lesson]
 }
 
 nonisolated struct APIError: Decodable, Error {
