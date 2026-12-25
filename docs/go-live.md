@@ -12,6 +12,7 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 - [ ] Let someone read the English and French gestures and texts.
 - [ ] New terms and privacy texts. See [features](features.md#before-launch).
 - [ ] App icons.
+- [ ] Turn on Associated Domains for `be.zias.smog` at developer.apple.com (team `96XKP6MU2A`), and build with new profiles.
 - [ ] The Android upload key from EAS.
 - [ ] The live key of Mollie. It starts with `live_`.
 
@@ -39,3 +40,4 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 
 - [ ] Delete the Convex backup, the WorkOS export and `move/out/`. They hold personal data. The guests are on the server by then.
 - [ ] Delete the folder `move/`.
+- [ ] Some weeks later, when most people have updated: add `/lists/*` to `web/src/app-links.ts`. Then shared lists open in the iPhone app. The old app cannot show them.

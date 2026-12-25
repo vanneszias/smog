@@ -279,7 +279,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Slugs, newest first"
+            "description": "Slugs, newest first. Also of hidden gestures."
           },
           "lists": {
             "type": "array",
@@ -298,7 +298,7 @@
                   "items": {
                     "type": "string"
                   },
-                  "description": "Slugs, in order"
+                  "description": "Slugs, in order. Also of hidden gestures."
                 }
               },
               "required": [
@@ -1510,7 +1510,7 @@
           }
         ],
         "operationId": "copyGuestLists",
-        "description": "Copies the lists of a guest to your account. Asking again makes no doubles. Send the favorites to `/favorites`.",
+        "description": "Copies the lists of a guest to the first account that asks, once. Send the favorites to `/favorites`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1533,7 +1533,7 @@
         },
         "responses": {
           "204": {
-            "description": "The lists are yours"
+            "description": "The lists are in an account: yours, or that of whoever asked first"
           },
           "400": {
             "description": "The request is not valid",

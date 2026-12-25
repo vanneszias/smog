@@ -62,7 +62,9 @@ bun move/guests.ts --local
 bun move/guests.ts --env staging
 ```
 
-- It only prints a count. Running it again is fine: a guest gets the newest data, and the year starts again.
+- It only prints counts. It looks if every guest arrived, and writes the missing ones again.
+- Then it waits 2 minutes and writes the key `loaded`. Until then the server tells the apps to come back later. No wait with `--local`, or when `loaded` is there already.
+- Running it again is fine: a guest gets the newest data, and the year starts again.
 - KV deletes every guest by itself, one year after this.
 - Staging must be masked. With real names of lists in the file it stops before it writes.
 - `--persist-to` and `--out` work here too.

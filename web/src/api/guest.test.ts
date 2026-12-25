@@ -17,9 +17,17 @@ const save = (id: string, value: unknown) =>
     JSON.stringify(value),
   );
 
+/** Lists of a guest go to one account, so most tests need their own guest. */
+let guests = 0;
+const newGuest = async () => {
+  const id = `guest_${++guests}`;
+  await save(id, guest);
+  return id;
+};
+
 const ask = (body: unknown, ip = "1.1.1.1") =>
   call("POST", "/api/guest", { body, headers: { "CF-Connecting-IP": ip } });
-const copy = async (token: string, id = guestId) =>
+const copy = async (token: string, id: string) =>
   (await call("POST", "/api/guest/lists", { token, body: { guestId: id } }))
     .status;
 
@@ -83,21 +91,26 @@ test.each([
   expect((await ask(body)).status).toBe(400);
 });
 
-test("leaves out hidden gestures, but copies them", async () => {
+test("gives hidden gestures too, so they are back when we show them again", async () => {
   await publish("aap", 0);
   const { favorites, lists } = (await (await ask({ guestId })).json()) as Lists;
-  expect(favorites).toEqual(["eten", "slapen"]);
-  expect(lists[0]?.gestures).toEqual(["eten", "mama"]);
+  expect(favorites).toEqual(["eten", "slapen", "aap"]);
+  expect(lists[0]?.gestures).toEqual(["eten", "aap", "mama"]);
 
+  // The app sends the favorites itself.
   const token = await signIn("hidden@example.com");
-  expect(await copy(token)).toBe(204);
-  expect((await mine(token)).lists[0]?.gestures).toEqual(["eten", "mama"]);
+  await call("POST", "/api/favorites", {
+    token,
+    body: { gestures: favorites },
+  });
+  expect(await copy(token, await newGuest())).toBe(204);
+  const before = await mine(token);
+  expect(before.favorites).toEqual(["eten", "slapen"]);
+  expect(before.lists[0]?.gestures).toEqual(["eten", "mama"]);
   await publish("aap", 1);
-  expect((await mine(token)).lists[0]?.gestures).toEqual([
-    "eten",
-    "aap",
-    "mama",
-  ]);
+  const after = await mine(token);
+  expect(after.favorites).toEqual(["eten", "slapen", "aap"]);
+  expect(after.lists[0]?.gestures).toEqual(["eten", "aap", "mama"]);
 });
 
 test("60 per network in 10 minutes, and never a guest id in the log", async () => {
@@ -117,13 +130,10 @@ test("60 per network in 10 minutes, and never a guest id in the log", async () =
   for (const spy of log) spy.mockRestore();
 });
 
-test("copies lists once, also at the same moment, and only for this person", async () => {
+test("copies lists once, also at the same moment", async () => {
   const token = await signIn("copy@example.com");
-  const other = await signIn("other@example.com");
-  await call("POST", "/api/lists", { token: other, body: { name: "Mijn" } });
-  const theirs = await mine(other);
-
-  const answers = await Promise.all([1, 2, 3, 4].map(() => copy(token)));
+  const id = await newGuest();
+  const answers = await Promise.all([1, 2, 3, 4].map(() => copy(token, id)));
   expect(answers).toEqual([204, 204, 204, 204]);
   const { favorites, lists } = await mine(token);
   expect(favorites).toEqual([]);
@@ -135,23 +145,45 @@ test("copies lists once, also at the same moment, and only for this person", asy
     },
     { name: "Leeg", gestures: [] },
   ]);
-  expect(await mine(other)).toEqual(theirs);
-
-  // Someone else with the same phone gets their own copy.
-  expect(await copy(other)).toBe(204);
-  expect((await mine(other)).lists).toHaveLength(3);
-  expect((await mine(token)).lists).toEqual(lists);
 });
 
-test("asking again keeps what someone changed or deleted", async () => {
+test("two people at the same moment: only one gets the lists", async () => {
+  const tokens = [
+    await signIn("one@example.com"),
+    await signIn("two@example.com"),
+  ];
+  const id = await newGuest();
+  const answers = await Promise.all(tokens.map((token) => copy(token, id)));
+  expect(answers).toEqual([204, 204]);
+  const found = await Promise.all(tokens.map(mine));
+  expect(found.map(({ lists }) => lists.length).sort()).toEqual([0, 2]);
+});
+
+test("asking again never brings a list back, also for the next person", async () => {
   const token = await signIn("again@example.com");
-  await copy(token);
+  const next = await signIn("next@example.com");
+  await call("POST", "/api/lists", { token: next, body: { name: "Mijn" } });
+  const theirs = await mine(next);
+  const id = await newGuest();
+  await copy(token, id);
   const [table, empty] = (await mine(token)).lists;
   await call("DELETE", `/api/lists/${table?.id}/gestures/aap`, { token });
+  const changed = await mine(token);
+  expect(await copy(token, id)).toBe(204);
+  expect(await mine(token)).toEqual(changed);
+
+  await call("DELETE", `/api/lists/${table?.id}`, { token });
   await call("DELETE", `/api/lists/${empty?.id}`, { token });
-  const before = await mine(token);
-  expect(await copy(token)).toBe(204);
-  expect(await mine(token)).toEqual(before);
+  expect(await copy(token, id)).toBe(204);
+  expect((await mine(token)).lists).toEqual([]);
+  expect(await copy(next, id)).toBe(204);
+  expect(await mine(next)).toEqual(theirs);
+});
+
+test("an account that used a guest can be deleted", async () => {
+  const token = await signIn("gone@example.com");
+  await copy(token, await newGuest());
+  expect((await call("DELETE", "/api/me", { token })).status).toBe(204);
 });
 
 test("an account with 100 lists still gets them all", async () => {
@@ -161,7 +193,7 @@ test("an account with 100 lists still gets them all", async () => {
      INSERT INTO list (id, owner_id, name, updated_at)
      SELECT 'guest-full-' || i, (SELECT id FROM user WHERE email = 'full@example.com'), 'Vol', 1 FROM n`,
   ).run();
-  expect(await copy(token)).toBe(204);
+  expect(await copy(token, await newGuest())).toBe(204);
   expect((await mine(token)).lists).toHaveLength(102);
 });
 

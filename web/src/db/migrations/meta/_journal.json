@@ -43,6 +43,13 @@
       "when": 1798200619505,
       "tag": "0005_videos_on_r2",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798205796681,
+      "tag": "0006_guest_lists",
+      "breakpoints": true
     }
   ]
 }
