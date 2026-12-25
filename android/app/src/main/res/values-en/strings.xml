@@ -54,6 +54,8 @@
   <string name="lists_need_account">With an account you can make lists of gestures. You find them on all your devices.</string>
   <string name="lists_error">Your lists could not load. Check your internet connection.</string>
   <string name="no_lists">You have no lists yet.</string>
+  <string name="lessons">Lessons</string>
+  <string name="no_lessons">There are no lessons yet.</string>
   <string name="new_list">New list</string>
   <string name="create_list">Make list</string>
   <string name="notes">Notes</string>

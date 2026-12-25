@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,14 +37,22 @@ import be.zias.smog.gestures.Loading
 import be.zias.smog.gestures.TopBar
 
 @Composable
-fun ListsScreen(viewModel: AccountViewModel, onOpen: (id: String) -> Unit, onSignIn: () -> Unit) {
+fun ListsScreen(
+  viewModel: AccountViewModel,
+  onOpen: (id: String) -> Unit,
+  onOpenLesson: (id: String) -> Unit,
+  onSignIn: () -> Unit,
+) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val lists = state.account?.lists?.lists
 
   Scaffold(topBar = { TopBar(stringResource(R.string.my_lists)) }) { padding ->
     Box(Modifier.padding(padding)) {
       when {
-        lists != null -> PullForNews(viewModel) { Lists(viewModel, lists, onOpen) }
+        lists != null ->
+          PullForNews(viewModel) {
+            Lists(viewModel, lists, state.account?.lessons, onOpen, onOpenLesson)
+          }
         !state.ready -> Loading()
         state.account == null -> SignInFirst(onSignIn)
         state.failed ->
@@ -65,8 +76,15 @@ private fun SignInFirst(onSignIn: () -> Unit) {
   }
 }
 
+/** Only teachers have [lessons]. */
 @Composable
-private fun Lists(viewModel: AccountViewModel, lists: List<MyList>, onOpen: (id: String) -> Unit) {
+private fun Lists(
+  viewModel: AccountViewModel,
+  lists: List<MyList>,
+  lessons: List<MyList>?,
+  onOpen: (id: String) -> Unit,
+  onOpenLesson: (id: String) -> Unit,
+) {
   var making by rememberSaveable { mutableStateOf(false) }
 
   LazyColumn(Modifier.fillMaxSize()) {
@@ -76,13 +94,19 @@ private fun Lists(viewModel: AccountViewModel, lists: List<MyList>, onOpen: (id:
         if (lists.isEmpty()) Text(stringResource(R.string.no_lists))
       }
     }
-    items(lists) { list ->
-      val count = list.gestures.size
-      ListItem(
-        headlineContent = { Text(list.name) },
-        Modifier.clickable { onOpen(list.id) },
-        supportingContent = { Text(pluralStringResource(R.plurals.count, count, count)) },
-      )
+    items(lists) { ListRow(it, onOpen) }
+    if (lessons != null) {
+      item {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+          Text(
+            stringResource(R.string.lessons),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+          )
+          if (lessons.isEmpty()) Text(stringResource(R.string.no_lessons))
+        }
+      }
+      items(lessons) { ListRow(it, onOpenLesson) }
     }
   }
 
@@ -91,4 +115,14 @@ private fun Lists(viewModel: AccountViewModel, lists: List<MyList>, onOpen: (id:
       onOpen(createList(name, notes).id)
     }
   }
+}
+
+@Composable
+private fun ListRow(list: MyList, onOpen: (id: String) -> Unit) {
+  val count = list.gestures.size
+  ListItem(
+    headlineContent = { Text(list.name) },
+    Modifier.clickable { onOpen(list.id) },
+    supportingContent = { Text(pluralStringResource(R.plurals.count, count, count)) },
+  )
 }

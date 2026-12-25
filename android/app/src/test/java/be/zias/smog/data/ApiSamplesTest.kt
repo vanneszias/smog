@@ -61,6 +61,15 @@ class ApiSamplesTest {
   }
 
   @Test
+  fun lessons() {
+    val (first, last) = sample<Lessons>("lessons").lessons
+    assertEquals("Les 1", first.name)
+    assertEquals("Eten en drinken", first.notes)
+    assertEquals(listOf("eten", "drinken"), first.gestures)
+    assertEquals(null, last.notes)
+  }
+
+  @Test
   fun refusals() {
     assertEquals(SIGNED_OUT, sample<ApiError>("signed-out").code)
     assertEquals("wrong_code", sample<ApiError>("wrong-code").code)

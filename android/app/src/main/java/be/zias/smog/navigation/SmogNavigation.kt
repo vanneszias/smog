@@ -49,6 +49,7 @@ import be.zias.smog.gestures.GestureScreen
 import be.zias.smog.gestures.GesturesScreen
 import be.zias.smog.gestures.SearchScreen
 import be.zias.smog.gestures.SearchViewModel
+import be.zias.smog.lists.LessonScreen
 import be.zias.smog.lists.ListScreen
 import be.zias.smog.lists.ListsScreen
 import be.zias.smog.lists.SharedListScreen
@@ -69,6 +70,8 @@ enum class Place(@StringRes val label: Int, @DrawableRes val icon: Int) {
 @Serializable private data class PlaceKey(val place: Place) : NavKey
 
 @Serializable private data class MyListKey(val id: String) : NavKey
+
+@Serializable private data class LessonKey(val id: String) : NavKey
 
 @Serializable private data class SharedListKey(val token: String) : NavKey
 
@@ -123,8 +126,8 @@ fun SmogNavigation(
 
   val lists = stacks.getValue(Place.Lists)
 
-  fun openList(id: String) {
-    if (MyListKey(id) !in lists) lists.add(MyListKey(id))
+  fun openList(key: NavKey) {
+    if (key !in lists) lists.add(key)
   }
 
   // A gesture can be open next to the list. It closes too.
@@ -146,7 +149,7 @@ fun SmogNavigation(
     if (!mine.ready) return@LaunchedEffect
     if (signedIn) {
       stacks.values.forEach { stack -> stack.removeAll { it is SignInKey } }
-    } else if (lists.any { it is MyListKey }) {
+    } else if (lists.any { it is MyListKey || it is LessonKey }) {
       lists.removeAll { it !is PlaceKey }
     }
   }
@@ -173,13 +176,23 @@ fun SmogNavigation(
           Place.Gestures -> GesturesScreen(catalogue, openGesture)
           Place.Search -> SearchScreen(search, openGesture)
           Place.Favorites -> FavoritesScreen(catalogue, account, openGesture, ::signIn)
-          Place.Lists -> ListsScreen(account, ::openList, ::signIn)
+          Place.Lists ->
+            ListsScreen(
+              account,
+              onOpen = { openList(MyListKey(it)) },
+              onOpenLesson = { openList(LessonKey(it)) },
+              ::signIn,
+            )
           Place.Account -> AccountScreen(account)
         }
       }
       entry<MyListKey>(metadata = { (id) -> listPane(id) }) { key ->
         val onOpen = { gesture: Gesture -> open(key.id, gesture) }
         ListScreen(key.id, catalogue, account, onOpen, onBack = { closeList(key) })
+      }
+      entry<LessonKey>(metadata = { (id) -> listPane(id) }) { key ->
+        val onOpen = { gesture: Gesture -> open(key.id, gesture) }
+        LessonScreen(key.id, catalogue, account, onOpen, onBack = { closeList(key) })
       }
       entry<SharedListKey>(metadata = { (token) -> listPane(token) }) { key ->
         val viewModel = viewModel(key = key.token) { newSharedList(key.token) }

@@ -23,7 +23,12 @@ data class Account(
   val user: User,
   /** Null until the first answer after signing in. */
   val lists: Lists? = null,
-)
+  /** Only for teachers. Null until the first answer. */
+  val lessons: List<MyList>? = null,
+) {
+  /** Someone who is no longer a teacher loses the lessons. */
+  fun withUser(user: User) = copy(user = user, lessons = lessons.takeIf { user.isTeacher })
+}
 
 data class Mine(
   /** False until we read the disk. */
@@ -44,11 +49,13 @@ data class Mine(
   }
 
   fun list(id: String): MyList? = account?.lists?.lists?.find { it.id == id }
+
+  fun lesson(id: String): MyList? = account?.lessons?.find { it.id == id }
 }
 
 /**
- * The user, favorites and lists. Call it from the main thread. Everything that can fail throws
- * [Refused].
+ * The user, favorites, lists and lessons. Call it from the main thread. Everything that can fail
+ * throws [Refused].
  */
 class AccountRepository(
   private val api: SmogApi,
@@ -68,7 +75,14 @@ class AccountRepository(
     turn.withLock { if (!state.value.ready) readDisk() }
     if (state.value.account == null) return
     _state.update { it.copy(failed = false) }
-    val worked = listOf(quietly(::joinGuest), quietly(::loadUser), quietly(::loadLists))
+    // The user goes before the lessons, because the role can change.
+    val worked =
+      listOf(
+        quietly(::joinGuest),
+        quietly(::loadUser),
+        quietly(::loadLists),
+        quietly(::loadLessons),
+      )
     _state.update { it.copy(failed = false in worked) }
   }
 
@@ -96,7 +110,7 @@ class AccountRepository(
 
   suspend fun updateUser(name: String, locale: String) = signedIn { token ->
     val user = api.updateMe(bearer(token), AccountChanges(name, locale))
-    change(token) { it.copy(user = user) }
+    change(token) { it.withUser(user) }
   }
 
   suspend fun deleteAccount() = signedIn { token ->
@@ -192,12 +206,24 @@ class AccountRepository(
 
   private suspend fun loadUser() = signedIn { token ->
     val user = api.me(bearer(token))
-    change(token) { it.copy(user = user) }
+    change(token) { it.withUser(user) }
   }
 
   private suspend fun loadLists() = signedIn { token ->
     val lists = api.lists(bearer(token))
     change(token) { it.copy(lists = lists) }
+  }
+
+  private suspend fun loadLessons() = signedIn { token ->
+    if (state.value.account?.user?.isTeacher != true) return@signedIn
+    val lessons =
+      try {
+        ask { api.lessons(bearer(token)) }.lessons
+      } catch (e: Refused) {
+        if (e.code != "not_allowed") throw e
+        null // No longer a teacher.
+      }
+    change(token) { it.copy(lessons = lessons) }
   }
 
   /** The server answers with the changed list. When ours was old, we load them all again. */

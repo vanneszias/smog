@@ -55,6 +55,8 @@
   <string name="lists_need_account">Met een account maak je lijsten van gebaren. Je vindt ze terug op al je toestellen.</string>
   <string name="lists_error">Je lijsten konden niet laden. Kijk of je internet hebt.</string>
   <string name="no_lists">Je hebt nog geen lijsten.</string>
+  <string name="lessons">Lessen</string>
+  <string name="no_lessons">Er zijn nog geen lessen.</string>
   <string name="new_list">Nieuwe lijst</string>
   <string name="create_list">Lijst maken</string>
   <string name="notes">Notities</string>
