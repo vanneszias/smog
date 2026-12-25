@@ -16,15 +16,18 @@ final class FakeServer {
   var calls: [String] = []
   /// The favorites the app sent last.
   var sentGestures: [String]?
+  /// Of the last sign-in.
+  var lastBody: Call.Body?
 
   func answer(_ call: Call, _ token: String?) throws -> Data {
     calls.append("\(call.method) \(call.path)")
     if isDown { throw URLError(.notConnectedToInternet) }
     if let code = broken[call.path] { throw APIError(code: code, message: "") }
+    if call.path.hasPrefix("sign-in") { lastBody = call.body }
     if call.path == "favorites" { sentGestures = call.body?.gestures }
     if isSignedOut { throw APIError(code: "signed_out", message: "") }
     return switch call.path {
-    case "sign-in": try sampleData("signed-in")
+    case "sign-in", "sign-in/app": try sampleData("signed-in")
     case "guest": Data(oldGuest.utf8)
     case "me": try me()
     case "lessons": try lessons()

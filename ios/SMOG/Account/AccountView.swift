@@ -20,6 +20,7 @@ struct AccountView: View {
       Text("We mailen je een code. Heb je nog geen account? Dan maken we er een.")
     } actions: {
       SignInButton()
+      LegalLinks()
     }
   }
 
@@ -46,6 +47,7 @@ struct AccountView: View {
       } footer: {
         deleteHelp
       }
+      Section { LegalLinks() }
     }
     .formStyle(.grouped)
   }
@@ -54,6 +56,14 @@ struct AccountView: View {
     Text(
       "Je account, favorieten en lijsten verdwijnen voor altijd. Links naar je lijsten werken niet meer."
     )
+  }
+}
+
+/// Both stores want these in the app. The site shows them in the language of the browser.
+private struct LegalLinks: View {
+  var body: some View {
+    Link("Privacy", destination: API.privacy)
+    Link("Voorwaarden", destination: API.terms)
   }
 }
 

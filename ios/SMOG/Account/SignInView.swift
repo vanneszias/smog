@@ -1,32 +1,46 @@
+import AuthenticationServices
 import SwiftUI
 
-/// First the email address, then the code we mailed.
+/// With Apple or Google, or with an email address and then the code we mailed.
 struct SignInView: View {
   @Environment(Account.self) private var account
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.webAuthenticationSession) private var webSession
   @State private var email = ""
   @State private var code = ""
   @State private var codeSent = false
-  @State private var busy = false
+  @State private var work: Task<Void, Never>?
   @State private var failure: LocalizedStringResource?
 
   var body: some View {
     NavigationStack {
       Form {
-        if codeSent { codeStep } else { emailStep }
+        if codeSent {
+          codeStep
+        } else {
+          Section { WebSignInButtons(signIn: signIn) }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+          emailStep
+        }
         if let failure {
           Text(failure).foregroundStyle(.red)
         }
       }
       .formStyle(.grouped)
-      .disabled(busy)
+      .disabled(work != nil)
       .navigationTitle("Inloggen")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Annuleer", role: .cancel) { dismiss() }
+          Button("Annuleer", role: .cancel) {
+            work?.cancel()
+            dismiss()
+          }
         }
       }
     }
+    // Else the work goes on without a way to stop it.
+    .interactiveDismissDisabled(work != nil)
   }
 
   private var emailStep: some View {
@@ -77,16 +91,28 @@ struct SignInView: View {
     run { try await account.signIn(email: email, code: code) }
   }
 
-  private func run(_ work: @escaping () async throws -> Void) {
-    if busy { return }
-    busy = true
+  private func signIn(with provider: WebSignIn.Provider) {
+    run {
+      try await account.signIn(with: provider) {
+        try await webSession.authenticate(using: $0, callbackURLScheme: "smog")
+      }
+    }
+  }
+
+  /// One thing at a time: a second tap does nothing.
+  private func run(_ job: @escaping () async throws -> Void) {
+    if work != nil { return }
     failure = nil
-    Task {
-      do { try await work() } catch {
+    work = Task {
+      do {
+        try await job()
+      } catch is CancellationError {
+      } catch ASWebAuthenticationSessionError.canceledLogin {
+      } catch {
         failure = error.text
         AccessibilityNotification.Announcement(String(localized: error.text)).post()
       }
-      busy = false
+      work = nil
     }
   }
 }
