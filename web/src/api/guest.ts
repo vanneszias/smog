@@ -4,16 +4,16 @@ import { ApiError, body, createApi, json, signedIn, signedOut } from "./shared";
 
 const Guest = z
   .object({
-    favorites: z
-      .array(z.string())
-      .openapi({ description: "Slugs, newest first" }),
+    favorites: z.array(z.string()).openapi({
+      description: "Slugs, newest first. Also of hidden gestures.",
+    }),
     lists: z.array(
       z.object({
         name: z.string(),
         notes: z.string().openapi({ description: "Can be empty" }),
-        gestures: z
-          .array(z.string())
-          .openapi({ description: "Slugs, in order" }),
+        gestures: z.array(z.string()).openapi({
+          description: "Slugs, in order. Also of hidden gestures.",
+        }),
       }),
     ),
   })
@@ -59,10 +59,13 @@ api.openapi(
     path: "/guest/lists",
     operationId: "copyGuestLists",
     description:
-      "Copies the lists of a guest to your account. Asking again makes no doubles. Send the favorites to `/favorites`.",
+      "Copies the lists of a guest to the first account that asks, once. Send the favorites to `/favorites`.",
     request,
     responses: {
-      204: { description: "The lists are yours" },
+      204: {
+        description:
+          "The lists are in an account: yours, or that of whoever asked first",
+      },
       400: invalid,
       401: signedOut,
       404: json("Unknown id. Keep the lists on the phone.", ApiError),

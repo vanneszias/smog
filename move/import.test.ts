@@ -16,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readVatNumber } from "../web/src/features/sponsoring/rules";
-import { toEntries } from "./guests";
+import { type Entry, load, toEntries } from "./guests";
 import { compare, otherFiles, type Query, readExisting, toSql } from "./load";
 import type { Mask } from "./mask";
 import { readOptions } from "./options";
@@ -1041,17 +1041,75 @@ test("guests go to KV under their hash, for a year, and masked on staging", () =
   const id = "a".repeat(64);
   const line = (name: string) =>
     `${JSON.stringify({ id, favorites: ["aap"], lists: [{ name, items: ["eten"] }] })}\n`;
-  const [entry, last] = toEntries(line("Lijst 1"), true);
-  expect(last).toEqual({ key: "loaded", value: "yes" }); // for ever
-  expect(entry).toMatchObject({ key: id, expiration_ttl: 31_536_000 });
+  const [entry] = toEntries(line("Lijst 1"), true, 5000);
+  expect(entry).toMatchObject({ key: id, expiration: 31_536_005 });
   expect(JSON.parse(entry?.value ?? "")).toEqual({
     favorites: ["aap"],
     lists: [{ name: "Lijst 1", items: ["eten"] }],
   });
-  expect(toEntries(line("Secret"), false)).toHaveLength(2);
+  expect(toEntries(line("Secret"), false)).toHaveLength(1);
   expect(() => toEntries(line("Secret"), true)).toThrow("real names");
   expect(() => toEntries('{"id":"guest_1","lists":[]}', false)).toThrow(
     "SHA-256",
   );
   expect(() => toEntries("", false)).toThrow("empty");
+});
+
+/** A made-up KV that loses some keys, like Wrangler does without a word. */
+function fakeKv(lost: (key: string, times: number) => boolean) {
+  const keys = new Map<string, number | undefined>();
+  const times = new Map<string, number>();
+  const steps: string[] = [];
+  return {
+    keys,
+    steps,
+    put(entries: Entry[]) {
+      steps.push(`put ${entries.map(({ key }) => key).join()}`);
+      for (const { key, expiration } of entries) {
+        times.set(key, (times.get(key) ?? 0) + 1);
+        if (!lost(key, times.get(key) ?? 0)) keys.set(key, expiration);
+      }
+    },
+    list: () => [...keys].map(([name, expiration]) => ({ name, expiration })),
+    async wait(seconds: number) {
+      steps.push(`wait ${seconds}`);
+    },
+  };
+}
+const twoGuests = [
+  { key: "a", value: "{}", expiration: 1000 },
+  { key: "b", value: "{}", expiration: 1000 },
+];
+
+test("guests that got lost are written again, and only then it says loaded", async () => {
+  const kv = fakeKv((key, times) => key !== "a" && times === 1);
+  await load(kv, twoGuests, false);
+  expect(kv.steps).toEqual([
+    "put a,b",
+    "put b",
+    "wait 20",
+    "wait 120",
+    "put loaded",
+    "put loaded",
+    "wait 20",
+  ]);
+  expect([...kv.keys.keys()]).toEqual(["a", "b", "loaded"]);
+});
+
+test("a guest that stays away stops it, without loaded", async () => {
+  const kv = fakeKv((key) => key === "b");
+  await expect(load(kv, twoGuests, false)).rejects.toThrow("1 of 2");
+  expect(kv.keys.has("loaded")).toBe(false);
+});
+
+test("no long wait on your own computer, or when it was loaded before", async () => {
+  const local = fakeKv(() => false);
+  await load(local, twoGuests, true);
+  expect(local.steps).toEqual(["put a,b", "put loaded"]);
+
+  // An old copy of a guest is not enough.
+  const again = fakeKv((key, times) => key === "b" && times === 1);
+  again.keys.set("b", 10).set("loaded", undefined);
+  await load(again, twoGuests, false);
+  expect(again.steps).toEqual(["put a,b", "put b", "wait 20"]);
 });

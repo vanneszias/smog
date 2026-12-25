@@ -1,9 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createHash } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { gesture } from "../../db/schema";
 import { checkLimits, networkOf } from "../limits";
 import { Refused } from "../refused";
 import { prepare } from "./lists";
@@ -31,34 +29,30 @@ async function readGuest(action: string, guestId: string, ip: string) {
   return { key, found };
 }
 
-/** What a guest saved, without gestures that are hidden now. Nothing for an unknown id. */
+/**
+ * What a guest saved. Nothing for an unknown id. Also gestures that are hidden now:
+ * the app asks only once, and shows them when they are back.
+ */
 export async function getGuest(guestId: string, ip: string) {
+  // First this one. The other way around, the guests can arrive in between.
+  const isLoaded = await env.GUESTS.get("loaded");
   const { found } = await readGuest("guest", guestId, ip);
-  // The app never asks again after an answer. So first be sure that the guests are here.
-  if (!found && !(await env.GUESTS.get("loaded"))) {
-    throw new Refused("not_ready");
-  }
+  // The app never asks again after an answer, so be sure that the guests are here.
+  if (!found && !isLoaded) throw new Refused("not_ready");
   const { favorites, lists } = found ?? { favorites: [], lists: [] };
-  const rows = await drizzle(env.DB)
-    .select({ slug: gesture.slug })
-    .from(gesture)
-    .where(eq(gesture.published, 1));
-  const published = new Set(rows.map(({ slug }) => slug));
-  const shown = (slugs: string[]) => slugs.filter((s) => published.has(s));
   return {
-    favorites: shown(favorites).toReversed(),
+    favorites: favorites.toReversed(),
     lists: lists.map(({ name, notes = "", items }) => ({
       name,
       notes,
-      gestures: shown(items),
+      gestures: items,
     })),
   };
 }
 
 /**
- * Copies the lists of a guest to an account, all at once. Is one of them there already?
- * Then this was done before, and nothing changes. The limit of 100 lists does not count,
- * and a hidden gesture comes along.
+ * Copies the lists of a guest to the first account that asks, once. After that nothing
+ * changes, for nobody. The limit of 100 lists does not count.
  */
 export async function copyGuestLists(
   userId: string,
@@ -68,25 +62,29 @@ export async function copyGuestLists(
   const { key, found } = await readGuest("guest-lists", guestId, ip);
   if (!found) throw new Refused("not_found"); // the app keeps its lists then
   const lists = JSON.stringify(
-    found.lists.map(({ name, notes = "", items }, index) => ({
-      id: sha256(`${userId}:${key}:${index}`), // the same every time
+    found.lists.map(({ name, notes = "", items }) => ({
+      id: crypto.randomUUID(),
       name,
       notes,
       items,
     })),
   );
+  // Each statement only does something if the one before it did.
   await env.DB.batch([
+    prepare(
+      env.DB,
+      sql`
+      INSERT INTO guest (id, user_id) VALUES (${key}, ${userId})
+      ON CONFLICT DO NOTHING`,
+    ),
     prepare(
       env.DB,
       sql`
       INSERT INTO list (id, owner_id, name, notes, updated_at)
       SELECT value ->> 'id', ${userId}, value ->> 'name', value ->> 'notes', ${Date.now()} - key
       FROM json_each(${lists})
-      WHERE NOT EXISTS (
-        SELECT 1 FROM list WHERE list.id IN (SELECT value ->> 'id' FROM json_each(${lists}))
-      )`,
+      WHERE changes() > 0`,
     ),
-    // Only if the statement before this one added the lists.
     prepare(
       env.DB,
       sql`

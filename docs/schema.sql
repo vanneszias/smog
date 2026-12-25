@@ -1,6 +1,6 @@
 -- SMOG: target schema for the rewrite (D1 / SQLite).
 -- Once the code starts, Drizzle owns the schema and this file can go.
--- 14 tables: 11 below, and session, account and verification from
+-- 15 tables: 12 below, and session, account and verification from
 -- Better Auth. Search needs no table: the server ranks all gestures itself. Times are epoch ms.
 -- Languages are fixed in code: nl, en, fr. Dutch is the fallback.
 PRAGMA foreign_keys = ON;
@@ -78,6 +78,13 @@ CREATE TABLE list_item (
   PRIMARY KEY (list_id, gesture_id)
 ) STRICT;
 CREATE INDEX list_item_gesture ON list_item (gesture_id);
+
+-- A guest of the old app whose lists went to an account. That happens once.
+CREATE TABLE guest (
+  id TEXT PRIMARY KEY,                        -- SHA-256 of the guest id
+  user_id TEXT NOT NULL REFERENCES user (id) ON DELETE CASCADE
+) STRICT;
+CREATE INDEX guest_user ON guest (user_id);
 
 -- TEACHING. Private, so never a part of the gesture tables.
 CREATE TABLE teacher_note (

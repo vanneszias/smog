@@ -2,6 +2,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { readPlace } from "./options";
 import type { Guest } from "./plan";
@@ -11,7 +12,22 @@ import { wrangler } from "./wrangler";
 const year = 365 * 24 * 60 * 60; // in seconds. Then KV deletes it by itself.
 
 /** What `wrangler kv bulk put` reads. */
-export function toEntries(jsonl: string, mustBeMasked: boolean) {
+export type Entry = { key: string; value: string; expiration?: number };
+
+/** What `wrangler kv key list` gives. */
+type Found = { name: string; expiration?: number };
+
+type Kv = {
+  put: (entries: Entry[]) => void;
+  list: () => Found[];
+  wait: (seconds: number) => Promise<unknown>;
+};
+
+export function toEntries(
+  jsonl: string,
+  mustBeMasked: boolean,
+  now = Date.now(),
+): Entry[] {
   const guests = jsonl
     .split("\n")
     .filter(Boolean)
@@ -27,18 +43,57 @@ export function toEntries(jsonl: string, mustBeMasked: boolean) {
       "guests.jsonl holds real names of lists. Run the import for staging first.",
     );
   }
-  return [
-    ...guests.map(({ id, favorites, lists }) => ({
-      key: id,
-      value: JSON.stringify({ favorites, lists }),
-      expiration_ttl: year,
-    })),
-    // Until this is there, the server tells the apps to come back later. It stays.
-    { key: "loaded", value: "yes" },
-  ];
+  return guests.map(({ id, favorites, lists }) => ({
+    key: id,
+    value: JSON.stringify({ favorites, lists }),
+    expiration: Math.floor(now / 1000) + year,
+  }));
 }
 
-function main() {
+/**
+ * Wrangler does not say when a key did not arrive, so we look ourselves. A new key can
+ * take a minute to show up in the list. Gives the names of all keys.
+ */
+async function putAll(kv: Kv, entries: Entry[]) {
+  kv.put(entries);
+  for (let tries = 0; ; tries++) {
+    const found = new Map(
+      kv.list().map(({ name, expiration = 0 }) => [name, expiration]),
+    );
+    // A key of an earlier load ends too soon.
+    const missing = entries.filter(
+      ({ key, expiration = 0 }) =>
+        (found.get(key) ?? -Infinity) < expiration - 60,
+    );
+    if (!missing.length) return found;
+    const count = `${missing.length} of ${entries.length}`;
+    if (tries === 6) {
+      throw new Stop(`${count} keys did not arrive. Run this again.`);
+    }
+    console.log(
+      `${count} keys are not there yet. Writing them again, then 20 seconds.`,
+    );
+    kv.put(missing);
+    await kv.wait(20);
+  }
+}
+
+/** Writes the guests. Only when all are there it writes `loaded`, and that stays. */
+export async function load(kv: Kv, guests: Entry[], isLocal: boolean) {
+  const found = await putAll(kv, guests);
+  if (found.has("loaded")) return;
+  if (!isLocal) {
+    // KV remembers for a minute that a guest was not there.
+    console.log(
+      "All guests are there. Waiting 2 minutes, so everyone sees them.",
+    );
+    await kv.wait(120);
+  }
+  // Until this is there, the server tells the apps to come back later.
+  await putAll(kv, [{ key: "loaded", value: "yes" }]);
+}
+
+async function main() {
   const { values } = parseArgs({
     options: {
       local: { type: "boolean" },
@@ -50,32 +105,41 @@ function main() {
   const { where } = readPlace(values);
   const out = resolve(values.out ?? join(import.meta.dirname, "out"));
   const jsonl = readFileSync(join(out, "guests.jsonl"), "utf8");
-  const entries = toEntries(jsonl, Boolean(values.env));
+  const guests = toEntries(jsonl, Boolean(values.env));
 
   const folder = mkdtempSync(join(tmpdir(), "smog-guests-")); // only for you
   try {
     const file = join(folder, "guests.json");
-    writeFileSync(file, JSON.stringify(entries), { mode: 0o600 });
-    const { ok, said } = wrangler([
-      ...["kv", "bulk", "put", file, "--binding", "GUESTS"],
-      ...where,
-    ]);
-    if (!ok) {
+    const run = (...action: string[]) => {
+      const { ok, stdout, said } = wrangler([
+        ...["kv", ...action, "--binding", "GUESTS"],
+        ...where,
+      ]);
+      if (ok) return stdout;
       const error = join(out, "error.txt");
       writeFileSync(error, said, { mode: 0o600 });
       throw new Stop(
         `Wrangler failed. What it said is in ${error}. You can run this again.`,
       );
-    }
+    };
+    const kv: Kv = {
+      put(entries) {
+        writeFileSync(file, JSON.stringify(entries), { mode: 0o600 });
+        run("bulk", "put", file);
+      },
+      list: () => JSON.parse(run("key", "list")),
+      wait: (seconds) => setTimeout(seconds * 1000),
+    };
+    await load(kv, guests, Boolean(values.local));
   } finally {
     rmSync(folder, { recursive: true });
   }
-  console.log(`Done. ${entries.length - 1} guests are in KV, for one year.`);
+  console.log(`Done. ${guests.length} guests are in KV, for one year.`);
 }
 
 if (import.meta.main) {
   try {
-    main();
+    await main();
   } catch (error) {
     const { name, code } = error as NodeJS.ErrnoException;
     console.error(

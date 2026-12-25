@@ -204,6 +204,18 @@ export const listItem = sqliteTable(
   ],
 );
 
+// A guest of the old app whose lists went to an account. That happens once.
+export const guest = sqliteTable(
+  "guest",
+  {
+    id: text().primaryKey(), // SHA-256 of the guest id
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("guest_user").on(t.userId)],
+);
+
 // Private. Never in a public page, and never in the API of a gesture.
 export const teacherNote = sqliteTable("teacher_note", {
   gestureId: text("gesture_id")
