@@ -33,6 +33,7 @@ import { Route as MyListsIdRouteImport } from './routes/my-lists.$id'
 import { Route as SignInProviderRouteImport } from './routes/sign-in_.$provider'
 import { Route as SponsorIndexRouteImport } from './routes/sponsor.index'
 import { Route as SponsorRenewRouteImport } from './routes/sponsor.renew'
+import { Route as SponsorWithdrawRouteImport } from './routes/sponsor.withdraw'
 import { Route as VideosNameRouteImport } from './routes/videos.$name'
 import { Route as WebhooksMollieRouteImport } from './routes/webhooks.mollie'
 import { Route as AdminGesturesIndexRouteImport } from './routes/admin.gestures.index'
@@ -168,6 +169,11 @@ const SponsorRenewRoute = SponsorRenewRouteImport.update({
   path: '/sponsor/renew',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SponsorWithdrawRoute = SponsorWithdrawRouteImport.update({
+  id: '/sponsor/withdraw',
+  path: '/sponsor/withdraw',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideosNameRoute = VideosNameRouteImport.update({
   id: '/videos/$name',
   path: '/videos/$name',
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/my-lists/$id': typeof MyListsIdRoute
   '/sign-in/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/sponsor/withdraw': typeof SponsorWithdrawRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/my-lists/$id': typeof MyListsIdRoute
   '/sign-in/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/sponsor/withdraw': typeof SponsorWithdrawRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin': typeof AdminIndexRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/my-lists/$id': typeof MyListsIdRoute
   '/sign-in_/$provider': typeof SignInProviderRoute
   '/sponsor/renew': typeof SponsorRenewRoute
+  '/sponsor/withdraw': typeof SponsorWithdrawRoute
   '/videos/$name': typeof VideosNameRoute
   '/webhooks/mollie': typeof WebhooksMollieRoute
   '/admin/': typeof AdminIndexRoute
@@ -376,6 +385,7 @@ export interface FileRouteTypes {
     | '/my-lists/$id'
     | '/sign-in/$provider'
     | '/sponsor/renew'
+    | '/sponsor/withdraw'
     | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin/'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/my-lists/$id'
     | '/sign-in/$provider'
     | '/sponsor/renew'
+    | '/sponsor/withdraw'
     | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/my-lists/$id'
     | '/sign-in_/$provider'
     | '/sponsor/renew'
+    | '/sponsor/withdraw'
     | '/videos/$name'
     | '/webhooks/mollie'
     | '/admin/'
@@ -494,6 +506,7 @@ export interface RootRouteChildren {
   MyListsIdRoute: typeof MyListsIdRoute
   SignInProviderRoute: typeof SignInProviderRoute
   SponsorRenewRoute: typeof SponsorRenewRoute
+  SponsorWithdrawRoute: typeof SponsorWithdrawRoute
   VideosNameRoute: typeof VideosNameRoute
   WebhooksMollieRoute: typeof WebhooksMollieRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -683,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SponsorRenewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sponsor/withdraw': {
+      id: '/sponsor/withdraw'
+      path: '/sponsor/withdraw'
+      fullPath: '/sponsor/withdraw'
+      preLoaderRoute: typeof SponsorWithdrawRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/videos/$name': {
       id: '/videos/$name'
       path: '/videos/$name'
@@ -799,6 +819,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyListsIdRoute: MyListsIdRoute,
   SignInProviderRoute: SignInProviderRoute,
   SponsorRenewRoute: SponsorRenewRoute,
+  SponsorWithdrawRoute: SponsorWithdrawRoute,
   VideosNameRoute: VideosNameRoute,
   WebhooksMollieRoute: WebhooksMollieRoute,
   AdminIndexRoute: AdminIndexRoute,

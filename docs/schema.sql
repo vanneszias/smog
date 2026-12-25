@@ -115,7 +115,8 @@ CREATE TABLE payment (
   vat_number TEXT,
   locale TEXT NOT NULL CHECK (locale IN ('nl','en','fr')),
   owed_cents INTEGER NOT NULL DEFAULT 0 CHECK (owed_cents >= 0), -- must go back in total, never goes down
-  refunded_cents INTEGER NOT NULL DEFAULT 0 CHECK (refunded_cents >= 0), -- went back
+  refunded_cents INTEGER NOT NULL DEFAULT 0 CHECK (refunded_cents >= 0), -- went back, in Mollie and by hand together
+  refunded_by_hand_cents INTEGER NOT NULL DEFAULT 0, -- the part that did not go through Mollie
   charged_back_cents INTEGER NOT NULL DEFAULT 0 CHECK (charged_back_cents >= 0), -- the bank did it
   refund_cents INTEGER NOT NULL AS (max(0, owed_cents - refunded_cents - charged_back_cents)), -- left for an admin to give back, can be more than the price
   created_at INTEGER NOT NULL,
@@ -147,6 +148,21 @@ CREATE UNIQUE INDEX sponsorship_one_per_slot ON sponsorship (gesture_id, slot) W
 CREATE INDEX sponsorship_gesture ON sponsorship (gesture_id);
 CREATE INDEX sponsorship_payment ON sponsorship (payment_id);
 CREATE INDEX sponsorship_due ON sponsorship (status, ends_at);
+
+-- "I withdraw from my contract." Someone can always send it, so it can fit no payment.
+CREATE TABLE withdrawal (
+  id TEXT PRIMARY KEY,
+  payment_id TEXT REFERENCES payment (id) ON DELETE CASCADE, -- from the link in our email, or an admin found it
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,                        -- where the confirmation went
+  about TEXT,                                 -- which contract, in their own words. NULL = they used the link
+  created_at INTEGER NOT NULL,
+  handled_at INTEGER,
+  refunded INTEGER NOT NULL DEFAULT 0 CHECK (refunded IN (0,1)), -- 1 = we gave all money of the payment back
+  CHECK (payment_id IS NOT NULL OR about IS NOT NULL),
+  CHECK (refunded = 0 OR (handled_at IS NOT NULL AND payment_id IS NOT NULL))
+) STRICT;
+CREATE INDEX withdrawal_payment ON withdrawal (payment_id);
 
 -- LOG. What admins did.
 CREATE TABLE log (

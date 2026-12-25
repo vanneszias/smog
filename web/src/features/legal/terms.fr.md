@@ -77,7 +77,10 @@ Vous voulez arrêter plus tôt après ces 14 jours ? Nous ne remboursons alors p
 
 Ceci vaut si vous parrainez comme consommateur, donc pas pour votre travail ou votre entreprise. Cela vaut aussi quand vous prolongez.
 
-Vous pouvez changer d'avis jusqu'à 14 jours après le jour de votre paiement. Vous n'avez pas à dire pourquoi. Envoyez-nous un message clair avant la fin de ce délai, par exemple un e-mail à [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
+Vous pouvez changer d'avis jusqu'à 14 jours après le jour de votre paiement. Vous n'avez pas à dire pourquoi. Faites-le avant la fin de ce délai, d'une de ces façons :
+
+- Sur la page [Renoncer au contrat ici](/sponsor/withdraw). Vous n'avez pas besoin de compte. Cliquez-y sur « Confirmer la rétractation » et nous vous envoyons tout de suite une confirmation par e-mail, avec ce que vous avez envoyé et quand. Si nous ne pouvons pas envoyer d'e-mail, la page vous le dit. Le lien se trouve aussi en bas de chaque page et dans l'e-mail après votre paiement.
+- Avec un message clair, par exemple un e-mail à [info@smog.vlaanderen](mailto:info@smog.vlaanderen).
 
 Nous vous remboursons tout, même si votre nom est déjà en ligne. Nous le faisons dans les 14 jours après votre message, de la même façon que vous avez payé. Cela ne vous coûte rien.
 

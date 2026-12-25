@@ -77,12 +77,18 @@ export function LegalLine({ at }: { at: "signIn" | "pay" }) {
   );
 }
 
+/** The law wants everyone to find this, also without an account. */
+export function WithdrawLink() {
+  return <a href="/sponsor/withdraw">{useLegalLinks().withdraw}</a>;
+}
+
 /** For the footer of every page. */
 export function LegalLinks() {
   const t = useLegalLinks();
   return (
     <p>
-      <a href="/privacy">{t.privacy}</a> <a href="/terms">{t.terms}</a>
+      <a href="/privacy">{t.privacy}</a> <a href="/terms">{t.terms}</a>{" "}
+      <WithdrawLink />
     </p>
   );
 }

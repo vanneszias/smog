@@ -28,7 +28,7 @@ bun move/import.ts --backup <folder> --users <file.csv> --env staging --keep <em
 
 - It stops before it writes when something is not as we expect. It only prints counts.
 - It runs once. Are its people, lists or payments there already? Then it stops.
-- `--again` first deletes what an import made: its accounts with all they own, lists, payments and sponsorships. Accounts, lists and payments of the new app stay. So do favorites that went into a favorites list that was there already.
+- `--again` is not for production. It first deletes what an import made: its accounts with all they own, lists, payments and sponsorships. Accounts, lists and payments of the new app stay. So do favorites that went into a favorites list that was there already.
 - A gesture that is there keeps its text, its categories and if it is published. It only gets our video when its own is not from an admin.
 - After that it compares every row it wrote with the database, all columns.
 - Does a gesture have a sponsorship in the new database that did not end? Then it stops and names the gesture. End that one in the admin first.
@@ -72,4 +72,13 @@ bun move/guests.ts --env staging
 
 ## Production
 
-Production is not in here yet, because it has no database. Add it to `options.ts`, and refuse `--again` there.
+On launch day, with a fresh export. First remove the example gestures. These people are real, so you must say `--real`:
+
+```sh
+bun move/import.ts --backup <folder> --users <file.csv> --env production --real --check
+bun move/import.ts --backup <folder> --users <file.csv> --env production --real
+cd web && bun scripts/copy-videos.ts ../move/out/playback-ids.txt --env production && cd ..
+bun move/guests.ts --env production
+```
+
+`--again` never works there: it deletes people. A masked `guests.jsonl` is refused too.

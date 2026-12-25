@@ -8,8 +8,8 @@ import { logError } from "../../log";
 import { siteUrl } from "../../site-url";
 import { emailTexts } from "./email-texts";
 import { type Found, getPayment, ofPayment, type Payment } from "./find";
-import { formatDate, formatMoney } from "./format";
-import { renewUrl } from "./renew-link";
+import { formatDate, formatDateTime, formatMoney } from "./format";
+import { paymentUrl } from "./payment-links";
 
 // These come after a change of money. A failed email goes in the log, and never undoes
 // or repeats that change.
@@ -111,6 +111,17 @@ export const mailPaymentTaken = (db: D1Database, id: string) =>
       ),
       needsRefund && t.receivedRefund(formatMoney(payment.refundCents, locale)),
       going.length > 0 && t.thanks,
+      // The law wants this in the email itself, not only behind a link.
+      ...(going.length > 0
+        ? [
+            t.withdrawRight,
+            t.withdrawHere,
+            paymentUrl("withdraw", id),
+            t.withdrawByMessage,
+            siteUrl("/terms"),
+            t.withdrawMoney,
+          ]
+        : []),
     ]);
     if (toCheck.length > 0) await mailNewSponsorship(db, id);
     if (renewed.length > 0 && payment.vatNumber) await mailInvoice(db, id);
@@ -256,10 +267,82 @@ export async function mailReminder(
       [
         t.hello(payment.name),
         t.reminder(names(due), date),
-        renewUrl(id),
+        paymentUrl("renew", id),
         t.reminderNext,
       ],
     );
   });
   return isSent;
 }
+
+export type Withdrawn = {
+  name: string;
+  email: string;
+  about: string | null;
+  paymentId: string | null;
+  createdAt: number;
+};
+
+/** What they wrote, or what they sponsor when they used our link. */
+async function contractOf(
+  db: D1Database,
+  { about, paymentId }: Withdrawn,
+  locale: Locale,
+) {
+  if (!paymentId) return { about: about ?? "", contact: [] };
+  const { payment, rows } = await paymentRows(db, paymentId, locale);
+  return {
+    about: emailTexts[locale].withdrawnPayment(
+      names(rows),
+      formatDate(payment.paidAt ?? 0, locale),
+      formatMoney(payment.amountCents, locale),
+    ),
+    contact: contactLines(payment, locale),
+  };
+}
+
+/**
+ * The proof for who withdraws. Gives true when it went out. Never says if we found a
+ * payment: the address can be of someone else.
+ */
+export async function mailWithdrawn(
+  db: D1Database,
+  withdrawn: Withdrawn,
+  locale: Locale,
+): Promise<boolean> {
+  const { name, email, createdAt } = withdrawn;
+  let isSent = false;
+  await safely(async () => {
+    const t = emailTexts[locale];
+    const { about } = await contractOf(db, withdrawn, locale);
+    isSent = await send(email, locale, t.withdrawnSubject, [
+      t.hello(name),
+      t.withdrawn(formatDateTime(createdAt, locale)),
+      t.withdrawnContract(about),
+      t.withdrawnBy(name, email),
+      t.withdrawnNext,
+      t.withdrawnNotYou,
+    ]);
+  });
+  return isSent;
+}
+
+/** The notice for the admins. */
+export const mailWithdrawal = (db: D1Database, withdrawn: Withdrawn) =>
+  safely(() =>
+    sendAdmins(db, async (locale) => {
+      const t = emailTexts[locale];
+      const { name, email, createdAt } = withdrawn;
+      const { about, contact } = await contractOf(db, withdrawn, locale);
+      return [
+        t.withdrawalSubject(name),
+        [
+          t.withdrawal(name, email, formatDateTime(createdAt, locale)),
+          t.withdrawalContract(about),
+          t.withdrawalHow,
+          adminUrl(),
+          ...contact,
+        ],
+      ];
+    }),
+  );

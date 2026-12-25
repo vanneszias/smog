@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { actionsOn, makeUser } from "../admin/test-admin";
 import { endAndRenew, finishOldPayments, sendReminders } from "./jobs";
 import { getLogo } from "./logo";
+import { isPaymentKey, paymentUrl } from "./payment-links";
 import { getRenewal, startRenewal } from "./renew";
-import { isRenewKey, renewUrl } from "./renew-link";
 import { approve, fixSponsorship, stop } from "./review";
 import { day, year } from "./rules";
 import { getSponsors } from "./shown";
@@ -55,7 +55,7 @@ const setPublished = (slug: string, published: number) =>
     .run();
 
 const keyOf = (id: string) =>
-  new URL(renewUrl(id)).searchParams.get("key") ?? "";
+  new URL(paymentUrl("renew", id)).searchParams.get("key") ?? "";
 
 async function renew(id: string) {
   const url = await startRenewal(DB, id, keyOf(id), "https://smog.example");
@@ -81,9 +81,9 @@ test("approval starts a year of 365 days", async () => {
 test("the link needs our signature for this very payment", async () => {
   const { id } = await makeLive();
   const other = await makeLive(["eten"]);
-  expect(isRenewKey(id, keyOf(id))).toBe(true);
+  expect(isPaymentKey("renew", id, keyOf(id))).toBe(true);
   for (const key of ["", "é", keyOf(other.id), `${keyOf(id)}0`]) {
-    expect(isRenewKey(id, key)).toBe(false);
+    expect(isPaymentKey("renew", id, key)).toBe(false);
     await expect(getRenewal(DB, id, key, "nl")).rejects.toThrow("not_found");
     await expect(startRenewal(DB, id, key, "")).rejects.toThrow("not_found");
   }
@@ -389,7 +389,7 @@ test("one reminder for each payment, 30 days before the end", async () => {
   clock += 1;
   await Promise.all([sendReminders(DB), sendReminders(DB)]);
   expect(mail.texts()).toContain("Je sponsoring van Aap, Eten loopt tot");
-  expect(mail.texts()).toContain(renewUrl(live.id));
+  expect(mail.texts()).toContain(paymentUrl("renew", live.id));
   expect(mail.subjects()).toEqual([
     expect.stringMatching(/^jan@example.com: Je sponsoring stopt op /),
   ]);

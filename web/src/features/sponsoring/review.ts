@@ -19,19 +19,19 @@ import { settle, takePayment } from "./settle";
 // An admin decides once for all gestures of a payment. An old imported sponsorship can
 // miss its payment. Then `id` is its own id, and it goes one at a time.
 
-const isOfIt = "coalesce(mine.payment_id, mine.id) = ?1";
+export const isOfIt = "coalesce(mine.payment_id, mine.id) = ?1";
 /** A renewal of it, paid or not, that waits for its year. */
-const renewsIt = `mine.slot = 'next' AND EXISTS (
+export const renewsIt = `mine.slot = 'next' AND EXISTS (
   SELECT 1 FROM sponsorship AS running
   WHERE running.gesture_id = mine.gesture_id AND running.slot = 'current'
     AND running.status = 'approved' AND running.ends_at = mine.starts_at
     AND coalesce(running.payment_id, running.id) = ?1)`;
-const inReview = `${isOfIt} AND mine.status = 'review'`;
-const stops = `(mine.status = 'approved' AND ${isOfIt}
+export const inReview = `${isOfIt} AND mine.status = 'review'`;
+export const stops = `(mine.status = 'approved' AND ${isOfIt}
   OR mine.status IN ('unpaid', 'approved') AND ${renewsIt})`;
 
 /** The price of some of its gestures must go back. `which` picks them from `mine`. */
-const owePrice = (db: D1Database, id: string, which: string) => {
+export const owePrice = (db: D1Database, id: string, which: string) => {
   const price = `amount_cents
     * (SELECT count(*) FROM sponsorship AS mine WHERE payment_id = payment.id AND ${which})
     / (SELECT count(*) FROM sponsorship WHERE payment_id = payment.id)`;
@@ -166,21 +166,42 @@ export async function markPaid(db: D1Database, adminId: string, id: string) {
   );
 }
 
-/** `seenCents` is what the admin gave back. Did it grow since? Then they look again. */
+/**
+ * For money that went back another way. `seenCents` is what the admin saw. First we ask
+ * Mollie, because it can tell us late about a refund there. Only what is left after that
+ * went back by hand. Is there more to give back than they saw? Then they look again.
+ */
 export async function markRefunded(
   db: D1Database,
   adminId: string,
   id: string,
   seenCents: number,
 ) {
+  const seen = await getPayment(db, id);
+  if (!seenCents || seen?.refundCents !== seenCents) {
+    throw new Refused("changed");
+  }
+  if (seen.mollieId) {
+    try {
+      const mollie = await getMolliePayment(seen.mollieId);
+      if (mollie) await settle(db, mollie);
+    } catch (error) {
+      logError("[sponsoring] Failed to ask Mollie:", error);
+      throw new Refused("ask_mollie_later");
+    }
+    const now = await getPayment(db, id);
+    if (now?.refundCents === 0) return; // it was all in Mollie
+  }
   const [changed] = await db.batch([
     db
       .prepare(
         `UPDATE payment SET status = 'refunded',
-          refunded_cents = refunded_cents + refund_cents
-        WHERE id = ?1 AND status = 'refund_needed' AND refund_cents = ?2`,
+          refunded_cents = refunded_cents + refund_cents,
+          refunded_by_hand_cents = refunded_by_hand_cents + refund_cents
+        WHERE id = ?1 AND status = 'refund_needed' AND refund_cents <= ?2
+          AND owed_cents = ?3`,
       )
-      .bind(id, seenCents),
+      .bind(id, seenCents, seen.owedCents),
     logChange(db, adminId, "payment.refunded", id),
   ]);
   if (!changed?.meta.changes) throw new Refused("changed");

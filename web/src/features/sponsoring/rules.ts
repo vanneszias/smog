@@ -7,6 +7,8 @@ export const maxLogoBytes = 2 * 1024 * 1024;
 export const maxLogoSide = 2000; // pixels
 export const maxLine = 120;
 export const maxReason = 1000;
+export const maxAbout = 300;
+export const withdrawDays = 14; // after the day of payment
 
 export const day = 24 * 60 * 60_000;
 export const year = 365 * day;
@@ -60,3 +62,10 @@ export const SponsorInput = z.object({
     .optional(),
 });
 export type SponsorInput = z.output<typeof SponsorInput>;
+
+/** One line, so nobody can write a whole letter to the address of someone else. */
+export const WithdrawalInput = z.object({
+  name: line(maxLine),
+  email: Email,
+  about: line(maxAbout).optional(), // not with a link
+});

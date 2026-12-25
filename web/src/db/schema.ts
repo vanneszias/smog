@@ -256,7 +256,9 @@ export const payment = sqliteTable(
     vatNumber: text("vat_number"),
     locale: text({ enum: locales }).notNull(),
     owedCents: integer("owed_cents").notNull().default(0), // must go back in total, never goes down
-    refundedCents: integer("refunded_cents").notNull().default(0), // went back
+    refundedCents: integer("refunded_cents").notNull().default(0), // went back, in Mollie and by hand together
+    // The part of it that an admin gave back another way. Mollie does not know that part.
+    refundedByHandCents: integer("refunded_by_hand_cents").notNull().default(0),
     chargedBackCents: integer("charged_back_cents").notNull().default(0), // the bank did it
     // What is left for an admin to give back. Can be more than the price, when someone paid twice.
     refundCents: integer("refund_cents")
@@ -346,6 +348,36 @@ export const sponsorship = sqliteTable(
     check(
       "sponsorship_approved",
       sql`status <> 'approved' OR (starts_at IS NOT NULL AND ends_at IS NOT NULL AND ends_at > starts_at)`,
+    ),
+  ],
+);
+
+// "I withdraw from my contract." Someone can always send it, so it can fit no payment.
+export const withdrawal = sqliteTable(
+  "withdrawal",
+  {
+    id: text().primaryKey(),
+    // From the link in our email, or an admin found it.
+    paymentId: text("payment_id").references(() => payment.id, {
+      onDelete: "cascade",
+    }),
+    name: text().notNull(),
+    email: text().notNull(), // where the confirmation went
+    about: text(), // which contract, in their own words. NULL = they used the link
+    createdAt: integer("created_at").notNull(), // epoch ms
+    handledAt: integer("handled_at"),
+    refunded: integer().notNull().default(0), // 1 = we gave all money of the payment back
+  },
+  (t) => [
+    index("withdrawal_payment").on(t.paymentId),
+    check(
+      "withdrawal_contract",
+      sql`payment_id IS NOT NULL OR about IS NOT NULL`,
+    ),
+    check("withdrawal_refunded", sql`refunded IN (0,1)`),
+    check(
+      "withdrawal_handled",
+      sql`refunded = 0 OR (handled_at IS NOT NULL AND payment_id IS NOT NULL)`,
     ),
   ],
 );

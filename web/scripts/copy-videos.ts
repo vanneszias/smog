@@ -1,7 +1,8 @@
 // Copies videos from Mux to R2, for the move. Reads only at Mux. Safe to run again.
 //   bun scripts/copy-videos.ts ids.txt --local
 //   bun scripts/copy-videos.ts ids.txt --env staging
-// ids.txt has one Mux playback id per line. Needs ffmpeg, and for staging `wrangler login`.
+//   bun scripts/copy-videos.ts ids.txt --env production
+// ids.txt has one Mux playback id per line. Needs ffmpeg, and online `wrangler login`.
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,16 +13,19 @@ const run = promisify(execFile);
 
 const [listFile, ...where] = process.argv.slice(2);
 const target = {
-  "--local": ["smog-web", "--local"],
+  "--local": ["smog-web-local", "--local"],
   "--env staging": ["smog-web-staging", "--remote"],
+  "--env production": ["smog-web", "--remote", "--jurisdiction", "eu"],
 }[where.join(" ")];
 if (!listFile || !target) {
-  console.error("Use: copy-videos.ts <file with ids> --local | --env staging");
+  console.error(
+    "Use: copy-videos.ts <file with ids> --local | --env staging | --env production",
+  );
   process.exit(1);
 }
-const [bucket, place] = target as [string, string];
+const [bucket = "", ...place] = target;
 // Your own computer sometimes loses a file when two are saved at once.
-const atOnce = place === "--local" ? 1 : 4;
+const atOnce = place.includes("--local") ? 1 : 4;
 
 /** Goes in an address and a key. The videos of the admin start with "smog-". */
 const isPlaybackId = (id: string) =>
@@ -32,7 +36,7 @@ const r2 = (action: string, id: string, ...options: string[]) =>
     "bunx",
     [
       ...["wrangler", "r2", "object", action, `${bucket}/videos/${id}.mp4`],
-      ...[place, "--config", "wrangler.jsonc", ...options],
+      ...[...place, "--config", "wrangler.jsonc", ...options],
     ],
     {
       cwd: join(import.meta.dirname, ".."),

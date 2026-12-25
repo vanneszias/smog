@@ -5,7 +5,7 @@ import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
 import { useState } from "react";
 import { z } from "zod";
 import { getGesture } from "../features/gestures/gestures";
-import { LegalLine } from "../features/legal/page";
+import { LegalLine, WithdrawLink } from "../features/legal/page";
 import {
   listFreeGestures,
   startCheckout,
@@ -79,6 +79,9 @@ function SponsorPage() {
       <p>{s.intro}</p>
       <p>{s.price(price(false), price(true))}</p>
       {isOpen ? <SponsorForm /> : <p>{s.noPayments}</p>}
+      <p>
+        {s.changedMind} <WithdrawLink />
+      </p>
     </main>
   );
 }

@@ -20,17 +20,17 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 - [ ] Turn off "Email preview" at Cloudflare for the domain that sends our email. Else it keeps our emails for about 7 days, codes included.
 - [ ] Tell sponsors who came along without a payment, or whose gesture is hidden, that their year ends. They get no email from us.
 - [ ] The Android upload key from EAS.
-- [ ] The live key of Mollie. It starts with `live_`.
+- [ ] The live key of Mollie. It starts with `live_`. In `web/`: `bunx wrangler secret put MOLLIE_API_KEY --config wrangler.jsonc --env production`. Until then sponsoring stays closed there.
 
 ## Still to build or set up
 
 - [ ] Try signing in with Google and Apple on staging, on the site and in both apps.
-- [ ] A button to withdraw from a sponsorship within 14 days, and that right in the email after paying. Belgian law asks for both when a consumer pays online.
-- [ ] Delete requests that were never paid, and old sponsor data when we no longer have to keep it.
+- [ ] Let the lawyer also read the page to withdraw, `/sponsor/withdraw`, and the email after paying.
+- [ ] Delete old sponsor data when we no longer have to keep it.
 - [ ] Let the apps for the stores use the production server and `https://app.smog.vlaanderen`: in `API.swift`, and with `-PsmogApi` and `-PsmogSite`.
 - [ ] Check if Apple wants a `PrivacyInfo.xcprivacy` file in the iPhone app.
-- [ ] Production: its own database and storage (both in the EU, you can only choose that when you make them), `SITE_URL`, the `media` binding, and all secrets. See the [web README](../web/README.md).
-- [ ] The KV for guests. In `web/`: `bunx wrangler kv namespace create smog-web-guests`, and put the id in `wrangler.jsonc`. Let `move/options.ts` know production. The guests must be in KV before the apps are released.
+- [x] Production: its own database and storage in the EU, on https://smog-web.zias.workers.dev. It has six example gestures and no people. Search engines stay out.
+- [x] The KV for guests of production. Load it before the apps are released.
 - [ ] `/.well-known/assetlinks.json`, so links open in the Android app. It needs the fingerprint of Play's signing key, from the Play Console. Compare it with the old file: `git show old-app:apps/site/public/.well-known/assetlinks.json`.
 - [ ] The address that sends our email, and a higher daily limit at Cloudflare. Sign-in codes depend on it.
 - [ ] Look at everything once on an iPad, a Mac, a tablet and a ChromeBook, and with a screen reader.
@@ -38,11 +38,11 @@ Everything that must be done before people get the new SMOG. Tick it off here.
 ## The day itself
 
 1. Test import on staging. Testers update from 2.1.0, not a clean install.
-2. Put the new server on its own production address with a few demo gestures. Send the apps to both stores, set to "release by hand".
+2. The new server has a few demo gestures on its own address. Send the apps to both stores, set to "release by hand".
 3. Both apps approved? Pick a quiet day.
 4. Stop writes on the old system. Its Mollie webhook answers 503, so Mollie tries again later.
 5. Remove the demo gestures. Make a fresh export of Convex and of the WorkOS users. Run the import, copy the videos and load the guests in KV (`move/guests.ts`), as in the README of `move/`.
-6. Point the domain to the new site, with the new terms and privacy texts. Put that day in `web/src/features/legal/legal.ts`. Test one old QR code, one shared list and one payment.
+6. Point the domain to the new site. Set `SITE_URL` to `https://app.smog.vlaanderen` and `NOINDEX` to `false` for production in `web/wrangler.jsonc`, and deploy, with the new terms and privacy texts. Put that day in `web/src/features/legal/legal.ts`. Test one old QR code, one shared list and one payment.
 7. Release the apps the same day. The Mac app comes along, or later if it is not good enough yet.
 8. Switch off the old system.
 

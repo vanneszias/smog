@@ -1,6 +1,8 @@
 import { logError } from "../log";
 import { ownVideos, waitingVideos } from "./admin/rules";
+import { deleteNeverPaid } from "./sponsoring/jobs";
 import { day, year } from "./sponsoring/rules";
+import { deleteOldWithdrawals } from "./sponsoring/withdraw";
 
 /** Files in this folder that no row uses. A new one can be of someone who is saving now. */
 async function deleteUnusedFiles(
@@ -36,6 +38,8 @@ export async function cleanUp(env: Pick<Env, "DB" | "FILES">) {
     deleteBefore("session", "expires_at", now),
     deleteBefore("verification", "expires_at", now),
     deleteBefore("log", "created_at", now - 3 * year),
+    deleteNeverPaid(DB), // the logos of these go the next night
+    deleteOldWithdrawals(DB),
     deleteUnusedFiles(
       env,
       "drawings/",

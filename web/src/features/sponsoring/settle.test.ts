@@ -365,11 +365,59 @@ test("a refund in Mollie closes it, with a click before, after or never", async 
   await expect(markRefunded(DB, admin, never.id, 3000)).rejects.toThrow();
 
   const before = await owing50();
+  change(before.mollieId, back.refunded(5000)); // and the webhook is slow
   await markRefunded(DB, admin, before.id, 5000);
-  await pay(before.mollieId, back.refunded(5000));
+  await webhook(before.mollieId);
   expect(await paymentOf(before.id)).toMatchObject({
     ...done,
     refunded_cents: 5000,
+    refunded_by_hand_cents: 0,
+  });
+});
+
+test("one part back by hand and one part in Mollie: both count", async () => {
+  // 50 euro by bank. After that a second payment comes in at Mollie.
+  const { id, mollieId } = await checkout(["aap"]);
+  await markPaid(DB, admin, id);
+  await reject(DB, admin, id, "Nee");
+  await markRefunded(DB, admin, id, 5000);
+  await pay(mollieId);
+  expect(await paymentOf(id)).toMatchObject({ refund_cents: 5000 });
+  await pay(mollieId, back.refunded(5000));
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({
+    ...done,
+    owed_cents: 10000,
+    refunded_cents: 10000,
+    refunded_by_hand_cents: 5000,
+  });
+});
+
+test("the click only counts what Mollie did not give back", async () => {
+  const { id, mollieId } = await owing50();
+  change(mollieId, back.refunded(2000));
+  await markRefunded(DB, admin, id, 5000);
+  expect(await paymentOf(id)).toMatchObject({
+    ...done,
+    refunded_cents: 5000,
+    refunded_by_hand_cents: 3000,
+  });
+  await webhook(mollieId);
+  expect(await paymentOf(id)).toMatchObject({ refunded_cents: 5000 });
+});
+
+test("Mollie is down: the click changes nothing. Without a Mollie id it works", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { id } = await owing50();
+  mollie.isDown = true;
+  const click = () => markRefunded(DB, admin, id, 5000);
+  await expect(click()).rejects.toThrow("ask_mollie_later");
+  expect(await paymentOf(id)).toMatchObject({ refund_cents: 5000 });
+  await DB.exec("UPDATE payment SET mollie_id = NULL");
+  await click();
+  expect(await paymentOf(id)).toMatchObject({
+    ...done,
+    refunded_by_hand_cents: 5000,
   });
 });
 
@@ -430,7 +478,7 @@ test("in any order, what is left to refund is right", async () => {
     ]);
     const { id, mollieId } = await checkout(["aap"]);
     await pay(mollieId);
-    let [owed, refunded, chargedBack] = [0, 0, 0];
+    let [owed, refunded, byHand, chargedBack] = [0, 0, 0, 0];
     const answers = [structuredClone(mollie.payments.get(mollieId))];
     const steps = [
       async () => {
@@ -444,8 +492,14 @@ test("in any order, what is left to refund is right", async () => {
         await webhook(mollieId);
         const shown = Number((await paymentOf(id))?.refund_cents);
         const part = random(2) ? shown : Math.floor(shown / 2);
+        if (part && random(2)) {
+          await markRefunded(DB, admin, id, shown);
+          byHand += shown;
+          return;
+        }
         refunded += part;
         if (part && part === shown && random(2)) {
+          change(mollieId, back.refunded(refunded)); // and no webhook yet
           await markRefunded(DB, admin, id, shown);
         }
       },
@@ -461,7 +515,7 @@ test("in any order, what is left to refund is right", async () => {
       answers.push(structuredClone(mollie.payments.get(mollieId)));
     }
     await webhook(mollieId);
-    const left = Math.max(0, owed - refunded - chargedBack);
+    const left = Math.max(0, owed - refunded - byHand - chargedBack);
     expect(await paymentOf(id), `round ${round}`).toMatchObject({
       refund_cents: left,
       status: left ? "refund_needed" : owed ? "refunded" : "paid",

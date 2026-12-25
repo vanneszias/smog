@@ -102,6 +102,9 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "sponsorship.update": "Naam of logo van sponsor veranderd",
       "payment.paid": "Betaling op betaald gezet",
       "payment.refunded": "Betaling op terugbetaald gezet",
+      "withdrawal.link": "Betaling bij herroeping gezet",
+      "withdrawal.refund": "Herroeping: alles terug te betalen",
+      "withdrawal.close": "Herroeping afgehandeld zonder terugbetaling",
     },
   },
   en: {
@@ -162,6 +165,9 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "sponsorship.update": "Name or logo of sponsor changed",
       "payment.paid": "Payment marked as paid",
       "payment.refunded": "Payment marked as refunded",
+      "withdrawal.link": "Payment picked for a withdrawal",
+      "withdrawal.refund": "Withdrawal: all money to refund",
+      "withdrawal.close": "Withdrawal closed without a refund",
     },
   },
   fr: {
@@ -227,6 +233,9 @@ export const adminTexts: Record<Locale, AdminTexts> = {
       "sponsorship.update": "Nom ou logo du parrain modifié",
       "payment.paid": "Paiement marqué comme payé",
       "payment.refunded": "Paiement marqué comme remboursé",
+      "withdrawal.link": "Paiement choisi pour une rétractation",
+      "withdrawal.refund": "Rétractation : tout à rembourser",
+      "withdrawal.close": "Rétractation traitée sans remboursement",
     },
   },
 };

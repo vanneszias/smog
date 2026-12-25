@@ -42,7 +42,8 @@ test.each(pages)("%s has links that work, in every language", (_, texts) => {
     expect(links).toHaveLength(dutch.length);
     for (const link of links) {
       if (link.startsWith("/")) {
-        expect(routes).toContain(`../../routes${link}.tsx`);
+        const file = link.slice(1).replaceAll("/", ".");
+        expect(routes).toContain(`../../routes/${file}.tsx`);
       } else {
         expect(link).toMatch(/^(https:\/\/|mailto:info@smog\.vlaanderen$)/);
         expect(URL.canParse(link)).toBe(true);
@@ -64,7 +65,7 @@ test("the lines near a button link to both texts", () => {
   for (const locale of locales) {
     const { signIn, pay } = legalLinks[locale];
     expect(linksIn([signIn])).toEqual(["/terms", "/privacy"]);
-    expect(linksIn([pay])).toEqual(["/terms", "/privacy"]);
+    expect(linksIn([pay])).toEqual(["/terms", "/sponsor/withdraw", "/privacy"]);
   }
 });
 

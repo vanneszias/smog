@@ -60,6 +60,8 @@ De naam en het logo bij de video zijn voor iedereen te zien. De rest zien alleen
 
 Je betaalt bij Mollie. Je kaartnummer of rekeningnummer komt niet in onze database. In Mollie kunnen onze beheerders wel gegevens over je betaling zien.
 
+Herroep je je overeenkomst? Dan bewaren we je naam, het e-mailadres voor de bevestiging, wat je schreef, en wanneer je het stuurde en wij het afhandelden. Alleen onze beheerders zien dat.
+
 Zonder deze gegevens kun je geen sponsor worden. Je bedrijf, je logo en een factuur hoeven niet.
 
 ## Techniek en veiligheid
@@ -81,7 +83,7 @@ Je browser bewaart ook je favorieten zonder account, en waar je op een pagina wa
 ## Waarom mogen we dit?
 
 - Voor je account, je lijsten en je sponsoring: omdat dat nodig is om te doen wat je ons vraagt. Dat heet een overeenkomst.
-- Voor onze boekhouding: omdat de wet dat vraagt.
+- Voor onze boekhouding en een herroeping: omdat de wet dat vraagt.
 - Voor veiligheid, het technische logboek, de lijst van wat beheerders doen en de verhuizing van de oude app: omdat we SMOG veilig en goed willen laten werken. Dat heet een gerechtvaardigd belang. Je kunt daar bezwaar tegen maken.
 
 Een computer beslist nooit alleen iets belangrijks over jou. We maken geen profiel van je.
@@ -110,10 +112,12 @@ Ook Google, Apple, Mollie en Mux kunnen gegevens buiten de Europese Unie gebruik
 - Een tekening en de naam van de maker: tot een leerkracht of beheerder ze weghaalt, ook als je je account verwijdert. Mail ons als je naam weg moet.
 - Ingelogd blijven: 90 dagen na je laatste bezoek.
 - Een code om in te loggen, met je e-mailadres: de code werkt 5 minuten. De nacht erna is alles weg.
-- Het tellen van pogingen: 10 minuten, of 1 dag bij een sponsoring. De nacht erna is het weg.
+- Het tellen van pogingen: 10 minuten, of 1 dag bij een sponsoring of een herroeping. De nacht erna is het weg.
 - Het technische logboek: hoogstens 7 dagen.
 - Wat beheerders deden: 3 jaar.
-- Sponsoring, betaling en factuur: 7 jaar na het einde van het boekjaar, zoals de wet voor boekhouding vraagt. Een aanvraag die je niet betaalde, wissen we als je dat vraagt.
+- Sponsoring, betaling en factuur: 7 jaar na het einde van het boekjaar, zoals de wet voor boekhouding vraagt. Een herroeping blijft even lang als de betaling waar ze bij hoort.
+- Een aanvraag die je nooit betaalde: 30 dagen. Weten we van Mollie nog niet zeker dat er geen geld meer komt, dan wachten we daarop.
+- Een herroeping waar we geen betaling bij vinden: tot 30 dagen nadat we ze afhandelden.
 
 Verwijder je je account? Dan gaan je account, favorieten en lijsten meteen weg. Links naar je lijsten werken niet meer, behalve van een lijst die je zonder account deelde in de oude app. Je gegevens staan nog hoogstens 30 dagen in een reservekopie van de database. Gegevens over een sponsoring blijven, want die moeten we van de wet bewaren.
 

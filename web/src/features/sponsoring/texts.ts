@@ -30,6 +30,7 @@ type SponsorTexts = {
   vatHelp: string;
   total: (money: string) => string;
   pay: string;
+  changedMind: string;
   resultTitle: string;
   results: Record<Status, string>;
   renewed: string;
@@ -74,6 +75,7 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     vatHelp: "Een Belgisch nummer, zoals BE 0123.456.749.",
     total: (money) => `Samen: ${money} voor een jaar`,
     pay: "Betalen",
+    changedMind: "Al gesponsord en je bedacht?",
     resultTitle: "Je sponsoring",
     results: {
       open: "We wachten nog op je betaling. Deze pagina kijkt vanzelf opnieuw. Al betaald? Dan krijg je een e-mail zodra het rond is.",
@@ -130,6 +132,7 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     vatHelp: "A Belgian number, like BE 0123.456.749.",
     total: (money) => `Together: ${money} for a year`,
     pay: "Pay",
+    changedMind: "Sponsored already and changed your mind?",
     resultTitle: "Your sponsorship",
     results: {
       open: "We are still waiting for your payment. This page looks again by itself. Paid already? Then you get an email as soon as it is done.",
@@ -188,6 +191,7 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     vatHelp: "Un numéro belge, comme BE 0123.456.749.",
     total: (money) => `Total : ${money} pour un an`,
     pay: "Payer",
+    changedMind: "Déjà parrain et vous avez changé d'avis ?",
     resultTitle: "Votre parrainage",
     results: {
       open: "Nous attendons encore votre paiement. Cette page vérifie toute seule. Déjà payé ? Vous recevrez un e-mail dès que c'est en ordre.",
