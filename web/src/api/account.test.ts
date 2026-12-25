@@ -237,6 +237,26 @@ test("the last admin stays, also when two admins leave at once", async () => {
   );
 });
 
+test("lessons go to an admin when the teacher leaves", async () => {
+  const teacher = await signIn("teacher@example.com");
+  await signIn("boss@example.com");
+  await env.DB.exec(
+    "UPDATE user SET role = 'admin' WHERE email = 'boss@example.com'",
+  );
+  await env.DB.exec(
+    "INSERT INTO list (id, owner_id, name, for_teachers, updated_at) SELECT 'lesson-1', id, 'Les 1', 1, 0 FROM user WHERE email = 'teacher@example.com'",
+  );
+  await env.DB.exec(
+    "INSERT INTO list (id, owner_id, name, updated_at) SELECT 'mine-1', id, 'Mine', 0 FROM user WHERE email = 'teacher@example.com'",
+  );
+  const gone = await call("DELETE", "/api/me", { token: teacher });
+  expect(gone.status).toBe(204);
+  const { results } = await env.DB.prepare(
+    "SELECT list.id, user.role FROM list JOIN user ON user.id = owner_id WHERE list.id IN ('lesson-1', 'mine-1')",
+  ).all();
+  expect(results).toEqual([{ id: "lesson-1", role: "admin" }]);
+});
+
 test("deleting twice at once does not say you are the last admin", async () => {
   const token = await signIn("twice@example.com");
   const answers = await Promise.all(

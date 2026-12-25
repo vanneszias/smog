@@ -6,7 +6,13 @@ export type RefusedCode =
   | "too_many_lists"
   | "list_full"
   | "list_changed"
-  | "last_admin";
+  | "last_admin"
+  | "not_allowed"
+  | "changed"
+  | "no_video"
+  | "video_failed"
+  | "bad_drawing"
+  | "pdf_too_big";
 
 /** The rules say no. The code tells the page or the app why. */
 export class Refused extends Error {

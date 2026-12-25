@@ -138,7 +138,10 @@ app.notFound((c) =>
   c.json({ code: "not_found", message: "Page not found." }, 404),
 );
 
-const refusals: Record<RefusedCode, [400 | 401 | 404 | 409 | 429, string]> = {
+const refusals: Record<
+  RefusedCode,
+  [400 | 401 | 403 | 404 | 409 | 429, string]
+> = {
   signed_out: [401, "Sign in first."],
   wrong_code: [400, "The code is wrong, too old or already used."],
   too_many: [429, "Too many tries. Wait 10 minutes."],
@@ -147,6 +150,12 @@ const refusals: Record<RefusedCode, [400 | 401 | 404 | 409 | 429, string]> = {
   list_full: [409, "The list is full."],
   list_changed: [409, "The list has changed. Load it again."],
   last_admin: [409, "The last admin cannot be deleted."],
+  not_allowed: [403, "Only a teacher or an admin can do this."],
+  changed: [409, "Someone else changed this in the meantime."],
+  no_video: [409, "This gesture has no video."],
+  video_failed: [400, "The video does not work."],
+  bad_drawing: [400, "Pick a PNG or JPEG up to 512 KB and 1200 pixels."],
+  pdf_too_big: [409, "A PDF can hold 150 gestures."],
 };
 
 app.onError((error, c) => {

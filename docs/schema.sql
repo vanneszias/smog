@@ -90,6 +90,7 @@ CREATE TABLE teacher_note (
   note TEXT NOT NULL DEFAULT '',
   drawing_1 TEXT,                             -- R2 key
   drawing_2 TEXT,
+  drawing_credit TEXT NOT NULL DEFAULT '',    -- who made the drawings
   updated_at INTEGER NOT NULL
 ) STRICT;
 

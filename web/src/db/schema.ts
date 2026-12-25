@@ -204,3 +204,32 @@ export const listItem = sqliteTable(
     index("list_item_gesture").on(t.gestureId),
   ],
 );
+
+// Private. Never in a public page, and never in the API of a gesture.
+export const teacherNote = sqliteTable("teacher_note", {
+  gestureId: text("gesture_id")
+    .primaryKey()
+    .references(() => gesture.id, { onDelete: "cascade" }),
+  handshape: text().notNull().default(""),
+  place: text().notNull().default(""),
+  orientation: text().notNull().default(""),
+  movement: text().notNull().default(""),
+  note: text().notNull().default(""),
+  drawing1: text("drawing_1"), // R2 key
+  drawing2: text("drawing_2"),
+  drawingCredit: text("drawing_credit").notNull().default(""), // who made the drawings
+  updatedAt: integer("updated_at").notNull(), // epoch ms
+});
+
+// What admins did.
+export const log = sqliteTable(
+  "log",
+  {
+    id: text().primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    action: text().notNull(), // gesture.delete, user.role, ...
+    targetId: text("target_id"),
+    createdAt: integer("created_at").notNull(), // epoch ms
+  },
+  (t) => [index("log_newest").on(t.createdAt), index("log_user").on(t.userId)],
+);
