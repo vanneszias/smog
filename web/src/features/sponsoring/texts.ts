@@ -38,6 +38,7 @@ type SponsorTexts = {
   renewUntil: (gesture: string, date: string) => string;
   renewSame: string;
   alreadyRenewed: string;
+  oldLink: string;
   tooLate: string;
   payment: (n: number) => string; // Mollie shows these two, also on the bank statement
   renewalPayment: string;
@@ -91,6 +92,7 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     renewSame:
       "Je naam en je logo blijven hetzelfde. Wil je iets veranderen? Mail ons dan.",
     alreadyRenewed: "Je hebt al verlengd. Bedankt!",
+    oldLink: "Deze oude link werkt niet meer. Wil je verlengen? Mail ons dan.",
     tooLate:
       "Deze sponsoring is voorbij. Je kunt opnieuw gebaren kiezen die nog vrij zijn.",
     payment: (n) =>
@@ -146,6 +148,8 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     renewSame:
       "Your name and logo stay the same. Would you like to change something? Then email us.",
     alreadyRenewed: "You have renewed already. Thank you!",
+    oldLink:
+      "This old link no longer works. Do you want to renew? Send us an email.",
     tooLate:
       "This sponsorship is over. You can pick gestures again that are still free.",
     payment: (n) =>
@@ -203,6 +207,8 @@ export const sponsorTexts: Record<Locale, SponsorTexts> = {
     renewSame:
       "Votre nom et votre logo restent les mêmes. Vous voulez changer quelque chose ? Envoyez-nous un e-mail.",
     alreadyRenewed: "Vous avez déjà prolongé. Merci !",
+    oldLink:
+      "Cet ancien lien ne fonctionne plus. Vous voulez prolonger ? Envoyez-nous un e-mail.",
     tooLate:
       "Ce parrainage est terminé. Vous pouvez choisir à nouveau des gestes encore libres.",
     payment: (n) =>

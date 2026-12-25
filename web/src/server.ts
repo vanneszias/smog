@@ -1,13 +1,18 @@
 import start from "@tanstack/react-start/server-entry";
 import api from "./api/app";
 import { jobs } from "./jobs";
+import { newAddress } from "./old-addresses";
 
 export default {
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
-    const answer = pathname.startsWith("/api/")
-      ? await api.fetch(request, env, ctx)
-      : await start.fetch(request);
+    const url = new URL(request.url);
+    const isRead = request.method === "GET" || request.method === "HEAD";
+    const location = isRead && newAddress(url);
+    const answer = location
+      ? new Response(null, { status: 301, headers: { Location: location } })
+      : url.pathname.startsWith("/api/")
+        ? await api.fetch(request, env, ctx)
+        : await start.fetch(request);
 
     const response = new Response(answer.body, answer);
     const { headers } = response;

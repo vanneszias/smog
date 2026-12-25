@@ -17,7 +17,10 @@ const loadRenewal = createServerFn()
   .validator(RenewLink)
   .handler(async ({ data: { id, key } }) => {
     const locale = await getLocale();
-    const found = await getRenewal(env.DB, id, key, locale).catch(orNotFound);
+    // A link of the old site has no key.
+    const found = key
+      ? await getRenewal(env.DB, id, key, locale).catch(orNotFound)
+      : null;
     return {
       title: `${sponsorTexts[locale].renewTitle} | SMOG`,
       isOpen: canPay(),
@@ -62,7 +65,7 @@ function Renew() {
     return (
       <main>
         <h1>{s.renewTitle}</h1>
-        <p>{renewal ? s.alreadyRenewed : s.tooLate}</p>
+        <p>{renewal ? s.alreadyRenewed : link.key ? s.tooLate : s.oldLink}</p>
         {!renewal && (
           <p>
             <Link to="/sponsor">{s.title}</Link>

@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as LanguageRouteImport } from './routes/language'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known.apple-app-site-association'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
@@ -65,6 +66,12 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAppleAppSiteAssociationRoute =
+  DotwellKnownAppleAppSiteAssociationRouteImport.update({
+    id: '/.well-known/apple-app-site-association',
+    path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -198,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
@@ -230,6 +238,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
@@ -263,6 +272,7 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/language': typeof LanguageRoute
   '/sign-in': typeof SignInRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
     | '/admin/sponsorships'
@@ -329,6 +340,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
     | '/admin/sponsorships'
@@ -361,6 +373,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/language'
     | '/sign-in'
+    | '/.well-known/apple-app-site-association'
     | '/admin/categories'
     | '/admin/log'
     | '/admin/sponsorships'
@@ -394,6 +407,7 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   LanguageRoute: typeof LanguageRoute
   SignInRoute: typeof SignInRoute
+  DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminLogRoute: typeof AdminLogRoute
   AdminSponsorshipsRoute: typeof AdminSponsorshipsRoute
@@ -456,6 +470,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/apple-app-site-association': {
+      id: '/.well-known/apple-app-site-association'
+      path: '/.well-known/apple-app-site-association'
+      fullPath: '/.well-known/apple-app-site-association'
+      preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -642,6 +663,8 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   LanguageRoute: LanguageRoute,
   SignInRoute: SignInRoute,
+  DotwellKnownAppleAppSiteAssociationRoute:
+    DotwellKnownAppleAppSiteAssociationRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminLogRoute: AdminLogRoute,
   AdminSponsorshipsRoute: AdminSponsorshipsRoute,

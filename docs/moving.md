@@ -19,7 +19,7 @@ Also keep these working:
 - `app.smog.vlaanderen/gestures/<old id>` redirects to the new page. Printed QR codes and old apps use it.
 - The app can open these links itself, so the API call for one gesture accepts a slug or an old id.
 - `/lists/<token>`: old view tokens stay the same.
-- Other old paths: copy the table in `apps/site/src/lib/legacy-redirects.ts`.
+- Other old paths: the table is in `web/src/old-addresses.ts`.
 - `POST /webhooks/mollie`: a second address for the webhook, not a redirect.
 - The videos at Mux, until the old app is gone. We only copy them.
 
@@ -56,11 +56,11 @@ Also keep these working:
 This one is easy to lose. People without an account in 2.1.0 have their favorites **in Convex, not on the phone**. The phone only holds `@smog_guest_id`. The old importer skips guests.
 
 Plan:
-1. The import writes `move/out/guests.jsonl`: one line per guest, with the SHA-256 of the guest id, the favorites and the lists. Put it in KV. No extra table.
+1. The import writes `move/out/guests.jsonl`: one line per guest, with the SHA-256 of the guest id, the favorites and the lists. `move/guests.ts` puts it in KV. No extra table.
 2. On first start, the new app looks for the guest id in the old app's storage.
-3. It sends the id to the server and gets the favorites and lists back. Asking again gives the same answer.
-4. The app keeps both on the phone. Lists are read only until sign-in, then they join the account.
-5. The app confirms. The server deletes the copy a week later, and all copies on a set date.
+3. It sends the id to the server (`POST /api/guest`) and gets the favorites and lists back. Asking again gives the same answer.
+4. The app keeps both on the phone. Lists are read only until sign-in, then they join the account (`POST /api/guest/lists`). That makes no doubles, and nobody loses a list to the limit of 100.
+5. KV deletes every copy by itself, one year after we loaded it. The app does not have to confirm.
 
 The guest id is the only secret, so claims are rate limited. Test it with a real 2.1.0 install that gets updated.
 

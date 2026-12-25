@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readVatNumber } from "../web/src/features/sponsoring/rules";
+import { toEntries } from "./guests";
 import { compare, otherFiles, type Query, readExisting, toSql } from "./load";
 import type { Mask } from "./mask";
 import { readOptions } from "./options";
@@ -1034,4 +1035,22 @@ test("SQL is cut in statements that D1 takes, and keeps every text", () => {
     db.exec(one);
   }
   expect(db.query("SELECT * FROM t").all()).toEqual(rows);
+});
+
+test("guests go to KV under their hash, for a year, and masked on staging", () => {
+  const id = "a".repeat(64);
+  const line = (name: string) =>
+    `${JSON.stringify({ id, favorites: ["aap"], lists: [{ name, items: ["eten"] }] })}\n`;
+  const [entry] = toEntries(line("Lijst 1"), true);
+  expect(entry).toMatchObject({ key: id, expiration_ttl: 31_536_000 });
+  expect(JSON.parse(entry?.value ?? "")).toEqual({
+    favorites: ["aap"],
+    lists: [{ name: "Lijst 1", items: ["eten"] }],
+  });
+  expect(toEntries(line("Secret"), false)).toHaveLength(1);
+  expect(() => toEntries(line("Secret"), true)).toThrow("real names");
+  expect(() => toEntries('{"id":"guest_1","lists":[]}', false)).toThrow(
+    "SHA-256",
+  );
+  expect(() => toEntries("", false)).toThrow("empty");
 });

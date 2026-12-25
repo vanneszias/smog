@@ -21,7 +21,7 @@ export type List = {
 };
 
 /** Drizzle cannot put our own SQL in a D1 batch, so we hand it over ourselves. */
-function prepare(db: D1Database, statement: SQL) {
+export function prepare(db: D1Database, statement: SQL) {
   const { sql: text, params } = new SQLiteAsyncDialect().sqlToQuery(statement);
   return db.prepare(text).bind(...params);
 }

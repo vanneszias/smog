@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
 import { useState } from "react";
 import { z } from "zod";
+import { getGesture } from "../features/gestures/gestures";
 import {
   listFreeGestures,
   startCheckout,
@@ -23,16 +24,21 @@ import { goTo, useAction } from "../use-action";
 
 type Search = { gesture?: string };
 
-const loadSponsor = createServerFn().handler(async () => {
-  const locale = await getLocale();
-  const isOpen = canPay();
-  return {
-    locale,
-    title: `${sponsorTexts[locale].title} | SMOG`,
-    isOpen,
-    gestures: isOpen ? await listFreeGestures(env.DB, locale) : [],
-  };
-});
+const loadSponsor = createServerFn()
+  .validator(z.string().optional())
+  .handler(async ({ data: wanted }) => {
+    const locale = await getLocale();
+    const isOpen = canPay();
+    // An old link has the old id of a gesture.
+    const found = wanted && (await getGesture(env.DB, wanted, locale));
+    return {
+      locale,
+      title: `${sponsorTexts[locale].title} | SMOG`,
+      isOpen,
+      wanted: found ? found.gesture.slug : wanted,
+      gestures: isOpen ? await listFreeGestures(env.DB, locale) : [],
+    };
+  });
 
 /** Gives the address of Mollie. */
 const checkout = createServerFn({ method: "POST" })
@@ -49,7 +55,8 @@ export const Route = createFileRoute("/sponsor/")({
   validateSearch: ({ gesture }: Search): Search => ({
     gesture: gesture && String(gesture),
   }),
-  loader: () => loadSponsor(),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadSponsor({ data: deps.gesture }),
   head: ({ loaderData }) => ({
     meta: loaderData && [{ title: loaderData.title }],
   }),
@@ -76,8 +83,7 @@ function SponsorPage() {
 }
 
 function SponsorForm() {
-  const { gestures, locale } = Route.useLoaderData();
-  const wanted = Route.useSearch().gesture;
+  const { gestures, locale, wanted } = Route.useLoaderData();
   const isWantedFree = gestures.some(({ slug }) => slug === wanted);
   const t = useTexts();
   const s = useSponsorTexts();

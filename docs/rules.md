@@ -27,6 +27,7 @@ Old files are in the tag `old-app`. Read one with `git show old-app:<path>`.
 ## Lists
 - At most 100 lists per person, 500 gestures per list. Name 80 characters, description 280.
 - Favorites and lessons do not count for the 100 lists. Favorites have no 500 limit.
+- Lists of a guest from the old app join an account once, and also above the 100. Asking for them: 60 times per network, per 10 minutes.
 - Copy from: `packages/features/lists/src/schema.ts`
 
 ## Teaching

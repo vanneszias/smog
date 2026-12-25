@@ -13,6 +13,7 @@ import { locales } from "../locales";
 import { logError } from "../log";
 import { siteUrl } from "../site-url";
 import accountApi from "./account";
+import guestApi from "./guest";
 import lessonsApi from "./lessons";
 import listsApi from "./lists";
 import { ApiError, createApi, invalidRequest, json } from "./shared";
@@ -170,6 +171,7 @@ app.openapi(
 
 app.route("/", accountApi);
 app.route("/", listsApi);
+app.route("/", guestApi);
 app.route("/", lessonsApi);
 
 // Only for Mollie, so not in openapi.json.
