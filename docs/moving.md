@@ -33,31 +33,27 @@ Also keep these working:
 | View links | |
 | Sponsorships and payments | |
 
+- The import is in `move/`. Its README says how to run it. Delete the folder after the launch.
 - Everyone signs in again. Google, Apple or an emailed code finds the same account by email.
-- Reuse the reader and id rules in `packages/migrate-convex`. Rewrite the part that writes rows.
-- Some old sponsorships have no payment. They keep an empty `payment_id`. We never make up a payment.
-- Only move categories that are published. The other 16 were never shown to anyone, and the new table has no switch for it.
-- `bellen`, `verdriet` and `warm-voorwerpen` are published without a video. Move them unpublished, or add the video first.
-- A sponsor name over 35 characters stops the import. Fix it first.
-
-## Videos
-
-`web/scripts/copy-videos.ts` copies them from Mux to R2, without making them again. It reads a list with one playback id per line, checks every video, and skips what is there already.
-
-```bash
-cd web
-bun scripts/copy-videos.ts ids.txt --env staging
-```
-
-- The key is `videos/<playback id>.mp4`. The import fills in the same key in `gesture.video`.
-- Copy first, then import. The clean up at night never touches these videos, also when no gesture uses them yet.
+- The emails come from the WorkOS export. An account that is not in it does not move.
+- Favorites are the old favorites list, then what was still in `user_favorites`.
+- All old view links stay the same. A private list stays private. Edit links stop.
+- Lists that guests shared belong to "Oude gedeelde lijsten", an account nobody can sign in to. They are copies: the guest still gets their own lists in the app. Never delete that account.
+- Shared favorites become a normal list, "Favorieten (gedeeld)", so people can stop sharing it.
+- A sponsored gesture gets its own video back. The old one had the sponsor in it.
+- One payment per Mollie id, with its gestures. We never make up a payment.
+- Logos were only in the videos. An admin uploads them by hand, from `move/out/logos.txt`.
+- Only categories that are published move.
+- `bellen`, `verdriet` and `warm-voorwerpen` have no video, so they come in unpublished.
+- The import stops before it writes when something does not fit, like a sponsor name over 35 characters.
+- Staging gets masked people. Use `--keep <email>` for testers.
 
 ## Guest favorites
 
 This one is easy to lose. People without an account in 2.1.0 have their favorites **in Convex, not on the phone**. The phone only holds `@smog_guest_id`. The old importer skips guests.
 
 Plan:
-1. Export guest favorites and lists from Convex. Keep them in KV, under a hash of the guest id. No extra table.
+1. The import writes `move/out/guests.jsonl`: one line per guest, with the SHA-256 of the guest id, the favorites and the lists. Put it in KV. No extra table.
 2. On first start, the new app looks for the guest id in the old app's storage.
 3. It sends the id to the server and gets the favorites and lists back. Asking again gives the same answer.
 4. The app keeps both on the phone. Lists are read only until sign-in, then they join the account.
